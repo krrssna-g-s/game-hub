@@ -21,7 +21,7 @@ import { InviteLobbyView } from './components/InviteLobbyView';
 
 function makeInitialRoomCode(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
-  return `NYE-${num}`;
+  return `PLAY-${num}`;
 }
 
 export function App() {
@@ -51,6 +51,7 @@ export function App() {
     rttMs,
     earlyLockoutUntil,
     feedbackToast,
+    lastError,
     send,
     getCorrectedNow
   } = useGameSocket();
@@ -58,7 +59,7 @@ export function App() {
   // Attach host room automatically when in TV Host mode
   useEffect(() => {
     if (!inviteCode && mode === 'host' && connected) {
-      send({ type: 'host_attach', code: hostRoomCode, themeId: 'new_year' });
+      send({ type: 'host_attach', code: hostRoomCode, themeId: 'studio', locationId: 'us' });
     }
   }, [inviteCode, mode, connected, hostRoomCode, send]);
 
@@ -129,7 +130,8 @@ export function App() {
     };
   }, []);
 
-  const theme = THEMES[roomState?.themeId || 'new_year'] || THEMES.new_year;
+  const theme = THEMES[roomState?.themeId || 'studio'] || THEMES.studio;
+  const isHostInGame = !inviteCode && mode === 'host' && Boolean(roomState && roomState.activeGame !== 'lobby');
 
   const handleSignIn = async () => {
     const res = await signInWithGooglePopup();
@@ -144,79 +146,97 @@ export function App() {
   };
 
   return (
-    <div className="app-shell" style={{ background: theme.bgGradient }}>
-      {/* Ambient Seasonal Floating Particles */}
+    <div
+      className="app-shell"
+      style={{
+        ['--accent' as string]: theme.accent,
+        ['--accent-dark' as string]: theme.accentDark
+      }}
+    >
+      {/* Minimalist White Prism Background Wallpaper */}
+      <div
+        className="app-bg-wallpaper"
+        style={{ backgroundImage: `url(${theme.bgImage})` }}
+        aria-hidden="true"
+      />
+      <div className="app-bg-scrim" style={{ background: theme.scrimGradient }} aria-hidden="true" />
+
+      {/* Subtle Ambient Floating Accents */}
       <div className="ambient-particles" aria-hidden="true">
-        {theme.particles.map((emoji, idx) => (
+        {theme.particles.map((glyph, idx) => (
           <span
             key={idx}
             className="ambient-particle"
             style={{
-              left: `${10 + idx * 20}%`,
-              animationDuration: `${14 + idx * 3}s`,
-              animationDelay: `${idx * 1.8}s`
+              left: `${14 + idx * 24}%`,
+              animationDuration: `${18 + idx * 4}s`,
+              animationDelay: `${idx * 2.2}s`
             }}
           >
-            {emoji}
+            {glyph}
           </span>
         ))}
       </div>
 
       <div className="main-layer">
-        <header className="topbar no-print">
-          <div className="brand">
-            <div
-              className="brand-icon"
-              style={{ background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})` }}
-            >
-              {theme.emoji}
+        {/* Hide Top Header Completely During Active TV Gameplay for Pure Full-Screen Arena! */}
+        {!isHostInGame && (
+          <header className="topbar no-print">
+            <div className="brand">
+              <div
+                className="brand-icon"
+                style={{ background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})` }}
+              >
+                {theme.emoji}
+              </div>
+              <div>
+                <h1>PartyPulse</h1>
+                <small>Family & Friends Game Hub · TV + 3D Phone Buzzers</small>
+              </div>
             </div>
-            <div>
-              <h1>PartyPulse</h1>
-              <small>Family & Friends Game Hub · TV + Phone Buzzers</small>
+
+            <div className="topbar-actions">
+              {!inviteCode && (
+                <>
+                  <button
+                    className={`btn ${mode === 'host' ? 'btn-primary' : ''}`}
+                    onClick={() => setMode('host')}
+                  >
+                    <Tv size={15} /> TV Host Screen
+                  </button>
+                  <button
+                    className={`btn ${mode === 'phone' ? 'btn-primary' : ''}`}
+                    onClick={() => setMode('phone')}
+                  >
+                    <Smartphone size={15} /> Phone Controller
+                  </button>
+                </>
+              )}
+
+              {user ? (
+                <button className="btn" onClick={() => signOutHost()}>
+                  <LogOut size={15} />
+                  {user.displayName?.split(' ')[0] || 'Host'} · Sign Out
+                </button>
+              ) : (
+                <button className="btn" onClick={handleSignIn}>
+                  <LogIn size={15} /> Sign in with Google
+                </button>
+              )}
             </div>
-          </div>
+          </header>
+        )}
 
-          <div className="topbar-actions">
-            {!inviteCode && (
-              <>
-                <button
-                  className={`btn ${mode === 'host' ? 'btn-primary' : ''}`}
-                  onClick={() => setMode('host')}
-                >
-                  <Tv size={15} /> TV Host Screen
-                </button>
-                <button
-                  className={`btn ${mode === 'phone' ? 'btn-primary' : ''}`}
-                  onClick={() => setMode('phone')}
-                >
-                  <Smartphone size={15} /> Phone Controller
-                </button>
-              </>
-            )}
-
-            {user ? (
-              <button className="btn" onClick={() => signOutHost()}>
-                <LogOut size={15} />
-                {user.displayName?.split(' ')[0] || 'Host'} · Sign Out
-              </button>
-            ) : (
-              <button className="btn" onClick={handleSignIn}>
-                <LogIn size={15} /> Sign in with Google
-              </button>
-            )}
-          </div>
-        </header>
-
-        {authNotice && (
+        {authNotice && !isHostInGame && (
           <div
             style={{
               maxWidth: 720,
               margin: '14px auto 0',
               padding: '12px 16px',
               borderRadius: 14,
-              background: 'rgba(251,191,36,0.18)',
-              border: '1px solid #fbbf24',
+              background: '#fffbeb',
+              border: '1.5px solid #f59e0b',
+              color: '#92400e',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -251,8 +271,16 @@ export function App() {
               onOpenClubs={() => setModalTab('clubs')}
             />
           ) : (
-            <div className="container" style={{ textAlign: 'center', paddingTop: 80 }}>
-              <h2 style={{ fontFamily: 'var(--font-display)' }}>Spinning up your Party Room...</h2>
+            <div className="container" style={{ textAlign: 'center', paddingTop: 96 }}>
+              <div className="glass-card" style={{ maxWidth: 480, margin: '0 auto' }}>
+                <div style={{ fontSize: '2.4rem', marginBottom: 8 }}>✨</div>
+                <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px' }}>
+                  Preparing Your Game Stage...
+                </h2>
+                <p style={{ margin: 0, color: 'var(--muted)' }}>
+                  Connecting live room {hostRoomCode}
+                </p>
+              </div>
             </div>
           )
         ) : (
@@ -264,6 +292,7 @@ export function App() {
             rttMs={rttMs}
             clockOffsetMs={clockOffsetMs}
             earlyLockoutUntil={earlyLockoutUntil}
+            lastError={lastError}
             send={send}
             getCorrectedNow={getCorrectedNow}
           />
@@ -284,7 +313,11 @@ export function App() {
           />
         )}
 
-        {feedbackToast && <div className="toast-banner">{feedbackToast}</div>}
+        {feedbackToast && (
+          <div className="toast-banner" role="status" aria-live="polite">
+            {feedbackToast}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,19 +10,21 @@ interface OptionItem {
 }
 
 interface Props {
-  gameType: 'emoji_word' | 'gk_math' | 'word_rush' | 'vault';
+  gameType: 'icon_puzzle' | 'word_scramble' | 'gk_math' | 'word_rush' | 'vault';
   activeMode: ContentSourceMode;
   activeLabel: string;
   sourceEngine?: string;
   availableOptions?: OptionItem[];
   activeOptionId?: string;
+  puzzleCount?: number;
   placeholder: string;
   accent: string;
   onLoad: (payload: {
-    gameType: 'emoji_word' | 'gk_math' | 'word_rush' | 'vault';
+    gameType: 'icon_puzzle' | 'word_scramble' | 'gk_math' | 'word_rush' | 'vault';
     sourceMode: ContentSourceMode;
     packOrCategory?: string;
     promptText?: string;
+    puzzleCount?: number;
     apiKey?: string;
     shuffle?: boolean;
   }) => void;
@@ -35,6 +37,7 @@ export function ContentModeBar({
   sourceEngine,
   availableOptions = [],
   activeOptionId,
+  puzzleCount = 10,
   placeholder,
   accent,
   onLoad
@@ -47,21 +50,20 @@ export function ContentModeBar({
 
   const triggerLoad = (args: Parameters<Props['onLoad']>[0]) => {
     setLoading(true);
-    onLoad(args);
-    setTimeout(() => setLoading(false), 600);
+    onLoad({ puzzleCount, ...args });
+    setTimeout(() => setLoading(false), 500);
   };
 
   return (
     <div
       style={{
         padding: 14,
-        borderRadius: 16,
-        background: 'rgba(2, 6, 23, 0.56)',
-        border: '1px solid rgba(255,255,255,0.14)',
-        marginBottom: 16
+        borderRadius: 18,
+        background: '#f8fafc',
+        border: '1px solid var(--border-strong)',
+        marginBottom: 14
       }}
     >
-      {/* 3-Mode Primary Selector */}
       <div
         style={{
           display: 'flex',
@@ -79,7 +81,7 @@ export function ContentModeBar({
             style={{ padding: '7px 12px', fontSize: '0.82rem' }}
             onClick={() => setSelectedTab('available')}
           >
-            <BookOpen size={14} /> 1. Start with Available
+            <BookOpen size={14} /> 1. Available
           </button>
           <button
             type="button"
@@ -90,11 +92,12 @@ export function ContentModeBar({
               triggerLoad({
                 gameType,
                 sourceMode: 'dynamic_ai',
+                packOrCategory: activeOptionId,
                 apiKey: sessionApiKey
               });
             }}
           >
-            <Sparkles size={14} /> 2. Generate Dynamic with AI
+            <Sparkles size={14} /> 2. Dynamic AI
           </button>
           <button
             type="button"
@@ -111,7 +114,6 @@ export function ContentModeBar({
         </span>
       </div>
 
-      {/* Mode 1: Available Curated Packs */}
       {selectedTab === 'available' && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
           {availableOptions.map((opt) => (
@@ -125,7 +127,7 @@ export function ContentModeBar({
                   gameType,
                   sourceMode: 'available',
                   packOrCategory: opt.id,
-                  shuffle: false
+                  shuffle: true
                 })
               }
             >
@@ -141,21 +143,20 @@ export function ContentModeBar({
               triggerLoad({
                 gameType,
                 sourceMode: 'available',
-                packOrCategory: activeOptionId || 'all',
+                packOrCategory: activeOptionId || 'regional',
                 shuffle: true
               })
             }
           >
-            <Shuffle size={13} /> Shuffle Deck
+            <Shuffle size={13} /> Shuffle
           </button>
         </div>
       )}
 
-      {/* Mode 2: Dynamic AI 1-Tap */}
       {selectedTab === 'dynamic_ai' && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
-            Auto-tailored to your active holiday theme & connected players’ age groups!
+            Tailored to your location, category, and connected players’ ages.
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -166,17 +167,17 @@ export function ContentModeBar({
                 triggerLoad({
                   gameType,
                   sourceMode: 'dynamic_ai',
+                  packOrCategory: activeOptionId,
                   apiKey: sessionApiKey
                 })
               }
             >
-              <Sparkles size={14} /> {loading ? 'Generating...' : 'Generate Fresh Set Now'}
+              <Sparkles size={14} /> {loading ? 'Generating...' : 'Generate Fresh Set'}
             </button>
             <button
               type="button"
               className="btn"
               onClick={() => setShowKeyInput((v) => !v)}
-              title="Optional Gemini API key for live open-ended LLM generation"
             >
               <KeyRound size={14} /> {sessionApiKey ? 'Gemini Key Set' : 'Optional AI Key'}
             </button>
@@ -184,7 +185,6 @@ export function ContentModeBar({
         </div>
       )}
 
-      {/* Mode 3: Custom Host Prompt */}
       {selectedTab === 'custom_prompt' && (
         <form
           onSubmit={(e) => {
@@ -208,13 +208,12 @@ export function ContentModeBar({
             maxLength={220}
           />
           <button type="submit" className="btn btn-primary" disabled={loading || !customPrompt.trim()}>
-            <Wand2 size={14} /> {loading ? 'Building...' : 'Generate Custom Round'}
+            <Wand2 size={14} /> {loading ? 'Building...' : 'Generate Round'}
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => setShowKeyInput((v) => !v)}
-            title="Optional Gemini API key for live open-ended LLM generation"
           >
             <KeyRound size={14} />
           </button>
@@ -229,10 +228,10 @@ export function ContentModeBar({
             style={{ flex: '1 1 260px', padding: '7px 11px', fontSize: '0.82rem' }}
             value={sessionApiKey}
             onChange={(e) => setSessionApiKey(e.target.value)}
-            placeholder="Optional: Paste Gemini API Key for live open-ended AI (kept in memory only)"
+            placeholder="Optional: Paste Gemini API Key for live open-ended AI (memory only)"
           />
           <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
-            Leave blank to use our built-in smart composer for free!
+            Leave blank for our built-in smart puzzle generator!
           </span>
         </div>
       )}

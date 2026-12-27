@@ -16,6 +16,7 @@ export function useGameSocket() {
   const [rttMs, setRttMs] = useState(25);
   const [earlyLockoutUntil, setEarlyLockoutUntil] = useState(0);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   const offsetRef = useRef(0);
   const rttRef = useRef(25);
@@ -24,6 +25,7 @@ export function useGameSocket() {
 
   const send = useCallback((payload: Record<string, unknown>) => {
     if (payload.type === 'host_attach' || payload.type === 'player_join') {
+      setLastError(null);
       pendingJoinRef.current = payload;
     }
     const ws = wsRef.current;
@@ -50,7 +52,6 @@ export function useGameSocket() {
 
       ws.onopen = () => {
         setConnected(true);
-        // Burst 5 NTP-style clock sync samples immediately
         for (let i = 0; i < 5; i++) {
           setTimeout(() => {
             if (ws.readyState === WebSocket.OPEN) {
@@ -83,7 +84,6 @@ export function useGameSocket() {
           const rtt = Math.max(1, t1 - t0);
           const offset = serverTime - (t0 + rtt / 2);
           samplesRef.current = [...samplesRef.current.slice(-7), { offset, rtt }];
-          // Discard high-jitter outliers: pick lowest-RTT half median
           const sorted = [...samplesRef.current].sort((a, b) => a.rtt - b.rtt);
           const best = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
           const avgOffset = best.reduce((s, x) => s + x.offset, 0) / best.length;
@@ -99,6 +99,7 @@ export function useGameSocket() {
         }
 
         if (msg.type === 'attached') {
+          setLastError(null);
           if (typeof msg.playerId === 'string') {
             setPlayerId(msg.playerId);
           }
@@ -121,8 +122,19 @@ export function useGameSocket() {
           return;
         }
 
-        if (msg.type === 'claim_result' || msg.type === 'error') {
+        if (msg.type === 'error') {
           const text = String(msg.message || 'Action could not be completed');
+          if (msg.code === 'ROOM_LOCKED') {
+            pendingJoinRef.current = null;
+          }
+          setLastError(text);
+          setFeedbackToast(text);
+          setTimeout(() => setFeedbackToast(null), 4500);
+          return;
+        }
+
+        if (msg.type === 'claim_result') {
+          const text = String(msg.message || 'Claim checked');
           setFeedbackToast(text);
           setTimeout(() => setFeedbackToast(null), 3200);
           return;
@@ -179,6 +191,7 @@ export function useGameSocket() {
     rttMs,
     earlyLockoutUntil,
     feedbackToast,
+    lastError,
     send,
     getCorrectedNow
   };

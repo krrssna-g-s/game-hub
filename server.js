@@ -5,15 +5,17 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import {
-  EMOJI_WORD_PACKS,
   GK_CATEGORIES,
+  ICON_PUZZLE_PACKS,
   WORD_RUSH_ROUNDS,
+  WORD_SCRAMBLE_PACKS,
   generateDeterministicMathQuestion,
   generateDynamicDeck,
   generateDynamicVaultMission,
   generateDynamicWordRack,
-  getAvailableEmojiDeck,
-  getAvailableGkDeck
+  getAvailableGkDeck,
+  getAvailableIconPuzzleDeck,
+  getAvailableWordScrambleDeck
 } from './server/contentBank.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,6 +55,8 @@ function rateLimit(maxPerMin = 60) {
 }
 
 const ALLOWED_THEMES = new Set([
+  'studio',
+  'alabaster',
   'new_year',
   'diwali',
   'christmas',
@@ -60,12 +64,14 @@ const ALLOWED_THEMES = new Set([
   'valentine',
   'thanksgiving'
 ]);
+const ALLOWED_LOCATIONS = new Set(['us', 'global', 'uk_eu', 'ca', 'au', 'in']);
 const ALLOWED_AGE_GROUPS = new Set(['little', 'kids', 'teens', 'adults', 'seniors']);
 const ALLOWED_SOUNDS = new Set(['airhorn', 'bell', 'laser', 'ding', 'fanfare']);
 const ALLOWED_GAMES = new Set([
   'lobby',
+  'icon_puzzle',
+  'word_scramble',
   'buzzer',
-  'emoji_word',
   'tambola',
   'gk_math',
   'memory',
@@ -75,18 +81,18 @@ const ALLOWED_GAMES = new Set([
   'treasure'
 ]);
 const PLAYER_COLORS = [
-  '#f43f5e',
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#a855f7',
-  '#06b6d4',
-  '#ec4899',
-  '#84cc16'
+  '#2563eb',
+  '#e11d48',
+  '#15803d',
+  '#d97706',
+  '#0d9488',
+  '#dc2626',
+  '#4f46e5',
+  '#65a30d'
 ];
 
 // ============================================================
-// Authentic 90-Ball Tambola Generator & Claim Verification
+// Authentic 90-Ball Bingo / Tambola Generator & Verification
 // ============================================================
 function generateTambolaTicket() {
   const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
@@ -162,28 +168,31 @@ function sanitizeText(value, maxLen = 60) {
   return value.replace(/[<>]/g, '').trim().slice(0, maxLen);
 }
 
-function generateRoomCode(prefix = 'NYE') {
+function generateRoomCode(prefix = 'PLAY') {
   const digits = crypto.randomInt(1000, 9999);
   return `${prefix}-${digits}`;
 }
 
-function createRoomWrapper(code, themeId = 'new_year') {
-  const safeTheme = ALLOWED_THEMES.has(themeId) ? themeId : 'new_year';
-  const initialEmojiDeck = getAvailableEmojiDeck('all', true);
-  const initialGkDeck = getAvailableGkDeck('All Topics', true);
+function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
+  const safeTheme = ALLOWED_THEMES.has(themeId) ? themeId : 'studio';
+  const safeLocation = ALLOWED_LOCATIONS.has(locationId) ? locationId : 'us';
+  const initialIconDeck = getAvailableIconPuzzleDeck('regional', safeLocation, true, 10);
+  const initialScrambleDeck = getAvailableWordScrambleDeck('regional', safeLocation, true, 10);
+  const initialGkDeck = getAvailableGkDeck('Location & World Mix', safeLocation, true, 10);
   const initialVault = generateDynamicVaultMission(safeTheme);
 
   return {
-    emojiDeck: initialEmojiDeck,
+    iconDeck: initialIconDeck,
+    scrambleDeck: initialScrambleDeck,
     gkDeck: initialGkDeck,
     vaultCluesList: initialVault.clues,
     state: {
       code,
       themeId: safeTheme,
+      locationId: safeLocation,
+      roomLocked: false,
       activeGame: 'lobby',
       players: [],
-      medleyQueue: ['emoji_word', 'gk_math', 'memory', 'reflex', 'tambola'],
-      medleyIndex: 0,
       buzzer: {
         status: 'locked',
         armedAt: null,
@@ -192,17 +201,29 @@ function createRoomWrapper(code, themeId = 'new_year') {
         activeResponderIndex: 0,
         questionLabel: 'Tap "Arm Buzzers" when ready!'
       },
-      emojiWord: {
-        deckId: 'all',
+      iconPuzzle: {
+        deckId: 'regional',
         sourceMode: 'available',
-        sourceLabel: 'All-Access Mix (64 Curated Puzzles)',
+        sourceLabel: `Location Favorites (${initialIconDeck.length} puzzles)`,
         sourceEngine: 'curated',
         index: 0,
         revealed: false,
-        showKidsHint: false,
+        showHint: false,
         solvedBy: null,
-        currentItem: initialEmojiDeck[0],
-        totalItems: initialEmojiDeck.length
+        currentItem: initialIconDeck[0] || null,
+        totalItems: initialIconDeck.length
+      },
+      wordScramble: {
+        deckId: 'regional',
+        sourceMode: 'available',
+        sourceLabel: `Location Favorites (${initialScrambleDeck.length} puzzles)`,
+        sourceEngine: 'curated',
+        index: 0,
+        revealed: false,
+        showHint: false,
+        solvedBy: null,
+        currentItem: initialScrambleDeck[0] || null,
+        totalItems: initialScrambleDeck.length
       },
       tambola: {
         calledNumbers: [],
@@ -220,12 +241,13 @@ function createRoomWrapper(code, themeId = 'new_year') {
       },
       gkMath: {
         mode: 'mixed',
-        category: 'All Topics',
+        category: 'Location & World Mix',
         sourceMode: 'available',
-        sourceLabel: 'All Topics · Verified GK + Infinite Math',
+        sourceLabel: `Location & World Mix (${initialGkDeck.length} verified + Math)`,
         sourceEngine: 'curated',
         index: 0,
-        question: initialGkDeck[0],
+        question: initialGkDeck[0] || null,
+        showHint: false,
         revealed: false,
         answers: {},
         questionStartedAt: null
@@ -242,6 +264,7 @@ function createRoomWrapper(code, themeId = 'new_year') {
         sourceMode: 'available',
         sourceLabel: 'Curated Party Rack',
         letters: WORD_RUSH_ROUNDS[0].letters,
+        showHint: false,
         themeHint: WORD_RUSH_ROUNDS[0].themeHint,
         endsAt: null,
         active: false,
@@ -281,14 +304,14 @@ function createRoomWrapper(code, themeId = 'new_year') {
   };
 }
 
-function getOrCreateRoom(code, themeId = 'new_year') {
-  const normalized = sanitizeText(code, 20).toUpperCase() || generateRoomCode('NYE');
+function getOrCreateRoom(code, themeId = 'studio', locationId = 'us') {
+  const normalized = sanitizeText(code, 20).toUpperCase() || generateRoomCode('PLAY');
   if (!rooms.has(normalized)) {
     if (rooms.size >= MAX_ROOMS) {
       const oldestKey = rooms.keys().next().value;
       if (oldestKey) rooms.delete(oldestKey);
     }
-    rooms.set(normalized, createRoomWrapper(normalized, themeId));
+    rooms.set(normalized, createRoomWrapper(normalized, themeId, locationId));
   }
   return rooms.get(normalized);
 }
@@ -317,15 +340,24 @@ function pickGkQuestionForRoom(roomWrapper) {
   if (gk.mode === 'math') {
     return generateDeterministicMathQuestion(gk.index + 1);
   }
-  const deck = roomWrapper.gkDeck.length > 0 ? roomWrapper.gkDeck : getAvailableGkDeck('All Topics', false);
+  const deck =
+    roomWrapper.gkDeck.length > 0
+      ? roomWrapper.gkDeck
+      : getAvailableGkDeck('Location & World Mix', roomWrapper.state.locationId, false);
   if (gk.mode === 'gk' || gk.sourceMode !== 'available') {
     return deck[gk.index % deck.length];
   }
-  // mixed mode: alternate Verified GK and Infinite Deterministic Math
   if (gk.index % 2 === 1) {
     return generateDeterministicMathQuestion(Math.floor(gk.index / 2) + 1);
   }
   return deck[Math.floor(gk.index / 2) % deck.length];
+}
+
+function armBuzzerForRound(state) {
+  state.buzzer.status = 'armed';
+  state.buzzer.armedAt = Date.now();
+  state.buzzer.entries = [];
+  state.buzzer.activeResponderIndex = 0;
 }
 
 function broadcastRoom(roomWrapper, extraEvent = null) {
@@ -372,6 +404,185 @@ function canBuildWordFromLetters(word, letters) {
   return true;
 }
 
+async function applyDeckSource(roomWrapper, {
+  gameType,
+  sourceMode = 'available',
+  packOrCategory = '',
+  promptText = '',
+  puzzleCount = 10,
+  apiKey = '',
+  shuffle = true
+}) {
+  const state = roomWrapper.state;
+  const safeCount = Math.max(3, Math.min(30, Math.round(Number(puzzleCount) || 10)));
+
+  if (gameType === 'icon_puzzle') {
+    if (sourceMode === 'available') {
+      const packId = packOrCategory || 'regional';
+      const deck = getAvailableIconPuzzleDeck(packId, state.locationId, shuffle, safeCount);
+      roomWrapper.iconDeck = deck;
+      const packMeta = ICON_PUZZLE_PACKS.find((p) => p.id === packId);
+      state.iconPuzzle.deckId = packId;
+      state.iconPuzzle.sourceMode = 'available';
+      state.iconPuzzle.sourceEngine = 'curated';
+      state.iconPuzzle.sourceLabel = `${packMeta?.label || 'Location Favorites'} (${deck.length} puzzles)`;
+    } else {
+      const res = await generateDynamicDeck({
+        gameType: 'icon_puzzle',
+        mode: sourceMode,
+        packOrCategory,
+        promptText,
+        count: safeCount,
+        themeId: state.themeId,
+        locationId: state.locationId,
+        ageGroups: getRoomAgeGroups(roomWrapper),
+        apiKey
+      });
+      if (Array.isArray(res.items) && res.items.length > 0) {
+        roomWrapper.iconDeck = res.items;
+        state.iconPuzzle.deckId = packOrCategory || sourceMode;
+        state.iconPuzzle.sourceMode = sourceMode;
+        state.iconPuzzle.sourceEngine = res.source;
+        state.iconPuzzle.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
+      }
+    }
+    state.iconPuzzle.index = 0;
+    state.iconPuzzle.revealed = false;
+    state.iconPuzzle.showHint = false;
+    state.iconPuzzle.solvedBy = null;
+    state.iconPuzzle.currentItem = roomWrapper.iconDeck[0] || null;
+    state.iconPuzzle.totalItems = roomWrapper.iconDeck.length;
+    armBuzzerForRound(state);
+    return;
+  }
+
+  if (gameType === 'word_scramble') {
+    if (sourceMode === 'available') {
+      const packId = packOrCategory || 'regional';
+      const deck = getAvailableWordScrambleDeck(packId, state.locationId, shuffle, safeCount);
+      roomWrapper.scrambleDeck = deck;
+      const packMeta = WORD_SCRAMBLE_PACKS.find((p) => p.id === packId);
+      state.wordScramble.deckId = packId;
+      state.wordScramble.sourceMode = 'available';
+      state.wordScramble.sourceEngine = 'curated';
+      state.wordScramble.sourceLabel = `${packMeta?.label || 'Location Favorites'} (${deck.length} puzzles)`;
+    } else {
+      const res = await generateDynamicDeck({
+        gameType: 'word_scramble',
+        mode: sourceMode,
+        packOrCategory,
+        promptText,
+        count: safeCount,
+        themeId: state.themeId,
+        locationId: state.locationId,
+        ageGroups: getRoomAgeGroups(roomWrapper),
+        apiKey
+      });
+      if (Array.isArray(res.items) && res.items.length > 0) {
+        roomWrapper.scrambleDeck = res.items;
+        state.wordScramble.deckId = packOrCategory || sourceMode;
+        state.wordScramble.sourceMode = sourceMode;
+        state.wordScramble.sourceEngine = res.source;
+        state.wordScramble.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
+      }
+    }
+    state.wordScramble.index = 0;
+    state.wordScramble.revealed = false;
+    state.wordScramble.showHint = false;
+    state.wordScramble.solvedBy = null;
+    state.wordScramble.currentItem = roomWrapper.scrambleDeck[0] || null;
+    state.wordScramble.totalItems = roomWrapper.scrambleDeck.length;
+    armBuzzerForRound(state);
+    return;
+  }
+
+  if (gameType === 'gk_math') {
+    if (sourceMode === 'available') {
+      const cat = packOrCategory || 'Location & World Mix';
+      const deck = getAvailableGkDeck(cat, state.locationId, shuffle, safeCount);
+      roomWrapper.gkDeck = deck;
+      state.gkMath.category = cat;
+      state.gkMath.sourceMode = 'available';
+      state.gkMath.sourceEngine = 'curated';
+      state.gkMath.sourceLabel = `${cat} (${deck.length} verified + Math)`;
+    } else {
+      const res = await generateDynamicDeck({
+        gameType: 'gk_math',
+        mode: sourceMode,
+        packOrCategory,
+        promptText,
+        count: safeCount,
+        themeId: state.themeId,
+        locationId: state.locationId,
+        ageGroups: getRoomAgeGroups(roomWrapper),
+        apiKey
+      });
+      if (Array.isArray(res.questions) && res.questions.length > 0) {
+        roomWrapper.gkDeck = res.questions;
+        state.gkMath.category = packOrCategory || sourceMode;
+        state.gkMath.sourceMode = sourceMode;
+        state.gkMath.sourceEngine = res.source;
+        state.gkMath.sourceLabel = `${res.label} (${res.questions.length} questions)`;
+      }
+    }
+    state.gkMath.index = 0;
+    state.gkMath.question = pickGkQuestionForRoom(roomWrapper);
+    state.gkMath.showHint = false;
+    state.gkMath.revealed = false;
+    state.gkMath.answers = {};
+    state.gkMath.questionStartedAt = Date.now();
+    armBuzzerForRound(state);
+    return;
+  }
+
+  if (gameType === 'word_rush') {
+    if (sourceMode === 'available') {
+      const idx = crypto.randomInt(0, WORD_RUSH_ROUNDS.length);
+      const r = WORD_RUSH_ROUNDS[idx];
+      state.wordRush.letters = r.letters;
+      state.wordRush.themeHint = r.themeHint;
+      state.wordRush.sourceMode = 'available';
+      state.wordRush.sourceLabel = 'Curated Theme Rack';
+    } else {
+      const r = generateDynamicWordRack(sourceMode === 'custom_prompt' ? promptText : state.themeId);
+      state.wordRush.letters = r.letters;
+      state.wordRush.themeHint = r.themeHint;
+      state.wordRush.sourceMode = sourceMode;
+      state.wordRush.sourceLabel =
+        sourceMode === 'custom_prompt' && promptText
+          ? `Custom Rack: ${promptText}`
+          : 'AI Dynamic Vowel-Balanced Rack';
+    }
+    state.wordRush.showHint = false;
+    state.wordRush.submissions = {};
+    state.wordRush.active = true;
+    state.wordRush.endsAt = Date.now() + 45_000;
+    if (roomWrapper.wordRushTimer) clearTimeout(roomWrapper.wordRushTimer);
+    roomWrapper.wordRushTimer = setTimeout(() => {
+      state.wordRush.active = false;
+      broadcastRoom(roomWrapper, { kind: 'word_rush_ended' });
+    }, 45_000);
+    return;
+  }
+
+  if (gameType === 'vault') {
+    const mission = generateDynamicVaultMission(
+      state.themeId,
+      sourceMode === 'custom_prompt' ? promptText : ''
+    );
+    roomWrapper.vaultCluesList = mission.clues;
+    state.vault.sourceMode = sourceMode;
+    state.vault.missionTitle = mission.title;
+    state.vault.story = mission.story;
+    state.vault.targetCode = mission.code;
+    state.vault.dials = [0, 0, 0, 0];
+    state.vault.unlocked = false;
+    state.vault.attempts = 0;
+    state.vault.endsAt = Date.now() + 180_000;
+    assignVaultClues(roomWrapper);
+  }
+}
+
 // ============================================================
 // REST API Endpoints
 // ============================================================
@@ -381,16 +592,17 @@ app.get('/api/health', (req, res) => {
 
 app.get('/api/packs', (req, res) => {
   res.json({
-    emojiWordPacks: EMOJI_WORD_PACKS,
+    iconPuzzlePacks: ICON_PUZZLE_PACKS,
+    wordScramblePacks: WORD_SCRAMBLE_PACKS,
     gkCategories: GK_CATEGORIES
   });
 });
 
-// AI Treasure Hunt / Custom Prompt Generator endpoint
 app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
   const body = req.body || {};
   const promptText = sanitizeText(body.promptText, 240);
-  const themeId = ALLOWED_THEMES.has(body.themeId) ? body.themeId : 'new_year';
+  const themeId = ALLOWED_THEMES.has(body.themeId) ? body.themeId : 'studio';
+  const locationId = ALLOWED_LOCATIONS.has(body.locationId) ? body.locationId : 'us';
   const ageGroups = Array.isArray(body.ageGroups)
     ? body.ageGroups.filter((a) => ALLOWED_AGE_GROUPS.has(a))
     : ['kids', 'teens', 'adults'];
@@ -401,6 +613,7 @@ app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
     mode: promptText ? 'custom_prompt' : 'dynamic_ai',
     promptText,
     themeId,
+    locationId,
     ageGroups,
     apiKey
   });
@@ -411,15 +624,15 @@ app.post('/api/invites', rateLimit(30), (req, res) => {
   const body = req.body || {};
   const title = sanitizeText(body.title, 100) || 'Family & Friends Game Night';
   const hostName = sanitizeText(body.hostName, 60) || 'Host';
-  const themeId = ALLOWED_THEMES.has(body.themeId) ? body.themeId : 'new_year';
+  const themeId = ALLOWED_THEMES.has(body.themeId) ? body.themeId : 'studio';
   const validHours = body.validHours === 24 ? 24 : 48;
   const startTimeIso = sanitizeText(body.startTimeIso, 40) || new Date(Date.now() + 3600_000).toISOString();
   const games = Array.isArray(body.games)
     ? body.games.filter((g) => ALLOWED_GAMES.has(g)).slice(0, 12)
-    : ['emoji_word', 'tambola', 'gk_math', 'buzzer'];
+    : ['icon_puzzle', 'word_scramble', 'gk_math', 'tambola', 'buzzer'];
   const inviteCode =
     sanitizeText(body.inviteCode, 20).toUpperCase().replace(/[^A-Z0-9-]/g, '') ||
-    generateRoomCode(themeId.slice(0, 3).toUpperCase());
+    generateRoomCode('PLAY');
 
   const expiresAt = new Date(Date.now() + validHours * 3600_000).toISOString();
   const record = {
@@ -452,7 +665,7 @@ app.get('/api/invites/:code', (req, res) => {
         startTimeIso: new Date().toISOString(),
         validHours: 48,
         expiresAt: new Date(Date.now() + 48 * 3600_000).toISOString(),
-        games: ['emoji_word', 'tambola', 'gk_math', 'buzzer'],
+        games: ['icon_puzzle', 'word_scramble', 'gk_math', 'tambola', 'buzzer'],
         rsvps: live.state.players.map((p) => ({
           name: p.name,
           isTeam: p.isTeam,
@@ -568,9 +781,10 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'host_attach') {
-      const code = sanitizeText(msg.code, 20).toUpperCase() || generateRoomCode('NYE');
-      const themeId = ALLOWED_THEMES.has(msg.themeId) ? msg.themeId : 'new_year';
-      const wrapper = getOrCreateRoom(code, themeId);
+      const code = sanitizeText(msg.code, 20).toUpperCase() || generateRoomCode('PLAY');
+      const themeId = ALLOWED_THEMES.has(msg.themeId) ? msg.themeId : 'studio';
+      const locationId = ALLOWED_LOCATIONS.has(msg.locationId) ? msg.locationId : 'us';
+      const wrapper = getOrCreateRoom(code, themeId, locationId);
       if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
       currentRoom = wrapper;
       clientRole = 'host';
@@ -586,12 +800,32 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({ type: 'error', message: 'Please enter a valid room code.' }));
         return;
       }
-      const wrapper = getOrCreateRoom(code, 'new_year');
-      if (wrapper.state.players.length >= MAX_PLAYERS_PER_ROOM) {
+      const wrapper = getOrCreateRoom(code, 'studio', 'us');
+      const name = sanitizeText(msg.name, 40) || `Player ${wrapper.state.players.length + 1}`;
+      const requestedId = sanitizeText(msg.playerId, 40);
+
+      let existing = requestedId ? wrapper.state.players.find((p) => p.id === requestedId) : null;
+      if (!existing) {
+        existing = wrapper.state.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      }
+
+      // Enforce room lock once a game has started (allow existing players to reconnect seamlessly)
+      if (!existing && wrapper.state.roomLocked) {
+        ws.send(
+          JSON.stringify({
+            type: 'error',
+            code: 'ROOM_LOCKED',
+            message: 'This game has already started! New players cannot join until the host returns to the lobby.'
+          })
+        );
+        return;
+      }
+
+      if (!existing && wrapper.state.players.length >= MAX_PLAYERS_PER_ROOM) {
         ws.send(JSON.stringify({ type: 'error', message: 'Room is full (100 players max).' }));
         return;
       }
-      const name = sanitizeText(msg.name, 40) || `Player ${wrapper.state.players.length + 1}`;
+
       const isTeam = Boolean(msg.isTeam);
       const members = Array.isArray(msg.members)
         ? msg.members.map((m) => sanitizeText(m, 30)).filter(Boolean).slice(0, 10)
@@ -609,11 +843,6 @@ wss.on('connection', (ws) => {
       clientRole = 'player';
       wrapper.sockets.add(ws);
 
-      const requestedId = sanitizeText(msg.playerId, 40);
-      let existing = requestedId ? wrapper.state.players.find((p) => p.id === requestedId) : null;
-      if (!existing) {
-        existing = wrapper.state.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
-      }
       if (existing) {
         existing.connected = true;
         existing.name = name;
@@ -672,31 +901,112 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      if (msg.type === 'set_location' && ALLOWED_LOCATIONS.has(msg.locationId)) {
+        state.locationId = msg.locationId;
+        // Refresh regional decks cleanly when host switches location in Lobby
+        if (state.iconPuzzle.sourceMode === 'available' && state.iconPuzzle.deckId === 'regional') {
+          await applyDeckSource(currentRoom, {
+            gameType: 'icon_puzzle',
+            sourceMode: 'available',
+            packOrCategory: 'regional',
+            puzzleCount: state.iconPuzzle.totalItems || 10,
+            shuffle: true
+          });
+        }
+        if (state.wordScramble.sourceMode === 'available' && state.wordScramble.deckId === 'regional') {
+          await applyDeckSource(currentRoom, {
+            gameType: 'word_scramble',
+            sourceMode: 'available',
+            packOrCategory: 'regional',
+            puzzleCount: state.wordScramble.totalItems || 10,
+            shuffle: true
+          });
+        }
+        if (state.gkMath.sourceMode === 'available') {
+          await applyDeckSource(currentRoom, {
+            gameType: 'gk_math',
+            sourceMode: 'available',
+            packOrCategory: state.gkMath.category || 'Location & World Mix',
+            puzzleCount: 10,
+            shuffle: true
+          });
+        }
+        broadcastRoom(currentRoom, { kind: 'location_changed', locationId: msg.locationId });
+        return;
+      }
+
+      if (msg.type === 'toggle_room_lock') {
+        state.roomLocked = !state.roomLocked;
+        broadcastRoom(currentRoom, { kind: 'room_lock_changed', locked: state.roomLocked });
+        return;
+      }
+
+      // Atomic Start Game from Game Selection Screen (configures count, category, AI/custom mode & locks room!)
+      if (msg.type === 'start_game' && ALLOWED_GAMES.has(msg.gameId)) {
+        clearRoomTimers(currentRoom);
+        const gameId = msg.gameId;
+        state.activeGame = gameId;
+        state.roomLocked = gameId !== 'lobby';
+
+        if (['icon_puzzle', 'word_scramble', 'gk_math', 'word_rush', 'vault'].includes(gameId)) {
+          await applyDeckSource(currentRoom, {
+            gameType: gameId,
+            sourceMode: ['available', 'dynamic_ai', 'custom_prompt'].includes(msg.sourceMode)
+              ? msg.sourceMode
+              : 'available',
+            packOrCategory: sanitizeText(msg.packOrCategory, 40),
+            promptText: sanitizeText(msg.promptText, 240),
+            puzzleCount: Number(msg.puzzleCount) || 10,
+            apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
+            shuffle: msg.shuffle !== false
+          });
+        } else if (gameId === 'buzzer') {
+          state.buzzer.status = 'locked';
+          state.buzzer.entries = [];
+          state.buzzer.activeResponderIndex = 0;
+        } else if (gameId === 'reflex') {
+          state.reflex.phase = 'idle';
+          state.reflex.results = [];
+          state.reflex.fakeoutLabel = null;
+        } else if (gameId === 'memory') {
+          state.memory.phase = 'memorize';
+          state.memory.submissions = {};
+        }
+
+        broadcastRoom(currentRoom, { kind: 'game_started', gameId });
+        return;
+      }
+
       if (msg.type === 'select_game' && ALLOWED_GAMES.has(msg.gameId)) {
         clearRoomTimers(currentRoom);
         state.activeGame = msg.gameId;
+        state.roomLocked = msg.gameId !== 'lobby';
+
         if (msg.gameId === 'buzzer') {
           state.buzzer.status = 'locked';
           state.buzzer.entries = [];
           state.buzzer.activeResponderIndex = 0;
-        } else if (msg.gameId === 'emoji_word') {
-          state.emojiWord.revealed = false;
-          state.emojiWord.solvedBy = null;
-          state.emojiWord.currentItem =
-            currentRoom.emojiDeck[state.emojiWord.index % currentRoom.emojiDeck.length];
-          state.buzzer.status = 'armed';
-          state.buzzer.armedAt = Date.now();
-          state.buzzer.entries = [];
-          state.buzzer.activeResponderIndex = 0;
+        } else if (msg.gameId === 'icon_puzzle') {
+          state.iconPuzzle.revealed = false;
+          state.iconPuzzle.showHint = false;
+          state.iconPuzzle.solvedBy = null;
+          state.iconPuzzle.currentItem =
+            currentRoom.iconDeck[state.iconPuzzle.index % Math.max(1, currentRoom.iconDeck.length)] || null;
+          armBuzzerForRound(state);
+        } else if (msg.gameId === 'word_scramble') {
+          state.wordScramble.revealed = false;
+          state.wordScramble.showHint = false;
+          state.wordScramble.solvedBy = null;
+          state.wordScramble.currentItem =
+            currentRoom.scrambleDeck[state.wordScramble.index % Math.max(1, currentRoom.scrambleDeck.length)] || null;
+          armBuzzerForRound(state);
         } else if (msg.gameId === 'gk_math') {
           state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+          state.gkMath.showHint = false;
           state.gkMath.revealed = false;
           state.gkMath.answers = {};
           state.gkMath.questionStartedAt = Date.now();
-          state.buzzer.status = 'armed';
-          state.buzzer.armedAt = Date.now();
-          state.buzzer.entries = [];
-          state.buzzer.activeResponderIndex = 0;
+          armBuzzerForRound(state);
         } else if (msg.gameId === 'vault') {
           assignVaultClues(currentRoom);
           state.vault.dials = [0, 0, 0, 0];
@@ -712,145 +1022,22 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- 3-MODE CONTENT SOURCE HANDLER (Available / Dynamic AI / Custom Prompt) ----
       if (msg.type === 'load_content_source') {
         const gameType = String(msg.gameType || '');
         const sourceMode = ['available', 'dynamic_ai', 'custom_prompt'].includes(msg.sourceMode)
           ? msg.sourceMode
           : 'available';
-        const packOrCategory = sanitizeText(msg.packOrCategory, 40);
-        const promptText = sanitizeText(msg.promptText, 240);
-        const apiKey = typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '';
-        const shuffle = Boolean(msg.shuffle);
-
-        if (gameType === 'emoji_word') {
-          if (sourceMode === 'available') {
-            const packId = packOrCategory || 'all';
-            const deck = getAvailableEmojiDeck(packId, shuffle);
-            currentRoom.emojiDeck = deck;
-            const packMeta = EMOJI_WORD_PACKS.find((p) => p.id === packId);
-            state.emojiWord.deckId = packId;
-            state.emojiWord.sourceMode = 'available';
-            state.emojiWord.sourceEngine = 'curated';
-            state.emojiWord.sourceLabel = `${packMeta?.label || 'All-Access Mix'} (${deck.length} puzzles)`;
-          } else {
-            const res = await generateDynamicDeck({
-              gameType: 'emoji_word',
-              mode: sourceMode,
-              promptText,
-              themeId: state.themeId,
-              ageGroups: getRoomAgeGroups(currentRoom),
-              apiKey
-            });
-            if (Array.isArray(res.items) && res.items.length > 0) {
-              currentRoom.emojiDeck = res.items;
-              state.emojiWord.deckId = sourceMode;
-              state.emojiWord.sourceMode = sourceMode;
-              state.emojiWord.sourceEngine = res.source;
-              state.emojiWord.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
-            }
-          }
-          state.emojiWord.index = 0;
-          state.emojiWord.revealed = false;
-          state.emojiWord.showKidsHint = false;
-          state.emojiWord.solvedBy = null;
-          state.emojiWord.currentItem = currentRoom.emojiDeck[0] || null;
-          state.emojiWord.totalItems = currentRoom.emojiDeck.length;
-          state.buzzer.status = 'armed';
-          state.buzzer.armedAt = Date.now();
-          state.buzzer.entries = [];
-          state.buzzer.activeResponderIndex = 0;
-          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
-          return;
-        }
-
-        if (gameType === 'gk_math') {
-          if (sourceMode === 'available') {
-            const cat = packOrCategory || 'All Topics';
-            const deck = getAvailableGkDeck(cat, shuffle);
-            currentRoom.gkDeck = deck;
-            state.gkMath.category = cat;
-            state.gkMath.sourceMode = 'available';
-            state.gkMath.sourceEngine = 'curated';
-            state.gkMath.sourceLabel = `${cat} (${deck.length} verified + Infinite Math)`;
-          } else {
-            const res = await generateDynamicDeck({
-              gameType: 'gk_math',
-              mode: sourceMode,
-              promptText,
-              themeId: state.themeId,
-              ageGroups: getRoomAgeGroups(currentRoom),
-              apiKey
-            });
-            if (Array.isArray(res.questions) && res.questions.length > 0) {
-              currentRoom.gkDeck = res.questions;
-              state.gkMath.category = sourceMode;
-              state.gkMath.sourceMode = sourceMode;
-              state.gkMath.sourceEngine = res.source;
-              state.gkMath.sourceLabel = `${res.label} (${res.questions.length} questions)`;
-            }
-          }
-          state.gkMath.index = 0;
-          state.gkMath.question = pickGkQuestionForRoom(currentRoom);
-          state.gkMath.revealed = false;
-          state.gkMath.answers = {};
-          state.gkMath.questionStartedAt = Date.now();
-          state.buzzer.status = 'armed';
-          state.buzzer.armedAt = Date.now();
-          state.buzzer.entries = [];
-          state.buzzer.activeResponderIndex = 0;
-          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
-          return;
-        }
-
-        if (gameType === 'word_rush') {
-          if (sourceMode === 'available') {
-            const idx = crypto.randomInt(0, WORD_RUSH_ROUNDS.length);
-            const r = WORD_RUSH_ROUNDS[idx];
-            state.wordRush.letters = r.letters;
-            state.wordRush.themeHint = r.themeHint;
-            state.wordRush.sourceMode = 'available';
-            state.wordRush.sourceLabel = 'Curated Theme Rack';
-          } else {
-            const r = generateDynamicWordRack(sourceMode === 'custom_prompt' ? promptText : state.themeId);
-            state.wordRush.letters = r.letters;
-            state.wordRush.themeHint = r.themeHint;
-            state.wordRush.sourceMode = sourceMode;
-            state.wordRush.sourceLabel =
-              sourceMode === 'custom_prompt' && promptText
-                ? `Custom Rack: ${promptText}`
-                : 'AI Dynamic Vowel-Balanced Rack';
-          }
-          state.wordRush.submissions = {};
-          state.wordRush.active = true;
-          state.wordRush.endsAt = Date.now() + 45_000;
-          if (currentRoom.wordRushTimer) clearTimeout(currentRoom.wordRushTimer);
-          currentRoom.wordRushTimer = setTimeout(() => {
-            state.wordRush.active = false;
-            broadcastRoom(currentRoom, { kind: 'word_rush_ended' });
-          }, 45_000);
-          broadcastRoom(currentRoom, { kind: 'word_rush_started' });
-          return;
-        }
-
-        if (gameType === 'vault') {
-          const mission = generateDynamicVaultMission(
-            state.themeId,
-            sourceMode === 'custom_prompt' ? promptText : ''
-          );
-          currentRoom.vaultCluesList = mission.clues;
-          state.vault.sourceMode = sourceMode;
-          state.vault.missionTitle = mission.title;
-          state.vault.story = mission.story;
-          state.vault.targetCode = mission.code;
-          state.vault.dials = [0, 0, 0, 0];
-          state.vault.unlocked = false;
-          state.vault.attempts = 0;
-          state.vault.endsAt = Date.now() + 180_000;
-          assignVaultClues(currentRoom);
-          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
-          return;
-        }
+        await applyDeckSource(currentRoom, {
+          gameType,
+          sourceMode,
+          packOrCategory: sanitizeText(msg.packOrCategory, 40),
+          promptText: sanitizeText(msg.promptText, 240),
+          puzzleCount: Number(msg.puzzleCount) || 10,
+          apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
+          shuffle: Boolean(msg.shuffle)
+        });
+        broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
+        return;
       }
 
       if (msg.type === 'award_points') {
@@ -865,10 +1052,7 @@ wss.on('connection', (ws) => {
 
       if (msg.type === 'buzzer_arm') {
         if (currentRoom.arbitrationTimer) clearTimeout(currentRoom.arbitrationTimer);
-        state.buzzer.status = 'armed';
-        state.buzzer.armedAt = Date.now();
-        state.buzzer.entries = [];
-        state.buzzer.activeResponderIndex = 0;
+        armBuzzerForRound(state);
         if (typeof msg.questionLabel === 'string') {
           state.buzzer.questionLabel = sanitizeText(msg.questionLabel, 120) || 'Buzz in first!';
         }
@@ -893,34 +1077,59 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      if (msg.type === 'emoji_next' || msg.type === 'emoji_prev') {
-        const dir = msg.type === 'emoji_next' ? 1 : -1;
-        const len = Math.max(1, currentRoom.emojiDeck.length);
-        state.emojiWord.index = (state.emojiWord.index + dir + len) % len;
-        state.emojiWord.currentItem = currentRoom.emojiDeck[state.emojiWord.index];
-        state.emojiWord.revealed = false;
-        state.emojiWord.showKidsHint = false;
-        state.emojiWord.solvedBy = null;
-        state.buzzer.status = 'armed';
-        state.buzzer.armedAt = Date.now();
-        state.buzzer.entries = [];
-        state.buzzer.activeResponderIndex = 0;
+      // ---- ICON PUZZLES NAVIGATION & ON-DEMAND HINT ----
+      if (msg.type === 'icon_next' || msg.type === 'icon_prev') {
+        const dir = msg.type === 'icon_next' ? 1 : -1;
+        const len = Math.max(1, currentRoom.iconDeck.length);
+        state.iconPuzzle.index = (state.iconPuzzle.index + dir + len) % len;
+        state.iconPuzzle.currentItem = currentRoom.iconDeck[state.iconPuzzle.index] || null;
+        state.iconPuzzle.revealed = false;
+        state.iconPuzzle.showHint = false;
+        state.iconPuzzle.solvedBy = null;
+        armBuzzerForRound(state);
         broadcastRoom(currentRoom);
         return;
       }
 
-      if (msg.type === 'emoji_reveal') {
-        state.emojiWord.revealed = !state.emojiWord.revealed;
+      if (msg.type === 'icon_reveal') {
+        state.iconPuzzle.revealed = !state.iconPuzzle.revealed;
         broadcastRoom(currentRoom);
         return;
       }
 
-      if (msg.type === 'emoji_kids_hint') {
-        state.emojiWord.showKidsHint = !state.emojiWord.showKidsHint;
+      if (msg.type === 'icon_toggle_hint') {
+        state.iconPuzzle.showHint = !state.iconPuzzle.showHint;
         broadcastRoom(currentRoom);
         return;
       }
 
+      // ---- WORD SCRAMBLE NAVIGATION & ON-DEMAND HINT ----
+      if (msg.type === 'scramble_next' || msg.type === 'scramble_prev') {
+        const dir = msg.type === 'scramble_next' ? 1 : -1;
+        const len = Math.max(1, currentRoom.scrambleDeck.length);
+        state.wordScramble.index = (state.wordScramble.index + dir + len) % len;
+        state.wordScramble.currentItem = currentRoom.scrambleDeck[state.wordScramble.index] || null;
+        state.wordScramble.revealed = false;
+        state.wordScramble.showHint = false;
+        state.wordScramble.solvedBy = null;
+        armBuzzerForRound(state);
+        broadcastRoom(currentRoom);
+        return;
+      }
+
+      if (msg.type === 'scramble_reveal') {
+        state.wordScramble.revealed = !state.wordScramble.revealed;
+        broadcastRoom(currentRoom);
+        return;
+      }
+
+      if (msg.type === 'scramble_toggle_hint') {
+        state.wordScramble.showHint = !state.wordScramble.showHint;
+        broadcastRoom(currentRoom);
+        return;
+      }
+
+      // ---- 90-BALL BINGO / TAMBOLA ----
       if (msg.type === 'tambola_draw') {
         const calledSet = new Set(state.tambola.calledNumbers);
         const remaining = [];
@@ -955,32 +1164,36 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- GK & MATH ----
       if (msg.type === 'gk_mode') {
         const mode = ['mixed', 'gk', 'math'].includes(msg.mode) ? msg.mode : 'mixed';
         state.gkMath.mode = mode;
         state.gkMath.index = 0;
         state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+        state.gkMath.showHint = false;
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
-        state.buzzer.status = 'armed';
-        state.buzzer.armedAt = Date.now();
-        state.buzzer.entries = [];
-        state.buzzer.activeResponderIndex = 0;
+        armBuzzerForRound(state);
         broadcastRoom(currentRoom);
         return;
       }
 
-      if (msg.type === 'gk_next') {
-        state.gkMath.index += 1;
+      if (msg.type === 'gk_next' || msg.type === 'gk_prev') {
+        const dir = msg.type === 'gk_next' ? 1 : -1;
+        state.gkMath.index = Math.max(0, state.gkMath.index + dir);
         state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+        state.gkMath.showHint = false;
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
-        state.buzzer.status = 'armed';
-        state.buzzer.armedAt = Date.now();
-        state.buzzer.entries = [];
-        state.buzzer.activeResponderIndex = 0;
+        armBuzzerForRound(state);
+        broadcastRoom(currentRoom);
+        return;
+      }
+
+      if (msg.type === 'gk_toggle_hint') {
+        state.gkMath.showHint = !state.gkMath.showHint;
         broadcastRoom(currentRoom);
         return;
       }
@@ -992,6 +1205,7 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- MEMORY CLASH ----
       if (msg.type === 'memory_start') {
         if (currentRoom.memoryTimer) clearTimeout(currentRoom.memoryTimer);
         const gridSize = [3, 4, 5].includes(msg.gridSize) ? msg.gridSize : 3;
@@ -1017,12 +1231,14 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- WORD RUSH ----
       if (msg.type === 'word_rush_start') {
         if (currentRoom.wordRushTimer) clearTimeout(currentRoom.wordRushTimer);
         const roundIdx = Math.max(0, Number(msg.roundIndex) || 0) % WORD_RUSH_ROUNDS.length;
         const round = WORD_RUSH_ROUNDS[roundIdx];
         state.wordRush.letters = round.letters;
         state.wordRush.themeHint = round.themeHint;
+        state.wordRush.showHint = false;
         state.wordRush.active = true;
         state.wordRush.submissions = {};
         state.wordRush.endsAt = Date.now() + 45_000;
@@ -1034,6 +1250,13 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      if (msg.type === 'word_rush_toggle_hint') {
+        state.wordRush.showHint = !state.wordRush.showHint;
+        broadcastRoom(currentRoom);
+        return;
+      }
+
+      // ---- VAULT BREAKERS ----
       if (msg.type === 'vault_reset') {
         const mission = generateDynamicVaultMission(state.themeId);
         currentRoom.vaultCluesList = mission.clues;
@@ -1049,6 +1272,7 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- REFLEX DUEL ----
       if (msg.type === 'reflex_start') {
         currentRoom.reflexTimers.forEach((t) => clearTimeout(t));
         currentRoom.reflexTimers = [];
@@ -1085,8 +1309,10 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- TREASURE HUNT ----
       if (msg.type === 'treasure_launch' && Array.isArray(msg.clues)) {
         state.activeGame = 'treasure';
+        state.roomLocked = true;
         state.treasure.title = sanitizeText(msg.title, 100) || 'Treasure Hunt';
         state.treasure.venue = sanitizeText(msg.venue, 40) || 'home';
         state.treasure.clues = msg.clues.slice(0, 10).map((c, idx) => ({
@@ -1173,16 +1399,20 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (msg.type === 'emoji_guess' && state.activeGame === 'emoji_word') {
+    if (
+      (msg.type === 'icon_guess' && state.activeGame === 'icon_puzzle') ||
+      (msg.type === 'scramble_guess' && state.activeGame === 'word_scramble')
+    ) {
       const guess = sanitizeText(msg.guess, 80).toLowerCase();
-      const item = state.emojiWord.currentItem;
-      if (!item || state.emojiWord.solvedBy) return;
+      const deckState = state.activeGame === 'icon_puzzle' ? state.iconPuzzle : state.wordScramble;
+      const item = deckState.currentItem;
+      if (!item || deckState.solvedBy) return;
       const normalizedAccepted = (item.acceptedAnswers || []).map((a) => a.toLowerCase());
       if (normalizedAccepted.includes(guess) || guess === item.answer.toLowerCase()) {
-        state.emojiWord.solvedBy = player.name;
-        state.emojiWord.revealed = true;
+        deckState.solvedBy = player.name;
+        deckState.revealed = true;
         player.score += 100;
-        broadcastRoom(currentRoom, { kind: 'emoji_solved', playerName: player.name, answer: item.answer });
+        broadcastRoom(currentRoom, { kind: 'puzzle_solved', playerName: player.name, answer: item.answer });
       } else {
         ws.send(JSON.stringify({ type: 'guess_feedback', correct: false, guess }));
       }

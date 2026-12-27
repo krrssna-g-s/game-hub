@@ -74,7 +74,7 @@ export function InviteLobbyView({ code }: { code: string }) {
     );
   }
 
-  const theme = THEMES[invite.themeId] || THEMES.new_year;
+  const theme = THEMES[invite.themeId] || THEMES.studio;
 
   const submitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,9 +93,9 @@ export function InviteLobbyView({ code }: { code: string }) {
 
   return (
     <div className="phone-shell" style={{ maxWidth: 560 }}>
-      <div className="glass-card" style={{ background: theme.cardBg, textAlign: 'center' }}>
-        <div style={{ fontSize: '3.2rem' }}>{theme.emoji}</div>
-        <span className="tag" style={{ color: theme.accent }}>
+      <div className="glass-card" style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: '3rem' }}>{theme.emoji}</div>
+        <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
           Hosted by {invite.hostName} · {invite.validHours}h Party Link
         </span>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', margin: '10px 0 4px' }}>
@@ -109,7 +109,7 @@ export function InviteLobbyView({ code }: { code: string }) {
           style={{
             padding: 16,
             borderRadius: 18,
-            background: 'rgba(2, 6, 23, 0.6)',
+            background: '#f8fafc',
             border: `2px solid ${theme.accent}`,
             marginBottom: 16
           }}
@@ -159,7 +159,7 @@ export function InviteLobbyView({ code }: { code: string }) {
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={isTeam ? 'Team Name (e.g. Samosa Squad)' : 'Your Nickname'}
+              placeholder={isTeam ? 'Team Name (e.g. Golden Eagles)' : 'Your Nickname'}
               required
             />
             <div className="pill-select">
@@ -201,7 +201,7 @@ export function InviteLobbyView({ code }: { code: string }) {
             </button>
           </form>
         ) : (
-          <div style={{ padding: 14, borderRadius: 14, background: 'rgba(16,185,129,0.2)', fontWeight: 700 }}>
+          <div style={{ padding: 14, borderRadius: 14, background: '#ecfdf5', color: '#065f46', fontWeight: 700 }}>
             ✅ You’re on the RSVP list! Tap “Enter Live Game Room” when the host goes live.
           </div>
         )}

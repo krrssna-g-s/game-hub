@@ -70,10 +70,10 @@ export function ScheduleAndPrepModal({
   const [startLocal, setStartLocal] = useState(defaultStart);
   const [validHours, setValidHours] = useState<24 | 48>(48);
   const [selectedGames, setSelectedGames] = useState<GameId[]>([
-    'emoji_word',
+    'icon_puzzle',
+    'word_scramble',
     'tambola',
     'gk_math',
-    'vault',
     'buzzer'
   ]);
   const [generatedInvite, setGeneratedInvite] = useState<{
@@ -429,11 +429,12 @@ export function ScheduleAndPrepModal({
               <label className="label">Games Planned for This Session</label>
               <div className="pill-select">
                 {[
-                  { id: 'emoji_word', label: '🧩 Guess Word & Emoji' },
-                  { id: 'tambola', label: '🎱 Tambola' },
+                  { id: 'icon_puzzle', label: '🧩 Icon & Picture Puzzles' },
+                  { id: 'word_scramble', label: '🔤 Word Scrambles' },
+                  { id: 'tambola', label: '🎱 90-Ball Bingo / Tambola' },
                   { id: 'gk_math', label: '🌍 GK & Math Quiz' },
                   { id: 'memory', label: '🧠 Memory Clash' },
-                  { id: 'word_rush', label: '🔤 Word Rush' },
+                  { id: 'word_rush', label: '⚡ Word Rush' },
                   { id: 'vault', label: '🔐 Vault Co-op' },
                   { id: 'buzzer', label: '🚨 Buzzers' },
                   { id: 'treasure', label: '🗺️ Treasure Hunt' }
@@ -699,8 +700,8 @@ export function ScheduleAndPrepModal({
                   style={{
                     padding: 12,
                     borderRadius: 14,
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    background: '#f8fafc',
+                    border: '1px solid var(--border-strong)',
                     marginBottom: 8
                   }}
                 >

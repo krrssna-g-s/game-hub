@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
 import {
+  ArrowLeft,
   Bell,
+  BookOpen,
   CalendarClock,
+  Check,
   ChevronLeft,
   ChevronRight,
   Compass,
-  Crown,
   ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   Lightbulb,
   Lock,
   Play,
@@ -17,39 +22,69 @@ import {
   SkipForward,
   Sparkles,
   Trophy,
+  Unlock,
   Users,
   Volume2,
   VolumeX,
+  Wand2,
   Zap
 } from 'lucide-react';
-import type { GameId, RoomState, ThemeId } from '../types';
-import { AGE_GROUPS, TAMBOLA_RHYMES, THEMES, THEME_LIST } from '../data/themes';
-import { WORD_RUSH_ROUNDS } from '../data/gameContent';
+import type { GameId, LocationId, Player, RoomState, ThemeId } from '../types';
+import {
+  AGE_GROUPS,
+  LOCATION_LIST,
+  LOCATIONS,
+  TAMBOLA_RHYMES,
+  THEMES,
+  THEME_LIST
+} from '../data/themes';
 import { RebusRenderer } from './RebusRenderer';
-import { ContentModeBar } from './ContentModeBar';
 import { ArcadeBuzzer3D } from './ArcadeBuzzer3D';
 import { playBuzzerSound, playSuccessChime, speakHostLine } from '../utils/sound';
 import type { SocketEvent } from '../hooks/useGameSocket';
 
-const EMOJI_PACK_OPTIONS = [
-  { id: 'all', label: 'All-Access Mix', emoji: '🎲' },
-  { id: 'new_year', label: "New Year's Eve", emoji: '🎆' },
-  { id: 'diwali', label: 'Diwali & India', emoji: '🪔' },
-  { id: 'movies', label: 'Movies & Bollywood', emoji: '🎬' },
+type ContentSourceMode = 'available' | 'dynamic_ai' | 'custom_prompt';
+
+const ICON_PACK_OPTIONS = [
+  { id: 'regional', label: 'Location Favorites', emoji: '📍' },
+  { id: 'hollywood', label: 'Hollywood Movies', emoji: '🎬' },
+  { id: 'disney', label: 'Disney & Pixar', emoji: '🏰' },
+  { id: 'bollywood', label: 'Indian / Bollywood', emoji: '🎞️' },
+  { id: 'telugu', label: 'Telugu Movies', emoji: '🔥' },
+  { id: 'tamil', label: 'Tamil Movies', emoji: '⚡' },
+  { id: 'actors', label: 'Actors & Stars', emoji: '🌟' },
+  { id: 'characters', label: 'Famous Characters', emoji: '🦸' },
   { id: 'kids', label: 'Kids & Animals', emoji: '🚀' },
-  { id: 'holidays', label: 'Holidays Pack', emoji: '🎄' },
-  { id: 'rebus', label: 'Visual Rebus', emoji: '🧠' }
+  { id: 'holidays', label: 'Holidays & Seasons', emoji: '🎉' },
+  { id: 'rebus', label: 'Visual Rebus', emoji: '🧠' },
+  { id: 'all', label: 'All Mix', emoji: '🎲' }
+];
+
+const SCRAMBLE_PACK_OPTIONS = [
+  { id: 'regional', label: 'Location Favorites', emoji: '📍' },
+  { id: 'hollywood', label: 'Hollywood Movies', emoji: '🎬' },
+  { id: 'disney', label: 'Disney & Pixar', emoji: '🏰' },
+  { id: 'bollywood', label: 'Indian / Bollywood', emoji: '🎞️' },
+  { id: 'telugu', label: 'Telugu Movies', emoji: '🔥' },
+  { id: 'tamil', label: 'Tamil Movies', emoji: '⚡' },
+  { id: 'actors', label: 'Actors & Stars', emoji: '🌟' },
+  { id: 'characters', label: 'Famous Characters', emoji: '🦸' },
+  { id: 'party', label: 'Party & Food', emoji: '🎉' },
+  { id: 'kids', label: 'Kids & Animals', emoji: '🚀' },
+  { id: 'holidays', label: 'Holidays & Seasons', emoji: '🎄' },
+  { id: 'all', label: 'All Mix', emoji: '🔤' }
 ];
 
 const GK_CATEGORY_OPTIONS = [
-  { id: 'All Topics', label: 'All Topics', emoji: '🌍' },
-  { id: 'Regional India', label: 'Regional India', emoji: '🇮🇳' },
-  { id: 'World Geography', label: 'Geography', emoji: '🗺️' },
-  { id: 'History', label: 'History', emoji: '🏛️' },
-  { id: 'Civics & Politics', label: 'Civics & Politics', emoji: '⚖️' },
+  { id: 'Location & World Mix', label: 'Location & World Mix', emoji: '🌍' },
+  { id: 'Geography & Landmarks', label: 'Geography', emoji: '🗺️' },
+  { id: 'History & Pioneers', label: 'History', emoji: '🏛️' },
+  { id: 'Civics & Government', label: 'Civics & Politics', emoji: '⚖️' },
   { id: 'Science & Space', label: 'Science & Space', emoji: '🚀' },
-  { id: 'Pop Culture & Sports', label: 'Sports & Pop', emoji: '🏏' }
+  { id: 'Sports & Pop Culture', label: 'Sports & Pop', emoji: '🏆' }
 ];
+
+const PUZZLE_COUNT_PRESETS = [5, 10, 15, 20];
 
 interface Props {
   roomState: RoomState;
@@ -60,78 +95,6 @@ interface Props {
   onOpenClubs: () => void;
 }
 
-const PHASE_1A_GAMES: {
-  id: GameId;
-  emoji: string;
-  title: string;
-  badge: string;
-  desc: string;
-}[] = [
-  {
-    id: 'emoji_word',
-    emoji: '🧩',
-    title: 'Guess the Word & Emoji!',
-    badge: 'Puzzle · All Ages',
-    desc: '3-round family challenge: Emoji Clues, Party Word Scrambles & Say What You See Rebus Puzzles.'
-  },
-  {
-    id: 'memory',
-    emoji: '🧠',
-    title: 'Memory & Pattern Clash',
-    badge: 'Puzzle · Zero Typing',
-    desc: 'Flash a glowing grid on TV — players recreate it on phones. Fastest exact recall wins!'
-  },
-  {
-    id: 'word_rush',
-    emoji: '🔤',
-    title: 'Word Rush Arena',
-    badge: 'Puzzle · 45s Sprint',
-    desc: 'Shared 9-letter rack on TV — race to craft as many words as you can on your phone!'
-  },
-  {
-    id: 'vault',
-    emoji: '🔐',
-    title: 'Vault Breakers (Co-op)',
-    badge: 'Puzzle · Team Escape',
-    desc: 'Each phone gets a DIFFERENT private clue. Talk across the living room to crack the 4-digit vault!'
-  },
-  {
-    id: 'buzzer',
-    emoji: '🚨',
-    title: 'Universal Buzzer Toolkit',
-    badge: 'Millisecond Fair',
-    desc: 'DIY buzzer room for Antakshari, live trivia & Bollywood games with exact +ms buzz order.'
-  },
-  {
-    id: 'gk_math',
-    emoji: '🌍',
-    title: 'Age-Adaptive GK & Math',
-    badge: 'Regional · Math · Trivia',
-    desc: 'Verified History, Geography, India/World Civics & exact Math calibrated for Kids, Teens & Adults.'
-  },
-  {
-    id: 'tambola',
-    emoji: '🎱',
-    title: 'Tambola / Housie (90-Ball)',
-    badge: 'Classic · Up to 100',
-    desc: 'Big TV number board + voice caller rhymes + live digital tickets & verified claims on every phone.'
-  },
-  {
-    id: 'reflex',
-    emoji: '⚡',
-    title: 'Millisecond Reflex Duel',
-    badge: 'Reflex · Tie-Breaker',
-    desc: 'High-tension WAIT… FAKE-OUT… GO! reaction showdown measured to the exact millisecond.'
-  },
-  {
-    id: 'treasure',
-    emoji: '🗺️',
-    title: 'AI Treasure Hunt Live',
-    badge: 'Real-World Hybrid',
-    desc: 'Generate hiding-spot hints for your home/venue & track teams live as they enter unlock codes.'
-  }
-];
-
 export function TVHostView({
   roomState,
   lastEvent,
@@ -140,11 +103,25 @@ export function TVHostView({
   onOpenTreasurePrep,
   onOpenClubs
 }: Props) {
-  const theme = THEMES[roomState.themeId] || THEMES.new_year;
+  const theme = THEMES[roomState.themeId] || THEMES.studio;
+  const location = LOCATIONS[roomState.locationId || 'us'] || LOCATIONS.us;
+
+  // Lobby pre-game setup state
+  const [selectedGameId, setSelectedGameId] = useState<GameId>('icon_puzzle');
+  const [sourceMode, setSourceMode] = useState<ContentSourceMode>('available');
+  const [selectedCategory, setSelectedCategory] = useState<string>('hollywood');
+  const [puzzleCount, setPuzzleCount] = useState<number>(10);
+  const [customPrompt, setCustomPrompt] = useState<string>('');
+  const [showKeyInput, setShowKeyInput] = useState<boolean>(false);
+  const [sessionApiKey, setSessionApiKey] = useState<string>('');
+
+  // Shared TV state
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [muted, setMuted] = useState(false);
-  const [buzzerQuestionInput, setBuzzerQuestionInput] = useState('Buzz in first to answer!');
-  const [wordRushIndex, setWordRushIndex] = useState(0);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const [buzzerQuestionInput, setBuzzerQuestionInput] = useState<string>('Buzz in as soon as you know!');
+  const [autoCallTambola, setAutoCallTambola] = useState<boolean>(false);
+  const [memorySize, setMemorySize] = useState<number>(3);
+  const [wordRushIndex, setWordRushIndex] = useState<number>(0);
 
   const joinUrl = useMemo(() => {
     return `${window.location.origin}/play?room=${encodeURIComponent(roomState.code)}`;
@@ -152,7 +129,7 @@ export function TVHostView({
 
   useEffect(() => {
     QRCode.toDataURL(joinUrl, {
-      width: 210,
+      width: 240,
       margin: 1,
       color: { dark: '#0f172a', light: '#ffffff' }
     })
@@ -160,1036 +137,1375 @@ export function TVHostView({
       .catch(() => {});
   }, [joinUrl]);
 
-  // Sound, voice & confetti reactions to live room events
+  // Reset sensible default category when host switches selected game in Lobby
+  useEffect(() => {
+    if (selectedGameId === 'icon_puzzle' || selectedGameId === 'word_scramble') {
+      if (!ICON_PACK_OPTIONS.some((o) => o.id === selectedCategory) && !SCRAMBLE_PACK_OPTIONS.some((o) => o.id === selectedCategory)) {
+        setSelectedCategory('hollywood');
+      }
+    } else if (selectedGameId === 'gk_math') {
+      if (!GK_CATEGORY_OPTIONS.some((o) => o.id === selectedCategory)) {
+        setSelectedCategory('Location & World Mix');
+      }
+    }
+  }, [selectedGameId, selectedCategory]);
+
+  // Sound & confetti reactions for live socket events
   useEffect(() => {
     if (!lastEvent) return;
-    if (lastEvent.kind === 'buzzer_resolved' && lastEvent.winnerName) {
-      if (!muted) {
-        playBuzzerSound((lastEvent.buzzerSound as 'ding') || 'ding');
+    if (lastEvent.kind === 'buzzer_resolved') {
+      const sound = (lastEvent.buzzerSound as 'ding' | 'airhorn' | 'laser' | 'bell' | 'fanfare') || 'ding';
+      playBuzzerSound(sound);
+      if (voiceEnabled && typeof lastEvent.winnerName === 'string') {
+        speakHostLine(`${lastEvent.winnerName} buzzed in first!`);
       }
-    } else if (lastEvent.kind === 'tambola_number' && typeof lastEvent.number === 'number') {
-      const n = lastEvent.number;
-      const line = TAMBOLA_RHYMES[n] || `Number ${n}`;
-      speakHostLine(line, muted);
     } else if (
-      lastEvent.kind === 'tambola_claim_won' ||
+      lastEvent.kind === 'puzzle_solved' ||
       lastEvent.kind === 'vault_unlocked' ||
-      lastEvent.kind === 'emoji_solved' ||
+      lastEvent.kind === 'tambola_claim_won' ||
       lastEvent.kind === 'treasure_won'
     ) {
-      if (!muted) playSuccessChime();
+      playSuccessChime();
       confetti({
-        particleCount: 90,
-        spread: 75,
-        origin: { y: 0.65 },
+        particleCount: 75,
+        spread: 68,
+        origin: { y: 0.62 },
         colors: theme.confettiColors
       });
+    } else if (lastEvent.kind === 'tambola_number' && typeof lastEvent.number === 'number') {
+      const num = lastEvent.number;
+      if (voiceEnabled) {
+        const rhyme = TAMBOLA_RHYMES[num];
+        speakHostLine(rhyme || `Number ${num}`);
+      }
     }
-  }, [lastEvent, muted, theme.confettiColors]);
+  }, [lastEvent, theme.confettiColors, voiceEnabled]);
 
-  const sortedPlayers = useMemo(() => {
-    return [...roomState.players].sort((a, b) => b.score - a.score);
-  }, [roomState.players]);
+  // Auto-call Bingo/Tambola interval
+  useEffect(() => {
+    if (!autoCallTambola || roomState.activeGame !== 'tambola') return;
+    const id = setInterval(() => {
+      send({ type: 'tambola_draw' });
+    }, 5200);
+    return () => clearInterval(id);
+  }, [autoCallTambola, roomState.activeGame, send]);
 
-  const activeResponder =
-    roomState.buzzer.entries[roomState.buzzer.activeResponderIndex] || null;
+  const gameCatalog = useMemo(
+    () => [
+      {
+        id: 'icon_puzzle' as GameId,
+        emoji: '🧩',
+        title: 'Icon & Picture Puzzles',
+        badge: 'Movies · Icons · Rebus',
+        desc: 'Guess Hollywood, Disney, Bollywood, Telugu, Tamil movies, actors & visual wordplay from big icons.'
+      },
+      {
+        id: 'word_scramble' as GameId,
+        emoji: '🔤',
+        title: 'Word Scrambles',
+        badge: '3D Letter Tiles',
+        desc: 'Unscramble crisp 3D letter tiles across movies, stars, characters, holidays, and kids favorites.'
+      },
+      {
+        id: 'gk_math' as GameId,
+        emoji: '🌍',
+        title: 'Age-Adaptive GK & Math',
+        badge: 'Regional · Math · Trivia',
+        desc: 'Location-aware Geography, History, Civics & exact Math calibrated for Kids, Teens & Adults.'
+      },
+      {
+        id: 'buzzer' as GameId,
+        emoji: '🚨',
+        title: 'Universal 3D Buzzer',
+        badge: 'Millisecond Fair',
+        desc: 'Open-ended studio buzzer stage for music quizzes, movie trivia & live group host games.'
+      },
+      {
+        id: 'tambola' as GameId,
+        emoji: '🎱',
+        title: location.bingoTitle,
+        badge: 'Classic · Up to 100',
+        desc: 'Big 1–90 board + voice caller rhymes + automatic digital tickets & verified claims on every phone.'
+      },
+      {
+        id: 'memory' as GameId,
+        emoji: '🧠',
+        title: 'Memory Pattern Clash',
+        badge: 'Zero Typing · Visual',
+        desc: 'Flash a pattern on TV — players recreate it on phones. Fastest exact recall takes the crown!'
+      },
+      {
+        id: 'word_rush' as GameId,
+        emoji: '⚡',
+        title: 'Word Rush Arena',
+        badge: '45s Word Sprint',
+        desc: 'Shared 9-letter rack on screen — race against the clock to forge as many words as possible!'
+      },
+      {
+        id: 'vault' as GameId,
+        emoji: '🔐',
+        title: 'Vault Breakers (Co-op)',
+        badge: 'Team Escape Room',
+        desc: 'Every phone gets a different secret clue — collaborate aloud to crack the 4-digit vault!'
+      },
+      {
+        id: 'reflex' as GameId,
+        emoji: '⏱️',
+        title: 'Millisecond Reflex Duel',
+        badge: 'Fastest Fingers',
+        desc: 'High-tension WAIT… FAKE-OUT… GO! reaction challenge measured down to the exact millisecond.'
+      },
+      {
+        id: 'treasure' as GameId,
+        emoji: '🗺️',
+        title: 'AI Treasure Hunt Live',
+        badge: 'Real-World Hybrid',
+        desc: 'Generate hiding-spot clues for your home or venue and track teams live as they enter unlock codes.'
+      }
+    ],
+    [location.bingoTitle]
+  );
 
-  const startMedley = () => {
-    send({ type: 'select_game', gameId: 'emoji_word' });
+  const selectedGameMeta = gameCatalog.find((g) => g.id === selectedGameId) || gameCatalog[0];
+  const supportsDeckConfig = ['icon_puzzle', 'word_scramble', 'gk_math'].includes(selectedGameId);
+  const supportsSourceOnly = ['word_rush', 'vault'].includes(selectedGameId);
+
+  const activeCategoryOptions =
+    selectedGameId === 'icon_puzzle'
+      ? ICON_PACK_OPTIONS
+      : selectedGameId === 'word_scramble'
+        ? SCRAMBLE_PACK_OPTIONS
+        : selectedGameId === 'gk_math'
+          ? GK_CATEGORY_OPTIONS
+          : [];
+
+  const handleStartSelectedGame = () => {
+    if (selectedGameId === 'treasure') {
+      onOpenTreasurePrep();
+      return;
+    }
+    send({
+      type: 'start_game',
+      gameId: selectedGameId,
+      sourceMode,
+      packOrCategory: selectedCategory,
+      promptText: customPrompt.trim(),
+      puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+      apiKey: sessionApiKey.trim(),
+      shuffle: true
+    });
   };
 
-  return (
-    <div className="container">
-      {/* Theme Strip */}
-      <div className="theme-bar">
-        {THEME_LIST.map((t) => (
-          <button
-            key={t.id}
-            className={`theme-pill ${roomState.themeId === t.id ? 'active' : ''}`}
-            style={{ ['--accent' as string]: t.accent }}
-            onClick={() => send({ type: 'set_theme', themeId: t.id as ThemeId })}
-          >
-            <span>{t.emoji}</span>
-            <span>{t.shortName}</span>
-          </button>
-        ))}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={() => setMuted((m) => !m)} title="Toggle TV Audio & Voice">
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            {muted ? 'Muted' : 'Voice On'}
-          </button>
-          <button className="btn" onClick={onOpenScheduler}>
-            <CalendarClock size={16} />
-            24–48h Invite Link
-          </button>
-          <button className="btn" onClick={onOpenTreasurePrep}>
-            <Compass size={16} />
-            Treasure Prep
-          </button>
-          <button className="btn" onClick={onOpenClubs}>
-            <Trophy size={16} />
-            Family Clubs
-          </button>
-        </div>
-      </div>
-
-      <div className="tv-grid">
-        {/* MAIN TV STAGE */}
-        <div className="glass-card" style={{ background: theme.cardBg }}>
-          {roomState.activeGame !== 'lobby' && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                marginBottom: 16,
-                paddingBottom: 12,
-                borderBottom: '1px solid rgba(255,255,255,0.12)'
-              }}
-            >
-              <button className="btn" onClick={() => send({ type: 'select_game', gameId: 'lobby' })}>
-                <ChevronLeft size={16} />
-                All Games
-              </button>
-              <div style={{ fontWeight: 800, color: theme.accent, fontSize: '0.95rem' }}>
-                {theme.emoji} {theme.name} · Room {roomState.code}
-              </div>
-              <button className="btn btn-primary" onClick={onOpenClubs}>
-                <Trophy size={15} />
-                Save Scoreboard
-              </button>
+  // =========================================================================
+  // SCREEN 1: GAME SELECTION & ROUND SETUP LOBBY
+  // =========================================================================
+  if (roomState.activeGame === 'lobby') {
+    return (
+      <div className="lobby-shell">
+        {/* Top Clean Location + Light Aesthetic Bar */}
+        <div className="lobby-toolbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className="label" style={{ margin: 0 }}>
+              Location:
+            </span>
+            <div className="pill-select">
+              {LOCATION_LIST.map((loc) => (
+                <button
+                  key={loc.id}
+                  type="button"
+                  className={`pill-option ${roomState.locationId === loc.id ? 'selected' : ''}`}
+                  style={{ padding: '6px 11px', fontSize: '0.8rem' }}
+                  onClick={() => send({ type: 'set_location', locationId: loc.id as LocationId })}
+                >
+                  {loc.flag} {loc.shortName}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
-          {/* ================= LOBBY / GAME LAUNCHER ================= */}
-          {roomState.activeGame === 'lobby' && (
-            <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <select
+              aria-label="Theme Palette"
+              className="input"
+              style={{ width: 'auto', padding: '7px 12px', fontSize: '0.82rem', borderRadius: 999 }}
+              value={roomState.themeId}
+              onChange={(e) => send({ type: 'set_theme', themeId: e.target.value as ThemeId })}
+            >
+              {THEME_LIST.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.emoji} {t.shortName}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn" onClick={onOpenScheduler}>
+              <CalendarClock size={15} /> Schedule 24–48h Invite
+            </button>
+            <button type="button" className="btn" onClick={onOpenTreasurePrep}>
+              <Compass size={15} /> Treasure Prep
+            </button>
+            <button type="button" className="btn" onClick={onOpenClubs}>
+              <Trophy size={15} /> Clubs & Records
+            </button>
+          </div>
+        </div>
+
+        {/* Main 2-Column Lobby Grid: Game Selector + Pre-Game Config | QR & Connected Players */}
+        <div className="lobby-grid">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* Step 1: Choose a Game */}
+            <div className="glass-card">
               <div
                 style={{
                   display: 'flex',
-                  flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 12,
-                  marginBottom: 18
+                  gap: 10,
+                  marginBottom: 14,
+                  flexWrap: 'wrap'
                 }}
               >
                 <div>
-                  <span className="tag" style={{ background: theme.badgeBg, color: theme.accent }}>
-                    {theme.emoji} {theme.name} · {theme.tagline}
-                  </span>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem', margin: '8px 0 4px' }}>
-                    Pick a Phase 1A Game for the Room
+                  <div className="label" style={{ marginBottom: 2 }}>
+                    Step 1 · Select a Game
+                  </div>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', margin: 0 }}>
+                    Choose Tonight’s Challenge
                   </h2>
-                  <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.92rem' }}>
-                    Scan the QR on phones or open a simulated phone tab to test live millisecond buzzers, puzzles & Tambola.
-                  </p>
                 </div>
-                <button className="btn btn-primary btn-lg" onClick={startMedley}>
-                  <Sparkles size={18} />
-                  Start Game Night Medley
-                </button>
-              </div>
-
-              <div className="game-grid">
-                {PHASE_1A_GAMES.map((g) => (
-                  <button
-                    key={g.id}
-                    className="game-tile"
-                    onClick={() => {
-                      if (g.id === 'treasure' && roomState.treasure.clues.length === 0) {
-                        onOpenTreasurePrep();
-                      } else {
-                        send({ type: 'select_game', gameId: g.id });
-                      }
-                    }}
-                  >
-                    <div className="game-tile-head">
-                      <span className="game-tile-emoji">{g.emoji}</span>
-                      <span className="tag" style={{ color: theme.accent }}>
-                        {g.badge}
-                      </span>
-                    </div>
-                    <h3>{g.title}</h3>
-                    <p>{g.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ================= 1. UNIVERSAL MILLISECOND BUZZER ================= */}
-          {roomState.activeGame === 'buzzer' && (
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: '0 0 6px' }}>
-                🚨 Universal Millisecond Buzzer Studio
-              </h2>
-              <p style={{ margin: '0 0 14px', color: 'var(--muted)' }}>
-                Type any live question (or run Antakshari / Bollywood song rounds) — the prompt & 3D buzzer appear synchronously on every phone!
-              </p>
-
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-                <input
-                  className="input"
-                  style={{ flex: '1 1 260px' }}
-                  value={buzzerQuestionInput}
-                  onChange={(e) => setBuzzerQuestionInput(e.target.value)}
-                  placeholder="Type a live question or round prompt for TV & phones..."
-                />
-                <button
-                  className="btn btn-success btn-lg"
-                  onClick={() => send({ type: 'buzzer_arm', questionLabel: buzzerQuestionInput })}
-                >
-                  <Zap size={18} />
-                  Arm 3D Buzzers
-                </button>
-                <button className="btn" onClick={() => send({ type: 'buzzer_lock' })}>
-                  <Lock size={16} />
-                  Lock / Reset
-                </button>
-              </div>
-
-              <div className="live-question-card" style={{ textAlign: 'center' }}>
-                <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
-                  <span>Broadcast Prompt · Synced to All Phones</span>
-                </div>
-                <h3 className="live-question-title" style={{ fontSize: '1.65rem' }}>
-                  {roomState.buzzer.questionLabel}
-                </h3>
-                <div style={{ marginTop: 10 }}>
-                  <ArcadeBuzzer3D
-                    id="tv-host-3d-buzzer"
-                    size="compact"
-                    variant={
-                      roomState.buzzer.status === 'resolved'
-                        ? 'winner'
-                        : roomState.buzzer.status === 'armed' || roomState.buzzer.status === 'arbitrating'
-                          ? 'armed'
-                          : 'locked'
-                    }
-                    headline={
-                      roomState.buzzer.status === 'resolved'
-                        ? activeResponder?.playerName.slice(0, 10) || '#1!'
-                        : roomState.buzzer.status === 'armed'
-                          ? 'LIVE!'
-                          : 'ARM'
-                    }
-                    sublabel={
-                      roomState.buzzer.status === 'resolved'
-                        ? 'Fastest Buzzer'
-                        : roomState.buzzer.status === 'armed'
-                          ? 'Waiting for Buzz'
-                          : 'Click to Arm'
-                    }
-                    ledReadout={`STUDIO STATUS · ${roomState.buzzer.status.toUpperCase()}`}
-                    onPress={() => {
-                      if (roomState.buzzer.status === 'locked' || roomState.buzzer.status === 'resolved') {
-                        send({ type: 'buzzer_arm', questionLabel: buzzerQuestionInput });
-                      } else {
-                        send({ type: 'buzzer_lock' });
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-
-              {roomState.buzzer.entries.length > 0 && (
-                <div className="podium-list">
-                  {roomState.buzzer.entries.map((entry, idx) => {
-                    const isActive = idx === roomState.buzzer.activeResponderIndex;
-                    return (
-                      <div
-                        key={entry.playerId}
-                        className={`podium-item ${isActive ? 'first' : ''}`}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <span
-                            className="player-color-dot"
-                            style={{ width: 12, height: 12, background: entry.color }}
-                          />
-                          <span style={{ fontSize: '1.35rem', fontWeight: 800 }}>#{idx + 1}</span>
-                          <span style={{ fontSize: '1.55rem' }}>{entry.avatar}</span>
-                          <div>
-                            <div style={{ fontWeight: 800, fontSize: '1.12rem' }}>
-                              {entry.playerName} {isActive && '🎤'}
-                            </div>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
-                              Synced RTT: {entry.rttMs} ms
-                            </div>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span className="ms-badge" style={{ color: idx === 0 ? '#fbbf24' : '#e2e8f0' }}>
-                            {idx === 0 ? '0 ms · FIRST!' : `+${entry.deltaMs} ms`}
-                          </span>
-                          {isActive && (
-                            <button
-                              className="btn btn-success"
-                              onClick={() => send({ type: 'award_points', playerId: entry.playerId, delta: 100 })}
-                            >
-                              +100 pts
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {roomState.buzzer.entries.length > roomState.buzzer.activeResponderIndex + 1 && (
-                    <button className="btn" onClick={() => send({ type: 'buzzer_pass_next' })}>
-                      <SkipForward size={16} />
-                      Wrong Answer? Pass Turn to #{roomState.buzzer.activeResponderIndex + 2}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ================= 2. GUESS THE WORD & EMOJI (3 ROUNDS) ================= */}
-          {roomState.activeGame === 'emoji_word' && roomState.emojiWord.currentItem && (
-            <div>
-              <ContentModeBar
-                gameType="emoji_word"
-                activeMode={roomState.emojiWord.sourceMode || 'available'}
-                activeLabel={roomState.emojiWord.sourceLabel || 'Available Packs'}
-                sourceEngine={roomState.emojiWord.sourceEngine}
-                availableOptions={EMOJI_PACK_OPTIONS}
-                activeOptionId={roomState.emojiWord.deckId}
-                placeholder="e.g. 90s Bollywood movies, Kids Dinosaurs, Diwali sweets, Space..."
-                accent={theme.accent}
-                onLoad={(p) => send({ type: 'load_content_source', ...p })}
-              />
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <span className="tag" style={{ background: theme.badgeBg, color: theme.accent }}>
-                  {roomState.emojiWord.currentItem.roundTitle}
-                </span>
-                <span className="tag">
-                  Card {roomState.emojiWord.index + 1} / {roomState.emojiWord.totalItems}
+                <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+                  {location.flag} {location.name}
                 </span>
               </div>
 
-              <RebusRenderer item={roomState.emojiWord.currentItem} accent={theme.accent} />
-
-              {roomState.emojiWord.showKidsHint && roomState.emojiWord.currentItem.kidsHint && (
-                <div
-                  style={{
-                    textAlign: 'center',
-                    padding: '10px 16px',
-                    borderRadius: 14,
-                    background: 'rgba(56, 189, 248, 0.16)',
-                    border: '1px solid #38bdf8',
-                    marginBottom: 14,
-                    fontWeight: 700
-                  }}
-                >
-                  🚀 Kids Hint: {roomState.emojiWord.currentItem.kidsHint}
-                </div>
-              )}
-
-              {roomState.emojiWord.revealed && (
-                <div
-                  style={{
-                    textAlign: 'center',
-                    padding: '18px 20px',
-                    borderRadius: 18,
-                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(251, 191, 36, 0.2))',
-                    border: '2px solid #10b981',
-                    marginBottom: 16
-                  }}
-                >
-                  <div style={{ fontSize: '0.85rem', color: '#a7f3d0', fontWeight: 700 }}>
-                    {roomState.emojiWord.solvedBy
-                      ? `🎉 SOLVED BY ${roomState.emojiWord.solvedBy.toUpperCase()} (+100 PTS)!`
-                      : 'ANSWER REVEAL'}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', marginTop: 4 }}>
-                    {roomState.emojiWord.currentItem.answer}
-                  </div>
-                </div>
-              )}
-
-              {activeResponder && !roomState.emojiWord.revealed && (
-                <div
-                  className="podium-item first"
-                  style={{ marginBottom: 16, borderLeft: `6px solid ${activeResponder.color}` }}
-                >
-                  <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>
-                    🚨 {activeResponder.avatar} {activeResponder.playerName} buzzed in first!
-                  </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      className="btn btn-success"
-                      onClick={() => {
-                        send({ type: 'award_points', playerId: activeResponder.playerId, delta: 100 });
-                        send({ type: 'emoji_reveal' });
-                      }}
-                    >
-                      Correct (+100)
-                    </button>
-                    <button className="btn" onClick={() => send({ type: 'buzzer_pass_next' })}>
-                      Pass Next
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-                <button className="btn" onClick={() => send({ type: 'emoji_prev' })}>
-                  <ChevronLeft size={16} /> Prev
-                </button>
-                <button className="btn" onClick={() => send({ type: 'emoji_kids_hint' })}>
-                  <Lightbulb size={16} />
-                  {roomState.emojiWord.showKidsHint ? 'Hide Kids Hint' : 'Show Kids Hint'}
-                </button>
-                <button className="btn btn-primary" onClick={() => send({ type: 'emoji_reveal' })}>
-                  {roomState.emojiWord.revealed ? 'Hide Answer' : 'Reveal Answer'}
-                </button>
-                <button className="btn btn-success" onClick={() => send({ type: 'emoji_next' })}>
-                  Next Puzzle <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ================= 3. TAMBOLA / HOUSIE (90-BALL) ================= */}
-          {roomState.activeGame === 'tambola' && (
-            <div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', margin: 0 }}>
-                    🎱 Tambola / Housie (90-Ball Caller)
-                  </h2>
-                  <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: '0.88rem' }}>
-                    {theme.tambolaGreeting}
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-primary btn-lg" onClick={() => send({ type: 'tambola_draw' })}>
-                    <Bell size={18} />
-                    Call Next Number ({roomState.tambola.calledNumbers.length}/90)
-                  </button>
-                  <button className="btn" onClick={() => send({ type: 'tambola_reset' })} title="New Tambola Game">
-                    <RotateCcw size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {roomState.tambola.lastBanner && (
-                <div
-                  style={{
-                    marginTop: 14,
-                    padding: '12px 16px',
-                    borderRadius: 14,
-                    background: 'linear-gradient(135deg, rgba(16,185,129,0.28), rgba(251,191,36,0.24))',
-                    border: '2px solid #fbbf24',
-                    fontWeight: 800,
-                    textAlign: 'center',
-                    fontSize: '1.1rem'
-                  }}
-                >
-                  {roomState.tambola.lastBanner}
-                </div>
-              )}
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 20,
-                  marginTop: 16,
-                  padding: 16,
-                  borderRadius: 18,
-                  background: 'rgba(2, 6, 23, 0.55)'
-                }}
-              >
-                <div
-                  style={{
-                    width: 94,
-                    height: 94,
-                    borderRadius: '50%',
-                    background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '2.8rem',
-                    fontWeight: 700,
-                    flexShrink: 0,
-                    boxShadow: '0 0 30px rgba(251, 191, 36, 0.45)'
-                  }}
-                >
-                  {roomState.tambola.currentNumber ?? '--'}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>
-                    {roomState.tambola.currentNumber
-                      ? TAMBOLA_RHYMES[roomState.tambola.currentNumber] ||
-                        `Number ${roomState.tambola.currentNumber}!`
-                      : 'Press "Call Next Number" to draw the first ball!'}
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                    {Object.entries(roomState.tambola.claims).map(([k, winner]) => (
-                      <span
-                        key={k}
-                        className="tag"
-                        style={{
-                          background: winner ? 'rgba(16,185,129,0.28)' : 'rgba(255,255,255,0.08)',
-                          border: winner ? '1px solid #34d399' : '1px solid transparent'
-                        }}
-                      >
-                        {k}: {winner || 'Open'}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="tambola-board">
-                {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => {
-                  const isCurrent = roomState.tambola.currentNumber === n;
-                  const isCalled = roomState.tambola.calledNumbers.includes(n);
+              <div className="game-catalog-grid">
+                {gameCatalog.map((game) => {
+                  const isSelected = selectedGameId === game.id;
                   return (
-                    <div
-                      key={n}
-                      className={`tambola-cell ${isCurrent ? 'current' : isCalled ? 'called' : ''}`}
+                    <button
+                      key={game.id}
+                      type="button"
+                      className={`game-select-card ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => setSelectedGameId(game.id)}
+                      aria-pressed={isSelected}
                     >
-                      {n}
-                    </div>
+                      <div className="game-select-card-top">
+                        <span className="game-select-emoji">{game.emoji}</span>
+                        <span
+                          className="tag"
+                          style={{
+                            fontSize: '0.7rem',
+                            background: isSelected ? theme.badgeBg : 'var(--surface-subtle)',
+                            color: isSelected ? theme.badgeText : 'var(--muted)'
+                          }}
+                        >
+                          {game.badge}
+                        </span>
+                      </div>
+                      <h3>{game.title}</h3>
+                      <p>{game.desc}</p>
+                    </button>
                   );
                 })}
               </div>
             </div>
-          )}
 
-          {/* ================= 4. AGE-ADAPTIVE GK & MATH QUIZ ================= */}
-          {roomState.activeGame === 'gk_math' && roomState.gkMath.question && (
-            <div>
-              <ContentModeBar
-                gameType="gk_math"
-                activeMode={roomState.gkMath.sourceMode || 'available'}
-                activeLabel={roomState.gkMath.sourceLabel || 'Verified GK + Infinite Math'}
-                sourceEngine={roomState.gkMath.sourceEngine}
-                availableOptions={GK_CATEGORY_OPTIONS}
-                activeOptionId={roomState.gkMath.category || 'All Topics'}
-                placeholder="e.g. South Indian history & temples, US states, Cricket & Algebra..."
-                accent={theme.accent}
-                onLoad={(p) => send({ type: 'load_content_source', ...p })}
-              />
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {(['mixed', 'gk', 'math'] as const).map((m) => (
-                    <button
-                      key={m}
-                      className={`pill-option ${roomState.gkMath.mode === m ? 'selected' : ''}`}
-                      onClick={() => send({ type: 'gk_mode', mode: m })}
-                    >
-                      {m === 'mixed' ? '🌟 Mixed GK + Math' : m === 'gk' ? '🌍 Regional & World GK' : '🧮 Infinite Speed Math'}
-                    </button>
-                  ))}
+            {/* Step 2: Configure Round & Start Game */}
+            <div className="setup-dock">
+              <div className="setup-dock-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div
+                    className="game-select-emoji"
+                    style={{
+                      width: 52,
+                      height: 52,
+                      fontSize: '1.8rem',
+                      background: theme.badgeBg
+                    }}
+                  >
+                    {selectedGameMeta.emoji}
+                  </div>
+                  <div>
+                    <div className="label" style={{ marginBottom: 2 }}>
+                      Step 2 · Configure & Launch
+                    </div>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', margin: 0 }}>
+                      {selectedGameMeta.title}
+                    </h2>
+                  </div>
                 </div>
-                <span className="tag" style={{ color: theme.accent }}>
-                  {roomState.gkMath.question.category} · Smart Age Leveling Active
+
+                <button
+                  type="button"
+                  className="btn btn-primary btn-xl"
+                  onClick={handleStartSelectedGame}
+                >
+                  <Play size={20} fill="currentColor" /> Start Game
+                </button>
+              </div>
+
+              {(supportsDeckConfig || supportsSourceOnly) && (
+                <>
+                  {/* Source Mode: Available / Dynamic AI / Custom Prompt */}
+                  <div className="setup-section-row">
+                    <div className="label" style={{ marginBottom: 0 }}>
+                      Puzzle Source
+                    </div>
+                    <div className="pill-select">
+                      <button
+                        type="button"
+                        className={`pill-option ${sourceMode === 'available' ? 'selected' : ''}`}
+                        onClick={() => setSourceMode('available')}
+                      >
+                        <BookOpen size={14} /> 1. Start with Available
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-option ${sourceMode === 'dynamic_ai' ? 'selected' : ''}`}
+                        onClick={() => setSourceMode('dynamic_ai')}
+                      >
+                        <Sparkles size={14} /> 2. Generate Dynamic with AI
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-option ${sourceMode === 'custom_prompt' ? 'selected' : ''}`}
+                        onClick={() => setSourceMode('custom_prompt')}
+                      >
+                        <Wand2 size={14} /> 3. Custom Prompt
+                      </button>
+                      <button
+                        type="button"
+                        className="pill-option"
+                        onClick={() => setShowKeyInput((v) => !v)}
+                        title="Optional Gemini API key for live open-ended LLM generation"
+                      >
+                        <KeyRound size={14} /> {sessionApiKey ? 'Gemini Key Ready' : 'Optional AI Key'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Category Picker (Hollywood, Disney, Bollywood, Telugu, Tamil, Actors, Characters, etc.) */}
+                  {supportsDeckConfig && sourceMode !== 'custom_prompt' && (
+                    <div className="setup-section-row">
+                      <div className="label" style={{ marginBottom: 0 }}>
+                        Category / Cinema & Theme Pack
+                      </div>
+                      <div className="pill-select">
+                        {activeCategoryOptions.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`pill-option ${selectedCategory === opt.id ? 'selected' : ''}`}
+                            onClick={() => setSelectedCategory(opt.id)}
+                          >
+                            {opt.emoji} {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Custom Prompt Input */}
+                  {sourceMode === 'custom_prompt' && (
+                    <div className="setup-section-row">
+                      <div className="label" style={{ marginBottom: 0 }}>
+                        Describe Your Custom Topic
+                      </div>
+                      <input
+                        className="input"
+                        value={customPrompt}
+                        onChange={(e) => setCustomPrompt(e.target.value)}
+                        placeholder="e.g., 90s Telugu hit movies, Marvel superheroes, Disney songs, Cricket legends, or Space facts..."
+                        maxLength={220}
+                      />
+                    </div>
+                  )}
+
+                  {/* Host-Controlled Number of Puzzles Per Round */}
+                  {supportsDeckConfig && (
+                    <div className="setup-section-row">
+                      <div className="label" style={{ marginBottom: 0 }}>
+                        Number of Puzzles This Round
+                      </div>
+                      <div className="count-chip-row">
+                        {PUZZLE_COUNT_PRESETS.map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={`pill-option ${puzzleCount === n ? 'selected' : ''}`}
+                            onClick={() => setPuzzleCount(n)}
+                          >
+                            {n} Puzzles
+                          </button>
+                        ))}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 4 }}>
+                          <label
+                            htmlFor="custom-puzzle-count"
+                            style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--muted)' }}
+                          >
+                            Custom:
+                          </label>
+                          <input
+                            id="custom-puzzle-count"
+                            type="number"
+                            min={3}
+                            max={30}
+                            className="input"
+                            style={{ width: 82, padding: '7px 10px', textAlign: 'center' }}
+                            value={puzzleCount}
+                            onChange={(e) =>
+                              setPuzzleCount(Math.max(3, Math.min(30, Number(e.target.value) || 10)))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {showKeyInput && (
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <input
+                        type="password"
+                        className="input"
+                        style={{ flex: '1 1 280px' }}
+                        value={sessionApiKey}
+                        onChange={(e) => setSessionApiKey(e.target.value)}
+                        placeholder="Optional: Paste Gemini API Key for live open-ended AI (session memory only)"
+                      />
+                      <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                        Leave blank to use our built-in curated & smart puzzle engine for free!
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  paddingTop: 10,
+                  borderTop: '1px solid var(--border)',
+                  fontSize: '0.83rem',
+                  color: 'var(--muted)',
+                  fontWeight: 600
+                }}
+              >
+                <span>
+                  🔒 Starting locks the room so no new players join mid-round · 💡 Hints stay hidden until you ask
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar: QR Code + Connected Players Waiting Room */}
+          <aside className="glass-card qr-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div className="label" style={{ marginBottom: 2 }}>
+                  Scan to Join on Phones
+                </div>
+                <div className="room-code-display">{roomState.code}</div>
+              </div>
+              <button
+                type="button"
+                className={`btn ${roomState.roomLocked ? 'btn-danger' : ''}`}
+                style={{ padding: '7px 12px', fontSize: '0.78rem' }}
+                onClick={() => send({ type: 'toggle_room_lock' })}
+                title="Lock or unlock new player joins"
+              >
+                {roomState.roomLocked ? <Lock size={14} /> : <Unlock size={14} />}
+                {roomState.roomLocked ? 'Locked' : 'Open'}
+              </button>
+            </div>
+
+            <div className="qr-frame">
+              {qrDataUrl && <img src={qrDataUrl} alt={`QR Code to join room ${roomState.code}`} />}
+              <a
+                href={joinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                style={{ width: '100%', fontSize: '0.82rem' }}
+              >
+                <ExternalLink size={14} /> Open Phone Controller
+              </a>
+            </div>
+
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 10
+                }}
+              >
+                <span className="label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Users size={14} /> Players & Teams ({roomState.players.length})
+                </span>
+                <span style={{ fontSize: '0.76rem', color: 'var(--muted)', fontWeight: 700 }}>
+                  Waiting in Lobby
                 </span>
               </div>
 
-              <div className="live-question-card">
-                <div className="live-question-eyebrow">
-                  <span>🌍 {roomState.gkMath.question.category}</span>
-                  <span style={{ color: '#7dd3fc' }}>
-                    🚀 Live Question + 3D Buzzer Active on All Phones
-                  </span>
+              {roomState.players.length === 0 ? (
+                <div
+                  style={{
+                    padding: 18,
+                    borderRadius: 16,
+                    background: 'var(--surface-subtle)',
+                    textAlign: 'center',
+                    fontSize: '0.84rem',
+                    color: 'var(--muted)',
+                    lineHeight: 1.5
+                  }}
+                >
+                  Scan the QR code with any phone or tablet to join as a solo player or family team!
                 </div>
-                <h2 className="live-question-title" style={{ fontSize: '1.7rem' }}>
-                  {roomState.gkMath.question.question}
-                </h2>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {roomState.players.map((p) => (
+                    <div key={p.id} className="lobby-roster-item">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <span
+                          className="arena-player-avatar"
+                          style={{ width: 34, height: 34, borderColor: p.color }}
+                        >
+                          {p.avatar}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="arena-player-name">{p.name}</div>
+                          <div className="arena-player-meta">
+                            {p.isTeam ? 'Team · ' : ''}
+                            {p.ageGroups
+                              .map((ag) => AGE_GROUPS.find((x) => x.id === ag)?.emoji || '')
+                              .join(' ')}{' '}
+                            {p.connected ? '· Live' : '· Reconnecting'}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="arena-player-score" style={{ fontSize: '0.96rem' }}>
+                        {p.score}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
-                {activeResponder && !roomState.gkMath.revealed && (
-                  <div className="podium-item first" style={{ marginTop: 14 }}>
-                    <div style={{ fontWeight: 800 }}>
-                      🚨 {activeResponder.avatar} {activeResponder.playerName} slammed the 3D Buzzer #1!
-                    </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        className="btn btn-success"
-                        onClick={() =>
-                          send({ type: 'award_points', playerId: activeResponder.playerId, delta: 50 })
-                        }
-                      >
-                        +50 Fast Bonus
-                      </button>
-                      {roomState.buzzer.entries.length > roomState.buzzer.activeResponderIndex + 1 && (
-                        <button className="btn" onClick={() => send({ type: 'buzzer_pass_next' })}>
-                          Pass Next
-                        </button>
-                      )}
-                    </div>
+  // =========================================================================
+  // SCREEN 2: DEDICATED FULL-SCREEN IN-GAME ARENA STAGE
+  // ONLY the active game stage + Left (and Right if > 4 players) Score Rails!
+  // =========================================================================
+  const sortedPlayers = [...roomState.players].sort((a, b) => b.score - a.score);
+  const useDualRails = sortedPlayers.length > 4;
+  const splitIdx = useDualRails ? Math.ceil(sortedPlayers.length / 2) : sortedPlayers.length;
+  const leftRailPlayers = sortedPlayers.slice(0, splitIdx);
+  const rightRailPlayers = useDualRails ? sortedPlayers.slice(splitIdx) : [];
+
+  const activeResponder = roomState.buzzer.entries[roomState.buzzer.activeResponderIndex] || null;
+  const buzzIndexByPlayer = new Map<string, number>();
+  roomState.buzzer.entries.forEach((entry, idx) => {
+    buzzIndexByPlayer.set(entry.playerId, idx);
+  });
+
+  const renderPlayerCard = (player: Player) => {
+    const buzzRank = buzzIndexByPlayer.get(player.id);
+    const isActiveBuzzer =
+      roomState.buzzer.status === 'resolved' && activeResponder?.playerId === player.id;
+    const isQueuedBuzzer =
+      roomState.buzzer.status === 'resolved' &&
+      buzzRank !== undefined &&
+      buzzRank > roomState.buzzer.activeResponderIndex;
+    const buzzEntry = buzzRank !== undefined ? roomState.buzzer.entries[buzzRank] : null;
+
+    return (
+      <div
+        key={player.id}
+        className={`arena-player-card ${isActiveBuzzer ? 'buzzed-first' : ''} ${
+          isQueuedBuzzer ? 'buzzed-queued' : ''
+        }`}
+      >
+        <div className="arena-player-row">
+          <div className="arena-player-identity">
+            <span className="arena-player-avatar" style={{ borderColor: player.color }}>
+              {player.avatar}
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div className="arena-player-name">{player.name}</div>
+              <div className="arena-player-meta">
+                {player.isTeam ? 'Team' : 'Player'}
+                {!player.connected ? ' · Offline' : ''}
+              </div>
+            </div>
+          </div>
+          <div className="arena-player-score" aria-label={`${player.name} score ${player.score}`}>
+            {player.score}
+          </div>
+        </div>
+
+        {isActiveBuzzer && buzzEntry && (
+          <>
+            <div className="arena-buzz-badge first">
+              <span>🔔 #{buzzRank! + 1} BUZZED!</span>
+              <span>{buzzRank === 0 ? 'FIRST' : `+${buzzEntry.deltaMs}ms`}</span>
+            </div>
+            <div className="arena-player-actions">
+              <button
+                type="button"
+                className="arena-mini-btn award"
+                onClick={() => {
+                  send({ type: 'award_points', playerId: player.id, delta: 100 });
+                  playSuccessChime();
+                }}
+              >
+                <Check size={12} /> +100
+              </button>
+              <button
+                type="button"
+                className="arena-mini-btn"
+                onClick={() => send({ type: 'buzzer_pass_next' })}
+                disabled={roomState.buzzer.activeResponderIndex + 1 >= roomState.buzzer.entries.length}
+              >
+                Pass
+              </button>
+              <button
+                type="button"
+                className="arena-mini-btn"
+                onClick={() => send({ type: 'buzzer_arm' })}
+                title="Re-arm buzzers"
+              >
+                <RotateCcw size={12} />
+              </button>
+            </div>
+          </>
+        )}
+
+        {isQueuedBuzzer && buzzEntry && (
+          <div className="arena-buzz-badge queued">
+            <span>#{buzzRank! + 1} in queue</span>
+            <span>+{buzzEntry.deltaMs}ms</span>
+          </div>
+        )}
+
+        {!isActiveBuzzer && (
+          <div className="arena-player-actions" style={{ opacity: 0.85 }}>
+            <button
+              type="button"
+              className="arena-mini-btn"
+              onClick={() => send({ type: 'award_points', playerId: player.id, delta: 50 })}
+            >
+              <Plus size={11} /> 50
+            </button>
+            <button
+              type="button"
+              className="arena-mini-btn"
+              onClick={() => send({ type: 'award_points', playerId: player.id, delta: 100 })}
+            >
+              <Plus size={11} /> 100
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Helper to render top-right Exit + Voice controls cleanly inside Center Stage
+  const renderStageTopActions = (counterText?: string) => (
+    <div className="arena-stage-top-right">
+      {counterText && <span className="arena-counter-pill">{counterText}</span>}
+      <span
+        className="arena-counter-pill"
+        title="Room is locked while game is in progress"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+      >
+        <Lock size={13} /> Locked
+      </span>
+      <button
+        type="button"
+        className="btn"
+        style={{ padding: '7px 11px' }}
+        onClick={() => setVoiceEnabled((v) => !v)}
+        aria-label={voiceEnabled ? 'Mute voice host' : 'Enable voice host'}
+      >
+        {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+      </button>
+      <button
+        type="button"
+        className="btn"
+        style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+        onClick={() => {
+          setAutoCallTambola(false);
+          send({ type: 'select_game', gameId: 'lobby' });
+        }}
+      >
+        <ArrowLeft size={14} /> Lobby
+      </button>
+    </div>
+  );
+
+  // Determine Center Stage Content by Active Game
+  const renderCenterStage = () => {
+    // ------------------------------------------------------------------
+    // 1. ICON & PICTURE PUZZLES / 2. WORD SCRAMBLES (Dedicated Puzzle Stage)
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'icon_puzzle' || roomState.activeGame === 'word_scramble') {
+      const isIcon = roomState.activeGame === 'icon_puzzle';
+      const deck = isIcon ? roomState.iconPuzzle : roomState.wordScramble;
+      const item = deck.currentItem;
+      const prevEvt = isIcon ? 'icon_prev' : 'scramble_prev';
+      const nextEvt = isIcon ? 'icon_next' : 'scramble_next';
+      const hintEvt = isIcon ? 'icon_toggle_hint' : 'scramble_toggle_hint';
+      const revealEvt = isIcon ? 'icon_reveal' : 'scramble_reveal';
+
+      return (
+        <section className="arena-stage-card" aria-label={isIcon ? 'Icon Puzzle Stage' : 'Word Scramble Stage'}>
+          <div className="arena-stage-top">
+            <span
+              className="arena-round-pill"
+              style={{ background: theme.badgeBg, color: theme.badgeText }}
+            >
+              {isIcon ? '🧩' : '🔤'} {item?.roundTitle || (isIcon ? 'Icon & Picture Puzzle' : 'Word Scramble')}
+            </span>
+            {renderStageTopActions(`Card ${deck.index + 1} / ${Math.max(1, deck.totalItems)}`)}
+          </div>
+
+          <div className="arena-stage-body" key={item?.id || deck.index}>
+            {item ? (
+              <>
+                <RebusRenderer item={item} accent={theme.accent} showHint={deck.showHint} />
+
+                {deck.solvedBy && (
+                  <div className="tag" style={{ background: '#ecfdf5', color: '#047857', fontSize: '1rem', padding: '8px 18px' }}>
+                    🏆 Solved by {deck.solvedBy}! (+100 pts)
                   </div>
                 )}
 
-                <div className="quiz-options">
-                  {roomState.gkMath.question.options.map((opt, idx) => {
-                    const isCorrect = idx === roomState.gkMath.question?.correctIndex;
+                {deck.revealed && (
+                  <div className="arena-answer-banner" role="status">
+                    <div className="arena-answer-label">Answer</div>
+                    <div className="arena-answer-text">{item.answer}</div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p style={{ color: 'var(--muted)' }}>Loading puzzle deck...</p>
+            )}
+          </div>
+
+          <div className="arena-stage-controls">
+            <button type="button" className="btn btn-lg" onClick={() => send({ type: prevEvt })}>
+              <ChevronLeft size={18} /> Prev
+            </button>
+            <button
+              type="button"
+              className={`btn btn-lg ${deck.showHint ? 'btn-amber' : ''}`}
+              onClick={() => send({ type: hintEvt })}
+            >
+              <Lightbulb size={17} /> {deck.showHint ? 'Hide Hint' : 'Show Hint'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-lg ${deck.revealed ? 'btn-success' : 'btn-primary'}`}
+              onClick={() => send({ type: revealEvt })}
+            >
+              {deck.revealed ? <EyeOff size={17} /> : <Eye size={17} />}
+              {deck.revealed ? 'Hide Answer' : 'Reveal Answer'}
+            </button>
+            <button type="button" className="btn btn-lg" onClick={() => send({ type: nextEvt })}>
+              Next Puzzle <ChevronRight size={18} />
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 3. AGE-ADAPTIVE GK & MATH
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'gk_math') {
+      const gk = roomState.gkMath;
+      const q = gk.question;
+      const answerCount = Object.keys(gk.answers).length;
+
+      return (
+        <section className="arena-stage-card" aria-label="GK and Math Quiz Stage">
+          <div className="arena-stage-top">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span
+                className="arena-round-pill"
+                style={{ background: theme.badgeBg, color: theme.badgeText }}
+              >
+                🌍 {q?.category || 'GK & Math'}
+              </span>
+              <div className="pill-select">
+                {(['mixed', 'gk', 'math'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`pill-option ${gk.mode === m ? 'selected' : ''}`}
+                    style={{ padding: '5px 11px', fontSize: '0.76rem' }}
+                    onClick={() => send({ type: 'gk_mode', mode: m })}
+                  >
+                    {m === 'mixed' ? 'Mixed' : m === 'gk' ? 'GK Only' : 'Math Only'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {renderStageTopActions(`Q#${gk.index + 1} · ${answerCount} answered`)}
+          </div>
+
+          <div className="arena-stage-body" key={q?.id || gk.index}>
+            {q ? (
+              <>
+                <h2 className="gk-question-text">{q.question}</h2>
+
+                <div className="gk-options-grid">
+                  {q.options.map((opt, idx) => {
+                    const isCorrect = gk.revealed && idx === q.correctIndex;
                     return (
-                      <div
-                        key={idx}
-                        className={`quiz-option ${roomState.gkMath.revealed ? (isCorrect ? 'correct' : '') : ''}`}
-                        style={{ cursor: 'default' }}
-                      >
-                        <span className="quiz-option-letter" style={{ color: theme.accent }}>
-                          {['A', 'B', 'C', 'D'][idx]}
-                        </span>
+                      <div key={idx} className={`gk-option-card ${isCorrect ? 'is-correct' : ''}`}>
+                        <span className="gk-option-letter">{['A', 'B', 'C', 'D'][idx]}</span>
                         <span>{opt}</span>
                       </div>
                     );
                   })}
                 </div>
 
-                {roomState.gkMath.revealed && (
-                  <div
-                    style={{
-                      marginTop: 16,
-                      padding: 14,
-                      borderRadius: 14,
-                      background: 'rgba(251, 191, 36, 0.14)',
-                      border: '1px solid rgba(251, 191, 36, 0.4)'
-                    }}
-                  >
-                    <strong>💡 Did You Know?</strong> {roomState.gkMath.question.didYouKnow}
+                {gk.showHint && q.hint && (
+                  <div className="arena-hint-banner">💡 Hint: {q.hint}</div>
+                )}
+
+                {gk.revealed && q.didYouKnow && (
+                  <div className="arena-answer-banner" style={{ maxWidth: 780 }}>
+                    <div className="arena-answer-label">Did You Know?</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#064e3b' }}>
+                      {q.didYouKnow}
+                    </div>
                   </div>
                 )}
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, flexWrap: 'wrap', gap: 10 }}>
-                <span className="tag">
-                  Answered: {Object.keys(roomState.gkMath.answers).length} / {roomState.players.length}
-                </span>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button className="btn btn-primary" onClick={() => send({ type: 'gk_reveal' })}>
-                    Reveal Answer & Fun Fact
-                  </button>
-                  <button className="btn btn-success" onClick={() => send({ type: 'gk_next' })}>
-                    Next Question <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================= 5. MEMORY & PATTERN CLASH ================= */}
-          {roomState.activeGame === 'memory' && (
-            <div style={{ textAlign: 'center' }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', margin: '0 0 6px' }}>
-                🧠 Memory & Pattern Clash (Zero Typing!)
-              </h2>
-              <p style={{ margin: '0 0 14px', color: 'var(--muted)' }}>
-                {roomState.memory.phase === 'memorize'
-                  ? '👀 MEMORIZE the glowing pattern on TV right now!'
-                  : roomState.memory.phase === 'recall'
-                    ? '📱 Pattern hidden — recreate it on your phones as fast as you can!'
-                    : '🏆 Pattern Revealed! Check who nailed it fastest.'}
-              </p>
-
-              <div
-                className="memory-grid"
-                style={{ gridTemplateColumns: `repeat(${roomState.memory.gridSize}, minmax(0, 1fr))` }}
-              >
-                {Array.from({ length: roomState.memory.gridSize * roomState.memory.gridSize }, (_, idx) => {
-                  const isLit =
-                    (roomState.memory.phase === 'memorize' || roomState.memory.phase === 'reveal') &&
-                    roomState.memory.pattern.includes(idx);
-                  return <div key={idx} className={`memory-cell ${isLit ? 'lit' : ''}`} />;
-                })}
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn btn-primary" onClick={() => send({ type: 'memory_start', gridSize: 3 })}>
-                  <Play size={16} /> 3×3 Kids & Family
-                </button>
-                <button className="btn btn-success" onClick={() => send({ type: 'memory_start', gridSize: 4 })}>
-                  <Play size={16} /> 4×4 Teens & Adults
-                </button>
-                <button className="btn btn-danger" onClick={() => send({ type: 'memory_start', gridSize: 5 })}>
-                  <Play size={16} /> 5×5 Genius Mode
-                </button>
-                <button className="btn" onClick={() => send({ type: 'memory_reveal' })}>
-                  Reveal Pattern
-                </button>
-              </div>
-
-              {Object.keys(roomState.memory.submissions).length > 0 && (
-                <div className="podium-list" style={{ maxWidth: 480, margin: '18px auto 0' }}>
-                  {Object.entries(roomState.memory.submissions).map(([pid, sub]) => {
-                    const p = roomState.players.find((x) => x.id === pid);
-                    return (
-                      <div key={pid} className={`podium-item ${sub.correct ? 'first' : ''}`}>
-                        <span>
-                          {p?.avatar} {p?.name}
-                        </span>
-                        <span className="ms-badge">
-                          {sub.correct ? `✅ Perfect · ${(sub.timeMs / 1000).toFixed(2)}s` : `${sub.matched} tiles`}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ================= 6. WORD RUSH / ANAGRAM ARENA ================= */}
-          {roomState.activeGame === 'word_rush' && (
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ textAlign: 'left' }}>
-                <ContentModeBar
-                  gameType="word_rush"
-                  activeMode={roomState.wordRush.sourceMode || 'available'}
-                  activeLabel={roomState.wordRush.sourceLabel || 'Curated Theme Rack'}
-                  availableOptions={[{ id: 'all', label: 'Curated Racks', emoji: '🔤' }]}
-                  activeOptionId="all"
-                  placeholder="Optional custom theme for a fresh vowel-balanced letter rack..."
-                  accent={theme.accent}
-                  onLoad={(p) => send({ type: 'load_content_source', ...p })}
-                />
-              </div>
-
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', margin: '0 0 6px' }}>
-                🔤 Word Rush / Anagram Arena
-              </h2>
-              <p style={{ margin: '0 0 14px', color: 'var(--muted)' }}>{roomState.wordRush.themeHint}</p>
-
-              <div className="scramble-tiles" style={{ marginBottom: 18 }}>
-                {roomState.wordRush.letters.map((l, idx) => (
-                  <span key={`${l}-${idx}`} className="scramble-tile" style={{ borderColor: theme.accent }}>
-                    {l}
-                  </span>
-                ))}
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 18 }}>
-                <button
-                  className="btn btn-primary btn-lg"
-                  onClick={() => {
-                    const nextIdx = (wordRushIndex + 1) % WORD_RUSH_ROUNDS.length;
-                    setWordRushIndex(nextIdx);
-                    send({ type: 'word_rush_start', roundIndex: nextIdx });
-                  }}
-                >
-                  <Play size={16} /> Start 45s Word Sprint
-                </button>
-              </div>
-
-              <div className="podium-list" style={{ maxWidth: 520, margin: '0 auto' }}>
-                {roomState.players.map((p) => {
-                  const words = roomState.wordRush.submissions[p.id] || [];
-                  return (
-                    <div key={p.id} className="podium-item" style={{ borderLeft: `5px solid ${p.color}` }}>
-                      <div style={{ textAlign: 'left' }}>
-                        <strong>
-                          {p.avatar} {p.name}
-                        </strong>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
-                          {words.length > 0 ? words.join(' · ') : 'Waiting for words...'}
-                        </div>
-                      </div>
-                      <span className="ms-badge">{words.length} words</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ================= 7. VAULT BREAKERS (ASYMMETRIC CO-OP) ================= */}
-          {roomState.activeGame === 'vault' && (
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ textAlign: 'left' }}>
-                <ContentModeBar
-                  gameType="vault"
-                  activeMode={roomState.vault.sourceMode || 'available'}
-                  activeLabel="Infinite Procedural Vault Generator"
-                  availableOptions={[{ id: 'all', label: 'Theme Vault', emoji: '🔐' }]}
-                  activeOptionId="all"
-                  placeholder="e.g. Pirate Treasure Chest, Space Station Airlock, Birthday Safe..."
-                  accent={theme.accent}
-                  onLoad={(p) => send({ type: 'load_content_source', ...p })}
-                />
-              </div>
-
-              <span className="tag" style={{ background: theme.badgeBg, color: theme.accent }}>
-                🔐 Asymmetric Living-Room Co-op Puzzle
-              </span>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', margin: '10px 0 6px' }}>
-                {roomState.vault.missionTitle}
-              </h2>
-              <p style={{ margin: '0 auto 14px', maxWidth: 580, color: 'var(--muted)' }}>
-                {roomState.vault.story}
-              </p>
-
-              <div className="vault-dials">
-                {roomState.vault.dials.map((d, idx) => (
-                  <div
-                    key={idx}
-                    className="vault-dial"
-                    style={{
-                      borderColor: roomState.vault.unlocked ? '#22c55e' : theme.accent,
-                      color: roomState.vault.unlocked ? '#4ade80' : theme.accent
-                    }}
-                  >
-                    {d}
-                  </div>
-                ))}
-              </div>
-
-              {roomState.vault.unlocked ? (
-                <div
-                  style={{
-                    padding: 18,
-                    borderRadius: 18,
-                    background: 'rgba(16,185,129,0.25)',
-                    border: '2px solid #22c55e',
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '1.5rem',
-                    marginBottom: 14
-                  }}
-                >
-                  🎉 VAULT CRACKED! (+200 pts to everyone in the room!)
-                </div>
-              ) : (
-                <p style={{ color: '#fbbf24', fontWeight: 700 }}>
-                  📱 Look at your phones — each player has a different secret clue! Attempts: {roomState.vault.attempts}
-                </p>
-              )}
-
-              <button className="btn" onClick={() => send({ type: 'vault_reset' })}>
-                <RotateCcw size={16} /> Reset Vault
-              </button>
-            </div>
-          )}
-
-          {/* ================= 8. MILLISECOND REFLEX DUEL ================= */}
-          {roomState.activeGame === 'reflex' && (
-            <div style={{ textAlign: 'center' }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: '0 0 8px' }}>
-                ⚡ Millisecond Reflex Duel
-              </h2>
-              <div
-                style={{
-                  padding: '44px 20px',
-                  borderRadius: 24,
-                  margin: '14px 0 18px',
-                  background:
-                    roomState.reflex.phase === 'go'
-                      ? 'linear-gradient(135deg, #16a34a, #22c55e)'
-                      : roomState.reflex.phase === 'fakeout'
-                        ? 'linear-gradient(135deg, #2563eb, #1d4ed8)'
-                        : roomState.reflex.phase === 'waiting'
-                          ? 'linear-gradient(135deg, #b45309, #92400e)'
-                          : 'rgba(2, 6, 23, 0.65)',
-                  border: '2px solid rgba(255,255,255,0.25)'
-                }}
-              >
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', fontWeight: 700 }}>
-                  {roomState.reflex.phase === 'idle' && 'Press Start Round Below'}
-                  {roomState.reflex.phase === 'waiting' && 'STEADY… WAIT FOR GREEN!'}
-                  {roomState.reflex.phase === 'fakeout' && (roomState.reflex.fakeoutLabel || 'WAIT! FAKE OUT!')}
-                  {roomState.reflex.phase === 'go' && '🟢 TAP NOW!!'}
-                </div>
-              </div>
-
-              <button className="btn btn-primary btn-lg" onClick={() => send({ type: 'reflex_start' })}>
-                <Zap size={18} /> Start Reflex Showdown
-              </button>
-
-              {roomState.reflex.results.length > 0 && (
-                <div className="podium-list" style={{ maxWidth: 480, margin: '18px auto 0' }}>
-                  {roomState.reflex.results.map((r, idx) => (
-                    <div
-                      key={r.playerId}
-                      className={`podium-item ${!r.falseStart && idx === 0 ? 'first' : ''}`}
-                      style={{ borderLeft: `5px solid ${r.color}` }}
-                    >
-                      <strong>
-                        {r.falseStart ? '❌' : `#${idx + 1}`} {r.playerName}
-                      </strong>
-                      <span className="ms-badge">
-                        {r.falseStart ? 'FALSE START!' : `${r.reactionMs} ms`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ================= 9. AI TREASURE HUNT LIVE TRACKER ================= */}
-          {roomState.activeGame === 'treasure' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <span className="tag" style={{ color: theme.accent }}>
-                    🗺️ Live Real-World Treasure Hunt ({roomState.treasure.venue})
-                  </span>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', margin: '6px 0' }}>
-                    {roomState.treasure.title}
-                  </h2>
-                </div>
-                <button className="btn btn-primary" onClick={onOpenTreasurePrep}>
-                  <Compass size={16} /> Edit Hints / Print Checklist
-                </button>
-              </div>
-
-              {roomState.treasure.winnerName && (
-                <div
-                  style={{
-                    margin: '14px 0',
-                    padding: 16,
-                    borderRadius: 16,
-                    background: 'rgba(16,185,129,0.25)',
-                    border: '2px solid #22c55e',
-                    textAlign: 'center',
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '1.5rem'
-                  }}
-                >
-                  🏆 {roomState.treasure.winnerName} FOUND THE FINAL TREASURE!
-                </div>
-              )}
-
-              <div className="podium-list">
-                {roomState.players.map((p) => {
-                  const total = Math.max(1, roomState.treasure.clues.length);
-                  const step = p.treasureStep || 0;
-                  const pct = Math.min(100, Math.round((step / total) * 100));
-                  return (
-                    <div key={p.id} className="podium-item" style={{ borderLeft: `5px solid ${p.color}` }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 800 }}>
-                          {p.avatar} {p.name} — Clue {Math.min(step + 1, total)} / {total}
-                        </div>
-                        <div
-                          style={{
-                            height: 10,
-                            borderRadius: 999,
-                            background: 'rgba(255,255,255,0.1)',
-                            marginTop: 8,
-                            overflow: 'hidden'
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: `${pct}%`,
-                              height: '100%',
-                              background: `linear-gradient(90deg, ${p.color}, ${theme.accent})`,
-                              transition: 'width 0.35s ease'
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <span className="ms-badge">{pct}%</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT SIDEBAR: QR JOIN + LIVE ROSTER & SCOREBOARD */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="glass-card" style={{ textAlign: 'center', background: theme.cardBg }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.accent, textTransform: 'uppercase' }}>
-              Scan with Any Phone (No App Needed)
-            </div>
-            <div style={{ margin: '12px 0' }}>
-              {qrDataUrl ? (
-                <div className="qr-box">
-                  <img src={qrDataUrl} alt={`Join Room ${roomState.code} QR Code`} width={180} height={180} />
-                </div>
-              ) : (
-                <div style={{ height: 180, display: 'grid', placeItems: 'center' }}>Generating QR...</div>
-              )}
-            </div>
-            <div className="room-code-big" style={{ color: theme.accent }}>
-              {roomState.code}
-            </div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--muted)', wordBreak: 'break-all', marginBottom: 12 }}>
-              {joinUrl}
-            </div>
-            <a
-              href={joinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-            >
-              <ExternalLink size={15} />
-              Open Player Phone Tab
-            </a>
-          </div>
-
-          <div className="glass-card" style={{ background: theme.cardBg }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 12
-              }}
-            >
-              <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', display: 'flex', alignItems: 'center', gap: 7 }}>
-                <Users size={18} /> Players & Teams ({roomState.players.length})
-              </h3>
-              <Crown size={17} color={theme.accent} />
-            </div>
-
-            {sortedPlayers.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-                Waiting for players! Click <strong>Open Player Phone Tab</strong> above or scan the QR code on your phone to join as a player or mixed-age team.
-              </p>
+              </>
             ) : (
-              sortedPlayers.map((p, idx) => (
-                <div key={p.id} className="player-row">
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <span
-                        className="player-color-dot"
-                        style={{ background: p.color, boxShadow: `0 0 8px ${p.color}` }}
-                      />
-                      <span>{idx === 0 && p.score > 0 ? '👑' : p.avatar}</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.name}
-                      </span>
-                      {p.isTeam && <span className="age-chip">TEAM</span>}
-                    </div>
-                    <div className="age-chips">
-                      {p.ageGroups.map((ag) => {
-                        const meta = AGE_GROUPS.find((x) => x.id === ag);
-                        return (
-                          <span key={ag} className="age-chip">
-                            {meta?.emoji} {meta?.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontWeight: 800, color: theme.accent, fontSize: '1.05rem' }}>{p.score}</div>
-                    <button
-                      className="btn"
-                      style={{ padding: '2px 7px', fontSize: '0.7rem', marginTop: 2 }}
-                      onClick={() => send({ type: 'award_points', playerId: p.id, delta: 50 })}
-                      title="Quick +50 pts"
-                    >
-                      <Plus size={11} /> 50
-                    </button>
-                  </div>
-                </div>
-              ))
+              <p style={{ color: 'var(--muted)' }}>Loading question...</p>
             )}
           </div>
+
+          <div className="arena-stage-controls">
+            <button type="button" className="btn btn-lg" onClick={() => send({ type: 'gk_prev' })}>
+              <ChevronLeft size={18} /> Prev
+            </button>
+            <button
+              type="button"
+              className={`btn btn-lg ${gk.showHint ? 'btn-amber' : ''}`}
+              onClick={() => send({ type: 'gk_toggle_hint' })}
+            >
+              <Lightbulb size={17} /> {gk.showHint ? 'Hide Hint' : 'Show Hint'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => send({ type: 'gk_reveal' })}
+            >
+              <Eye size={17} /> Reveal Answer
+            </button>
+            <button type="button" className="btn btn-lg" onClick={() => send({ type: 'gk_next' })}>
+              Next Question <ChevronRight size={18} />
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 4. UNIVERSAL 3D MILLISECOND BUZZER
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'buzzer') {
+      const bz = roomState.buzzer;
+      return (
+        <section className="arena-stage-card" aria-label="Universal Buzzer Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              🚨 Universal Millisecond Buzzer
+            </span>
+            {renderStageTopActions(
+              bz.status === 'armed'
+                ? 'LIVE · ARMED'
+                : bz.status === 'resolved'
+                  ? `${bz.entries.length} Buzzed`
+                  : 'LOCKED'
+            )}
+          </div>
+
+          <div className="arena-stage-body">
+            <h2 className="gk-question-text">{bz.questionLabel}</h2>
+
+            {bz.status === 'resolved' && activeResponder ? (
+              <div className="arena-answer-banner" style={{ minWidth: 320 }}>
+                <div className="arena-answer-label">First Buzzer</div>
+                <div className="arena-answer-text">
+                  {activeResponder.avatar} {activeResponder.playerName}
+                </div>
+                <div style={{ marginTop: 6, fontWeight: 700, color: '#047857' }}>
+                  {bz.activeResponderIndex === 0
+                    ? 'Fastest reaction (+0ms)'
+                    : `Runner-up (+${activeResponder.deltaMs}ms)`}
+                </div>
+              </div>
+            ) : (
+              <ArcadeBuzzer3D
+                variant={bz.status === 'armed' ? 'armed' : 'locked'}
+                headline={bz.status === 'armed' ? 'BUZZERS LIVE' : 'STANDBY'}
+                sublabel={
+                  bz.status === 'armed'
+                    ? 'Waiting for first phone buzz...'
+                    : 'Press Arm Buzzers to open round'
+                }
+                ledReadout={bz.status === 'armed' ? 'NTP SYNC ACTIVE · ±1ms' : 'LOCKED BY HOST'}
+                onPress={() =>
+                  send(
+                    bz.status === 'armed'
+                      ? { type: 'buzzer_lock' }
+                      : { type: 'buzzer_arm', questionLabel: buzzerQuestionInput }
+                  )
+                }
+              />
+            )}
+
+            <input
+              className="input"
+              style={{ maxWidth: 520, textAlign: 'center' }}
+              value={buzzerQuestionInput}
+              onChange={(e) => setBuzzerQuestionInput(e.target.value)}
+              placeholder="Optional prompt shown on TV & phones..."
+            />
+          </div>
+
+          <div className="arena-stage-controls">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => send({ type: 'buzzer_arm', questionLabel: buzzerQuestionInput })}
+            >
+              <Bell size={18} /> Arm Buzzers
+            </button>
+            <button
+              type="button"
+              className="btn btn-lg"
+              onClick={() => send({ type: 'buzzer_lock' })}
+            >
+              <Lock size={17} /> Lock
+            </button>
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled={bz.activeResponderIndex + 1 >= bz.entries.length}
+              onClick={() => send({ type: 'buzzer_pass_next' })}
+            >
+              <SkipForward size={17} /> Pass to Next
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 5. 90-BALL BINGO / TAMBOLA
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'tambola') {
+      const tb = roomState.tambola;
+      const calledSet = new Set(tb.calledNumbers);
+      return (
+        <section className="arena-stage-card" aria-label="Bingo and Tambola Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              🎱 {location.bingoTitle}
+            </span>
+            {renderStageTopActions(`${tb.calledNumbers.length} / 90 Called`)}
+          </div>
+
+          <div className="arena-stage-body" style={{ gap: 16, padding: '14px 6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <div
+                style={{
+                  width: 108,
+                  height: 108,
+                  borderRadius: '50%',
+                  background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
+                  color: '#ffffff',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '3.2rem',
+                  fontWeight: 700,
+                  boxShadow: '0 14px 30px rgba(37, 99, 235, 0.28)'
+                }}
+              >
+                {tb.currentNumber ?? '—'}
+              </div>
+              <div style={{ textAlign: 'left', maxWidth: 420 }}>
+                <div className="label">Caller Announcement</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', color: 'var(--ink)' }}>
+                  {tb.currentNumber
+                    ? TAMBOLA_RHYMES[tb.currentNumber] || `Number ${tb.currentNumber}!`
+                    : theme.bingoGreeting}
+                </div>
+                {tb.lastBanner && (
+                  <div style={{ marginTop: 6, color: '#047857', fontWeight: 800 }}>{tb.lastBanner}</div>
+                )}
+              </div>
+            </div>
+
+            <div className="tambola-board">
+              {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => (
+                <div
+                  key={n}
+                  className={`tambola-cell ${calledSet.has(n) ? 'called' : ''} ${
+                    tb.currentNumber === n ? 'current' : ''
+                  }`}
+                >
+                  {n}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="arena-stage-controls">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => send({ type: 'tambola_draw' })}
+            >
+              <Sparkles size={18} /> Draw Next Number
+            </button>
+            <button
+              type="button"
+              className={`btn btn-lg ${autoCallTambola ? 'btn-amber' : ''}`}
+              onClick={() => setAutoCallTambola((v) => !v)}
+            >
+              {autoCallTambola ? 'Pause Auto-Call' : 'Auto-Call (5s)'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-lg"
+              onClick={() => {
+                setAutoCallTambola(false);
+                send({ type: 'tambola_reset' });
+              }}
+            >
+              <RotateCcw size={17} /> New Board
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 6. MEMORY PATTERN CLASH
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'memory') {
+      const mem = roomState.memory;
+      const showPattern = mem.phase === 'memorize' || mem.phase === 'reveal';
+      return (
+        <section className="arena-stage-card" aria-label="Memory Pattern Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              🧠 Memory Pattern Clash
+            </span>
+            {renderStageTopActions(`Round ${mem.round} · ${mem.phase.toUpperCase()}`)}
+          </div>
+
+          <div className="arena-stage-body">
+            <h2 className="gk-question-text" style={{ fontSize: '1.6rem' }}>
+              {mem.phase === 'memorize'
+                ? 'Memorize the glowing pattern!'
+                : mem.phase === 'recall'
+                  ? 'Recreate the pattern on your phone now!'
+                  : 'Pattern Revealed!'}
+            </h2>
+            <div
+              className="memory-grid"
+              style={{ gridTemplateColumns: `repeat(${mem.gridSize}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: mem.gridSize * mem.gridSize }, (_, idx) => (
+                <div
+                  key={idx}
+                  className={`memory-tile ${showPattern && mem.pattern.includes(idx) ? 'lit' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="arena-stage-controls">
+            {[3, 4, 5].map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                className={`pill-option ${memorySize === sz ? 'selected' : ''}`}
+                onClick={() => setMemorySize(sz)}
+              >
+                {sz}×{sz} Grid
+              </button>
+            ))}
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => send({ type: 'memory_start', gridSize: memorySize })}
+            >
+              <Play size={17} /> Flash New Pattern
+            </button>
+            <button
+              type="button"
+              className="btn btn-lg"
+              onClick={() => send({ type: 'memory_reveal' })}
+            >
+              <Eye size={17} /> Reveal
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 7. WORD RUSH ARENA
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'word_rush') {
+      const wr = roomState.wordRush;
+      return (
+        <section className="arena-stage-card" aria-label="Word Rush Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              ⚡ Word Rush · 45s Sprint
+            </span>
+            {renderStageTopActions(wr.active ? 'TIMER LIVE' : 'READY')}
+          </div>
+
+          <div className="arena-stage-body">
+            <div className="scramble-tiles">
+              {wr.letters.map((ch, idx) => (
+                <span key={idx} className="scramble-tile" style={{ ['--tile-accent' as string]: theme.accent }}>
+                  {ch}
+                </span>
+              ))}
+            </div>
+            {wr.showHint && <div className="arena-hint-banner">💡 Hint: {wr.themeHint}</div>}
+          </div>
+
+          <div className="arena-stage-controls">
+            <button
+              type="button"
+              className={`btn btn-lg ${wr.showHint ? 'btn-amber' : ''}`}
+              onClick={() => send({ type: 'word_rush_toggle_hint' })}
+            >
+              <Lightbulb size={17} /> {wr.showHint ? 'Hide Hint' : 'Show Hint'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => {
+                const next = wordRushIndex + 1;
+                setWordRushIndex(next);
+                send({ type: 'word_rush_start', roundIndex: next });
+              }}
+            >
+              <Play size={17} /> Start 45s Sprint
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 8. VAULT BREAKERS (CO-OP)
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'vault') {
+      const v = roomState.vault;
+      return (
+        <section className="arena-stage-card" aria-label="Vault Breakers Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              🔐 {v.missionTitle}
+            </span>
+            {renderStageTopActions(v.unlocked ? 'UNLOCKED!' : `${v.attempts} tries`)}
+          </div>
+
+          <div className="arena-stage-body">
+            <p className="gk-question-text" style={{ fontSize: '1.45rem' }}>
+              {v.story}
+            </p>
+            <div className="vault-dials">
+              {v.dials.map((d, i) => (
+                <div key={i} className="vault-dial" style={{ borderColor: v.unlocked ? '#10b981' : undefined }}>
+                  {d}
+                </div>
+              ))}
+            </div>
+            {v.unlocked && (
+              <div className="arena-answer-banner">
+                <div className="arena-answer-label">Vault Cracked Together!</div>
+                <div className="arena-answer-text">CODE {v.targetCode} · +200 PTS ALL</div>
+              </div>
+            )}
+          </div>
+
+          <div className="arena-stage-controls">
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => send({ type: 'vault_reset' })}>
+              <RotateCcw size={17} /> New Vault Mission
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 9. MILLISECOND REFLEX DUEL
+    // ------------------------------------------------------------------
+    if (roomState.activeGame === 'reflex') {
+      const rx = roomState.reflex;
+      return (
+        <section className="arena-stage-card" aria-label="Reflex Duel Stage">
+          <div className="arena-stage-top">
+            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+              ⏱️ Millisecond Reflex Duel
+            </span>
+            {renderStageTopActions(rx.phase.toUpperCase())}
+          </div>
+
+          <div className="arena-stage-body">
+            <div
+              style={{
+                width: 'min(540px, 100%)',
+                padding: '44px 28px',
+                borderRadius: 28,
+                background:
+                  rx.phase === 'go'
+                    ? '#10b981'
+                    : rx.phase === 'fakeout'
+                      ? '#2563eb'
+                      : rx.phase === 'waiting'
+                        ? '#f59e0b'
+                        : '#f1f5f9',
+                color: rx.phase === 'idle' ? '#0f172a' : '#ffffff',
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(2rem, 4.5vw, 3.2rem)',
+                fontWeight: 700,
+                boxShadow: 'var(--shadow-lg)'
+              }}
+            >
+              {rx.phase === 'go'
+                ? 'GREEN! TAP NOW!'
+                : rx.phase === 'fakeout'
+                  ? rx.fakeoutLabel || 'FAKE-OUT! DON’T TAP!'
+                  : rx.phase === 'waiting'
+                    ? 'WAIT FOR GREEN...'
+                    : 'Ready to Test Reflexes?'}
+            </div>
+
+            {rx.results.length > 0 && (
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                {rx.results.slice(0, 6).map((r, idx) => (
+                  <span key={r.playerId} className="tag" style={{ fontSize: '0.92rem', padding: '8px 14px' }}>
+                    {r.falseStart ? `❌ ${r.playerName} (False Start)` : `#${idx + 1} ${r.playerName} · ${r.reactionMs}ms`}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="arena-stage-controls">
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => send({ type: 'reflex_start' })}>
+              <Zap size={18} /> Launch Reflex Round
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 10. AI TREASURE HUNT LIVE
+    // ------------------------------------------------------------------
+    const tr = roomState.treasure;
+    return (
+      <section className="arena-stage-card" aria-label="Treasure Hunt Stage">
+        <div className="arena-stage-top">
+          <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+            🗺️ {tr.title}
+          </span>
+          {renderStageTopActions(`${tr.clues.length} Stops`)}
         </div>
+
+        <div className="arena-stage-body">
+          {tr.winnerName ? (
+            <div className="arena-answer-banner">
+              <div className="arena-answer-label">Treasure Hunt Champion</div>
+              <div className="arena-answer-text">🏆 {tr.winnerName}!</div>
+            </div>
+          ) : (
+            <h2 className="gk-question-text" style={{ fontSize: '1.7rem' }}>
+              Teams are racing across {tr.clues.length} real-world hiding spots!
+            </h2>
+          )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 640 }}>
+            {roomState.players.map((p) => (
+              <div key={p.id} className="lobby-roster-item">
+                <span style={{ fontWeight: 800 }}>
+                  {p.avatar} {p.name}
+                </span>
+                <span className="tag">
+                  Stop {Math.min(tr.clues.length, p.treasureStep || 0)} / {tr.clues.length}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="arena-stage-controls">
+          <button type="button" className="btn btn-primary btn-lg" onClick={onOpenTreasurePrep}>
+            <Compass size={17} /> Edit Clues & Print Slips
+          </button>
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <div className="arena-viewport">
+      <div className={`arena-grid ${useDualRails ? 'has-right-rail' : ''}`}>
+        {/* LEFT PLAYERS / TEAMS SCORE RAIL */}
+        <aside className="arena-rail" aria-label="Players and Scores">
+          <div className="arena-rail-title">
+            <span>Players ({sortedPlayers.length})</span>
+            <span>Pts</span>
+          </div>
+          {leftRailPlayers.length === 0 ? (
+            <div style={{ padding: 14, fontSize: '0.82rem', color: 'var(--muted)', textAlign: 'center' }}>
+              No players joined yet. Return to Lobby to let players scan QR.
+            </div>
+          ) : (
+            leftRailPlayers.map(renderPlayerCard)
+          )}
+        </aside>
+
+        {/* GIANT CENTERED PUZZLE / GAME STAGE */}
+        {renderCenterStage()}
+
+        {/* RIGHT PLAYERS / TEAMS SCORE RAIL (Automatically shown when players > 4) */}
+        {useDualRails && (
+          <aside className="arena-rail" aria-label="More Players and Scores">
+            <div className="arena-rail-title">
+              <span>More Players</span>
+              <span>Pts</span>
+            </div>
+            {rightRailPlayers.map(renderPlayerCard)}
+          </aside>
+        )}
       </div>
     </div>
   );

@@ -1,19 +1,26 @@
-import type { RebusItem } from '../types';
+import type { PuzzleCardItem } from '../types';
 
 interface Props {
-  item: RebusItem;
+  item: PuzzleCardItem;
   accent: string;
   compact?: boolean;
+  showHint?: boolean;
 }
 
-export function RebusRenderer({ item, accent, compact = false }: Props) {
+export function RebusRenderer({ item, accent, compact = false, showHint = false }: Props) {
   const stageClass = `rebus-stage ${compact ? 'is-compact' : ''}`;
 
   if (item.kind === 'emoji_clue') {
     return (
       <div className={stageClass}>
-        <div className="emoji-clue-big">{item.prompt}</div>
-        {item.hint && <p className="clue-subtitle">{item.hint}</p>}
+        <div className="emoji-clue-big" aria-label="Icon puzzle clue">
+          {item.prompt}
+        </div>
+        {showHint && item.hint && (
+          <div className="arena-hint-banner" role="status">
+            💡 Hint: {item.hint}
+          </div>
+        )}
       </div>
     );
   }
@@ -22,14 +29,22 @@ export function RebusRenderer({ item, accent, compact = false }: Props) {
     const letters = item.prompt.split(/\s+/).filter(Boolean);
     return (
       <div className={stageClass}>
-        <div className="scramble-tiles">
+        <div className="scramble-tiles" aria-label="Scrambled letters">
           {letters.map((ch, idx) => (
-            <span key={`${ch}-${idx}`} className="scramble-tile" style={{ ['--tile-accent' as string]: accent }}>
+            <span
+              key={`${ch}-${idx}`}
+              className="scramble-tile"
+              style={{ ['--tile-accent' as string]: accent }}
+            >
               {ch}
             </span>
           ))}
         </div>
-        {item.hint && <p className="clue-subtitle">{item.hint}</p>}
+        {showHint && item.hint && (
+          <div className="arena-hint-banner" role="status">
+            💡 Hint: {item.hint}
+          </div>
+        )}
       </div>
     );
   }
@@ -39,7 +54,11 @@ export function RebusRenderer({ item, accent, compact = false }: Props) {
     return (
       <div className={stageClass}>
         <div className="rebus-word-big">{item.prompt}</div>
-        {item.hint && <p className="clue-subtitle">{item.hint}</p>}
+        {showHint && item.hint && (
+          <div className="arena-hint-banner" role="status">
+            💡 Hint: {item.hint}
+          </div>
+        )}
       </div>
     );
   }
@@ -90,7 +109,11 @@ export function RebusRenderer({ item, accent, compact = false }: Props) {
           </div>
         )}
       </div>
-      {item.hint && <p className="clue-subtitle">{item.hint}</p>}
+      {showHint && item.hint && (
+        <div className="arena-hint-banner" role="status">
+          💡 Hint: {item.hint}
+        </div>
+      )}
     </div>
   );
 }

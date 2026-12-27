@@ -1,4 +1,4 @@
-import type { AgeGroup, BuzzerSoundId, ThemeId } from '../types';
+import type { AgeGroup, BuzzerSoundId, LocationId, ThemeId } from '../types';
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -6,123 +6,291 @@ export interface ThemeConfig {
   shortName: string;
   emoji: string;
   tagline: string;
-  bgGradient: string;
+  bgImage: string;
+  scrimGradient: string;
   cardBg: string;
-  stageBg: string;
   accent: string;
+  accentDark: string;
   accentSecondary: string;
   badgeBg: string;
+  badgeText: string;
   particles: string[];
   confettiColors: string[];
-  tambolaGreeting: string;
+  bingoGreeting: string;
 }
 
 export const THEMES: Record<ThemeId, ThemeConfig> = {
+  studio: {
+    id: 'studio',
+    name: 'Prism White Studio',
+    shortName: 'Prism White',
+    emoji: '✨',
+    tagline: 'Minimalist White Refractive Prism & Crisp Gallery Stage',
+    bgImage: '/backgrounds/prism-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(248, 250, 252, 0.42) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.92)',
+    accent: '#2563eb',
+    accentDark: '#1d4ed8',
+    accentSecondary: '#0891b2',
+    badgeBg: '#eff6ff',
+    badgeText: '#1e40af',
+    particles: ['✦', '◇', '○', '✧'],
+    confettiColors: ['#2563eb', '#06b6d4', '#f59e0b', '#10b981', '#ec4899'],
+    bingoGreeting: 'Eyes on your cards — calling the next lucky number!'
+  },
+  alabaster: {
+    id: 'alabaster',
+    name: 'Alabaster Silk White',
+    shortName: 'Alabaster Silk',
+    emoji: '🤍',
+    tagline: 'Sculptural Pure White Silk & Soft Daylight Elevation',
+    bgImage: '/backgrounds/alabaster-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(248, 250, 252, 0.45) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.94)',
+    accent: '#0f766e',
+    accentDark: '#115e59',
+    accentSecondary: '#d97706',
+    badgeBg: '#f0fdfa',
+    badgeText: '#115e59',
+    particles: ['✦', '◇', '○', '✧'],
+    confettiColors: ['#0f766e', '#d97706', '#2563eb', '#e11d48'],
+    bingoGreeting: 'Clean, bright, and ready to roll — dab those numbers!'
+  },
   new_year: {
     id: 'new_year',
-    name: "New Year's Eve",
-    shortName: 'NYE',
-    emoji: '🎆',
-    tagline: 'Midnight Sapphire, Champagne Gold & Countdown Spark',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #172554 0%, #0b1120 52%, #040711 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(19, 28, 49, 0.92), rgba(10, 15, 29, 0.95))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.14), rgba(7, 11, 22, 0.92) 70%)',
-    accent: '#fbbf24',
-    accentSecondary: '#f43f5e',
-    badgeBg: 'rgba(251, 191, 36, 0.15)',
-    particles: ['🎆', '✨', '🥂', '🎉', '🕛'],
-    confettiColors: ['#fbbf24', '#f43f5e', '#38bdf8', '#ffffff'],
-    tambolaGreeting: 'Countdown to midnight — eyes down for lucky numbers!'
-  },
-  diwali: {
-    id: 'diwali',
-    name: 'Diwali & Indian Festivals',
-    shortName: 'Diwali',
-    emoji: '🪔',
-    tagline: 'Royal Marigold, Warm Terracotta & Golden Diya Glow',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #7c2d12 0%, #3b0d11 52%, #140608 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(58, 18, 20, 0.92), rgba(28, 9, 12, 0.95))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.18), rgba(24, 7, 10, 0.92) 70%)',
-    accent: '#f59e0b',
-    accentSecondary: '#fb7185',
-    badgeBg: 'rgba(245, 158, 11, 0.18)',
-    particles: ['🪔', '✨', '🌺', '🎇', '🍬'],
-    confettiColors: ['#f59e0b', '#fb7185', '#facc15', '#34d399'],
-    tambolaGreeting: 'Shubh Deepavali! Let the Housie & Trivia celebration begin!'
+    name: 'Champagne Celebration',
+    shortName: 'Celebration',
+    emoji: '🎉',
+    tagline: 'Luminous Prism White with Champagne Gold Accents',
+    bgImage: '/backgrounds/prism-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 253, 245, 0.34) 0%, rgba(254, 249, 231, 0.48) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.93)',
+    accent: '#b45309',
+    accentDark: '#92400e',
+    accentSecondary: '#e11d48',
+    badgeBg: '#fef3c7',
+    badgeText: '#92400e',
+    particles: ['✨', '🎉', '🥂', '✦'],
+    confettiColors: ['#d97706', '#e11d48', '#2563eb', '#10b981'],
+    bingoGreeting: 'Let the celebration begin — dab those lucky numbers!'
   },
   christmas: {
     id: 'christmas',
-    name: 'Christmas & Winter',
-    shortName: 'Christmas',
+    name: 'Winter Frost White',
+    shortName: 'Holidays',
     emoji: '🎄',
-    tagline: 'Evergreen Pine, Sleigh Crimson & Fireplace Gold',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #14532d 0%, #07291e 54%, #04130e 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(14, 49, 36, 0.92), rgba(7, 26, 20, 0.96))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(239, 68, 68, 0.14), rgba(5, 22, 16, 0.92) 70%)',
-    accent: '#facc15',
-    accentSecondary: '#ef4444',
-    badgeBg: 'rgba(250, 204, 21, 0.16)',
-    particles: ['🎄', '❄️', '🎁', '⛄', '🔔'],
-    confettiColors: ['#ef4444', '#22c55e', '#fde047', '#ffffff'],
-    tambolaGreeting: 'Ho Ho Ho! Check your stockings and dab those numbers!'
-  },
-  halloween: {
-    id: 'halloween',
-    name: 'Halloween Lantern Night',
-    shortName: 'Halloween',
-    emoji: '🎃',
-    tagline: 'Obsidian Charcoal, Jack-o’-Lantern Ember & Ecto Lime',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #431407 0%, #18181b 54%, #09090b 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(36, 24, 20, 0.93), rgba(16, 14, 16, 0.96))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(249, 115, 22, 0.17), rgba(12, 11, 13, 0.93) 70%)',
-    accent: '#fb923c',
-    accentSecondary: '#84cc16',
-    badgeBg: 'rgba(251, 146, 60, 0.18)',
-    particles: ['🎃', '👻', '🦇', '🕯️', '🍬'],
-    confettiColors: ['#fb923c', '#84cc16', '#fde047', '#f97316'],
-    tambolaGreeting: 'No tricks, only treats — buzz in before the ghosts do!'
-  },
-  valentine: {
-    id: 'valentine',
-    name: "Valentine's & Date Night",
-    shortName: "Valentine's",
-    emoji: '💖',
-    tagline: 'Velvet Rosewood, Warm Coral & Champagne Gold',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #881337 0%, #3f091d 54%, #19040c 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(66, 12, 33, 0.92), rgba(31, 6, 17, 0.96))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(251, 113, 133, 0.16), rgba(24, 5, 13, 0.92) 70%)',
-    accent: '#fb7185',
-    accentSecondary: '#fbbf24',
-    badgeBg: 'rgba(251, 113, 133, 0.18)',
-    particles: ['💖', '💘', '🌹', '✨', '🥂'],
-    confettiColors: ['#fb7185', '#fda4af', '#fbbf24', '#ffffff'],
-    tambolaGreeting: 'Love is in the air — and so is fierce friendly competition!'
+    tagline: 'Pure Winter White, Pine Emerald & Festive Crimson',
+    bgImage: '/backgrounds/prism-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(240, 253, 250, 0.32) 0%, rgba(248, 250, 252, 0.48) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.93)',
+    accent: '#15803d',
+    accentDark: '#166534',
+    accentSecondary: '#dc2626',
+    badgeBg: '#dcfce7',
+    badgeText: '#14532d',
+    particles: ['❄️', '🎄', '✨', '🔔'],
+    confettiColors: ['#dc2626', '#16a34a', '#d97706', '#2563eb'],
+    bingoGreeting: 'Holiday Bingo time — check your cards and call it out!'
   },
   thanksgiving: {
     id: 'thanksgiving',
-    name: 'Thanksgiving Harvest',
-    shortName: 'Thanksgiving',
+    name: 'Warm Harvest Ivory',
+    shortName: 'Harvest',
     emoji: '🍂',
-    tagline: 'Roasted Walnut, Harvest Amber & Hearth Gold',
-    bgGradient:
-      'radial-gradient(ellipse at 50% 0%, #78350f 0%, #3b1806 54%, #170902 100%)',
-    cardBg: 'linear-gradient(165deg, rgba(58, 26, 9, 0.92), rgba(27, 12, 4, 0.96))',
-    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.17), rgba(22, 10, 3, 0.92) 70%)',
-    accent: '#f59e0b',
-    accentSecondary: '#ea580c',
-    badgeBg: 'rgba(245, 158, 11, 0.18)',
-    particles: ['🍂', '🦃', '🥧', '🍁', '✨'],
-    confettiColors: ['#fb923c', '#facc15', '#ef4444', '#84cc16'],
-    tambolaGreeting: 'Grateful for family, pie, and beating everyone to the buzzer!'
+    tagline: 'Alabaster Ivory with Autumn Amber & Terracotta',
+    bgImage: '/backgrounds/alabaster-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 250, 245, 0.34) 0%, rgba(255, 247, 237, 0.48) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.94)',
+    accent: '#c2410c',
+    accentDark: '#9a3412',
+    accentSecondary: '#b45309',
+    badgeBg: '#ffedd5',
+    badgeText: '#9a3412',
+    particles: ['🍂', '🍁', '✨', '🌻'],
+    confettiColors: ['#ea580c', '#d97706', '#dc2626', '#65a30d'],
+    bingoGreeting: 'Grateful for family, friends, and fast buzzers!'
+  },
+  valentine: {
+    id: 'valentine',
+    name: 'Rose Pearl White',
+    shortName: "Valentine's",
+    emoji: '💖',
+    tagline: 'Luminous Prism Pearl with Crimson Rose Accents',
+    bgImage: '/backgrounds/prism-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 245, 247, 0.36) 0%, rgba(255, 250, 251, 0.5) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.94)',
+    accent: '#be123c',
+    accentDark: '#9f1239',
+    accentSecondary: '#d97706',
+    badgeBg: '#ffe4e6',
+    badgeText: '#9f1239',
+    particles: ['💖', '✨', '🌹', '◇'],
+    confettiColors: ['#e11d48', '#fb7185', '#d97706', '#2563eb'],
+    bingoGreeting: 'Sweetheart Bingo is live — watch those lucky numbers!'
+  },
+  halloween: {
+    id: 'halloween',
+    name: 'October Crisp White',
+    shortName: 'Halloween',
+    emoji: '🎃',
+    tagline: 'Minimalist Daylight White with Spiced Tangerine & Moss',
+    bgImage: '/backgrounds/alabaster-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 251, 247, 0.34) 0%, rgba(255, 247, 237, 0.48) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.94)',
+    accent: '#c2410c',
+    accentDark: '#9a3412',
+    accentSecondary: '#4d7c0f',
+    badgeBg: '#ffedd5',
+    badgeText: '#9a3412',
+    particles: ['🎃', '✨', '🍂', '🍬'],
+    confettiColors: ['#ea580c', '#65a30d', '#d97706', '#2563eb'],
+    bingoGreeting: 'All treats, zero tricks — buzz in fast!'
+  },
+  diwali: {
+    id: 'diwali',
+    name: 'Festival of Lights White',
+    shortName: 'Lights Fest',
+    emoji: '🪔',
+    tagline: 'Pure Prism White with Marigold Gold & Ruby Highlights',
+    bgImage: '/backgrounds/prism-white.jpg',
+    scrimGradient:
+      'linear-gradient(180deg, rgba(255, 253, 245, 0.34) 0%, rgba(254, 249, 231, 0.48) 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.94)',
+    accent: '#b45309',
+    accentDark: '#92400e',
+    accentSecondary: '#be123c',
+    badgeBg: '#fef3c7',
+    badgeText: '#92400e',
+    particles: ['🪔', '✨', '🌼', '✦'],
+    confettiColors: ['#d97706', '#e11d48', '#eab308', '#10b981'],
+    bingoGreeting: 'Festival Housie & Bingo — eyes down for lucky numbers!'
   }
 };
 
 export const THEME_LIST: ThemeConfig[] = Object.values(THEMES);
+
+export interface LocationConfig {
+  id: LocationId;
+  name: string;
+  shortName: string;
+  flag: string;
+  bingoTitle: string;
+  teamNames: string[];
+}
+
+export const LOCATIONS: Record<LocationId, LocationConfig> = {
+  us: {
+    id: 'us',
+    name: 'United States',
+    shortName: 'USA',
+    flag: '🇺🇸',
+    bingoTitle: '90-Ball Bingo & Housie',
+    teamNames: [
+      'Golden Eagles',
+      'Cosmic Rockets',
+      'Buzzer Bandits',
+      'Thunder Bears',
+      'Quiz Wizards',
+      'Couch Champions',
+      'Starlight Squad',
+      'Turbo Falcons'
+    ]
+  },
+  global: {
+    id: 'global',
+    name: 'Global / International',
+    shortName: 'Global',
+    flag: '🌍',
+    bingoTitle: '90-Ball Bingo & Housie',
+    teamNames: [
+      'World Explorers',
+      'Quiz Wizards',
+      'Buzzer Legends',
+      'Ocean Voyagers',
+      'Golden Phoenix',
+      'Couch Champions',
+      'Nova Strikers',
+      'Puzzle Masters'
+    ]
+  },
+  uk_eu: {
+    id: 'uk_eu',
+    name: 'UK & Europe',
+    shortName: 'UK & Europe',
+    flag: '🇬🇧',
+    bingoTitle: '90-Ball Housie Bingo',
+    teamNames: [
+      'Royal Lions',
+      'Quiz Masters',
+      'Thames Titans',
+      'Alpine Eagles',
+      'Buzzer Brigade',
+      'Sunday Legends',
+      'Crown Champs',
+      'Northern Stars'
+    ]
+  },
+  ca: {
+    id: 'ca',
+    name: 'Canada',
+    shortName: 'Canada',
+    flag: '🇨🇦',
+    bingoTitle: '90-Ball Family Bingo',
+    teamNames: [
+      'Maple Legends',
+      'Northern Lights',
+      'Aurora Bears',
+      'Buzzer Blizzard',
+      'Rockies Crew',
+      'Ice Breakers',
+      'Quiz Moose',
+      'Pacific Falcons'
+    ]
+  },
+  au: {
+    id: 'au',
+    name: 'Australia & APAC',
+    shortName: 'Australia',
+    flag: '🇦🇺',
+    bingoTitle: '90-Ball Housie Bingo',
+    teamNames: [
+      'Southern Stars',
+      'Coral Flyers',
+      'Outback Legends',
+      'Boomerang Buzzers',
+      'Harbour Champs',
+      'Golden Roos',
+      'Pacific Titans',
+      'Sunlit Squad'
+    ]
+  },
+  in: {
+    id: 'in',
+    name: 'India & South Asia',
+    shortName: 'India',
+    flag: '🇮🇳',
+    bingoTitle: 'Tambola / Housie (90-Ball)',
+    teamNames: [
+      'Royal Tigers',
+      'Monsoon Mavericks',
+      'Diya Dynamos',
+      'Buzzer Badshahs',
+      'Chai Champions',
+      'Samosa Squad',
+      'Rangoli Rockets',
+      'Deccan Chargers'
+    ]
+  }
+};
+
+export const LOCATION_LIST: LocationConfig[] = Object.values(LOCATIONS);
 
 export const AGE_GROUPS: { id: AgeGroup; label: string; range: string; emoji: string }[] = [
   { id: 'little', label: 'Little Ones', range: '< 6', emoji: '🧸' },
@@ -132,54 +300,43 @@ export const AGE_GROUPS: { id: AgeGroup; label: string; range: string; emoji: st
   { id: 'seniors', label: 'Legends', range: '60+', emoji: '👑' }
 ];
 
-export const AVATARS = ['🦁', '🐼', '🦊', '🚀', '🦄', '🐯', '🦉', '🐙', '🎸', '👑', '🔥', '🌟'];
+export const AVATARS = ['🦁', '🐼', '🦊', '🚀', '🦄', '🐯', '🦉', '🐙', '🎸', '👑', '🌟', '🦅'];
 
 export const PLAYER_COLORS = [
-  '#f43f5e',
-  '#38bdf8',
-  '#10b981',
-  '#f59e0b',
-  '#fb7185',
-  '#06b6d4',
-  '#eab308',
-  '#84cc16'
+  '#2563eb',
+  '#e11d48',
+  '#15803d',
+  '#d97706',
+  '#0d9488',
+  '#dc2626',
+  '#4f46e5',
+  '#65a30d'
 ];
 
 export const BUZZER_SOUNDS: { id: BuzzerSoundId; label: string; emoji: string }[] = [
-  { id: 'ding', label: 'Game Show Ding', emoji: '🔔' },
-  { id: 'airhorn', label: 'Party Airhorn', emoji: '📯' },
-  { id: 'laser', label: 'Studio Laser', emoji: '⚡' },
-  { id: 'bell', label: 'Festive Bell', emoji: '🪔' },
-  { id: 'fanfare', label: 'Victory Trumpet', emoji: '🎺' }
-];
-
-export const FUN_TEAM_NAMES = [
-  'Samosa Squad',
-  'Firework Ninjas',
-  'Midnight Owls',
-  'Diya Dynamos',
-  'Buzzer Bandits',
-  'Couch Champions',
-  'Turbo Tigers',
-  'Rangoli Rockets'
+  { id: 'ding', label: 'Studio Chime', emoji: '🔔' },
+  { id: 'airhorn', label: 'Arena Airhorn', emoji: '📯' },
+  { id: 'laser', label: 'Arcade Laser', emoji: '⚡' },
+  { id: 'bell', label: 'Golden Bell', emoji: '🛎️' },
+  { id: 'fanfare', label: 'Victory Horn', emoji: '🎺' }
 ];
 
 export const TAMBOLA_RHYMES: Record<number, string> = {
-  1: 'Kelly’s eye, number 1',
+  1: 'Number 1 — Top of the board!',
   2: 'One little duck, number 2',
   5: 'High five, number 5',
   7: 'Lucky seven, number 7',
-  10: 'A big fat hen, number 10',
+  10: 'Perfect ten, number 10',
   11: 'Legs eleven, number 11',
-  12: 'One dozen, midnight clock, 12',
+  12: 'One dozen, number 12',
   21: 'Key of the door, 21',
   22: 'Two little ducks, 22',
   33: 'All the threes, 33',
-  44: 'Droopy drawers, 44',
+  44: 'All the fours, 44',
   50: 'Half a century, 50',
   55: 'All the fives, 55',
   66: 'Clickety click, 66',
-  77: 'Sunset strip, 77',
+  77: 'Lucky sevens, 77',
   88: 'Two fat ladies, 88',
   90: 'Top of the house, 90!'
 };

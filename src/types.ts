@@ -1,10 +1,14 @@
 export type ThemeId =
+  | 'studio'
+  | 'alabaster'
   | 'new_year'
-  | 'diwali'
   | 'christmas'
-  | 'halloween'
+  | 'thanksgiving'
   | 'valentine'
-  | 'thanksgiving';
+  | 'diwali'
+  | 'halloween';
+
+export type LocationId = 'us' | 'global' | 'uk_eu' | 'ca' | 'au' | 'in';
 
 export type AgeGroup = 'little' | 'kids' | 'teens' | 'adults' | 'seniors';
 
@@ -12,8 +16,9 @@ export type BuzzerSoundId = 'airhorn' | 'bell' | 'laser' | 'ding' | 'fanfare';
 
 export type GameId =
   | 'lobby'
+  | 'icon_puzzle'
+  | 'word_scramble'
   | 'buzzer'
-  | 'emoji_word'
   | 'tambola'
   | 'gk_math'
   | 'memory'
@@ -51,10 +56,11 @@ export interface BuzzEntry {
   rttMs: number;
 }
 
-export interface RebusItem {
+export interface PuzzleCardItem {
   id: string;
   kind: 'emoji_clue' | 'scramble' | 'rebus';
-  themeTags: ThemeId[];
+  pack?: string;
+  regions?: LocationId[];
   roundTitle: string;
   prompt: string;
   hint?: string;
@@ -62,7 +68,7 @@ export interface RebusItem {
   answer: string;
   acceptedAnswers: string[];
   rebusLayout?: {
-    type: 'between' | 'stacked' | 'spaced' | 'vertical' | 'inside' | 'crossed';
+    type: 'between' | 'stacked' | 'spaced' | 'vertical' | 'inside';
     top?: string;
     bottom?: string;
     left?: string;
@@ -74,11 +80,13 @@ export interface RebusItem {
 
 export interface GKQuestion {
   id: string;
-  category: 'Regional India' | 'World Geography' | 'History' | 'Civics & Politics' | 'Science & Space' | 'Math Sprint';
+  category: string;
+  regions?: LocationId[];
   difficulty: 'kids' | 'teens' | 'adults';
   question: string;
   options: string[];
   correctIndex: number;
+  hint?: string;
   didYouKnow: string;
   kidsVariant?: {
     question: string;
@@ -96,13 +104,26 @@ export interface TreasureClue {
   unlockCode: string;
 }
 
+export interface DeckGameState {
+  deckId: string;
+  sourceMode: 'available' | 'dynamic_ai' | 'custom_prompt';
+  sourceLabel: string;
+  sourceEngine: string;
+  index: number;
+  revealed: boolean;
+  showHint: boolean;
+  solvedBy: string | null;
+  currentItem: PuzzleCardItem | null;
+  totalItems: number;
+}
+
 export interface RoomState {
   code: string;
   themeId: ThemeId;
+  locationId: LocationId;
+  roomLocked: boolean;
   activeGame: GameId;
   players: Player[];
-  medleyQueue: GameId[];
-  medleyIndex: number;
   buzzer: {
     status: 'locked' | 'armed' | 'arbitrating' | 'resolved';
     armedAt: number | null;
@@ -111,18 +132,8 @@ export interface RoomState {
     activeResponderIndex: number;
     questionLabel: string;
   };
-  emojiWord: {
-    deckId: string;
-    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
-    sourceLabel?: string;
-    sourceEngine?: string;
-    index: number;
-    revealed: boolean;
-    showKidsHint: boolean;
-    solvedBy: string | null;
-    currentItem: RebusItem | null;
-    totalItems: number;
-  };
+  iconPuzzle: DeckGameState;
+  wordScramble: DeckGameState;
   tambola: {
     calledNumbers: number[];
     currentNumber: number | null;
@@ -139,12 +150,13 @@ export interface RoomState {
   };
   gkMath: {
     mode: 'mixed' | 'gk' | 'math';
-    category?: string;
-    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
-    sourceLabel?: string;
-    sourceEngine?: string;
+    category: string;
+    sourceMode: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceLabel: string;
+    sourceEngine: string;
     index: number;
     question: GKQuestion | null;
+    showHint: boolean;
     revealed: boolean;
     answers: Record<string, { optionIndex: number; correct: boolean; timeMs: number }>;
     questionStartedAt: number | null;
@@ -158,16 +170,17 @@ export interface RoomState {
     submissions: Record<string, { correct: boolean; timeMs: number; matched: number }>;
   };
   wordRush: {
-    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
-    sourceLabel?: string;
+    sourceMode: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceLabel: string;
     letters: string[];
+    showHint: boolean;
     themeHint: string;
     endsAt: number | null;
     active: boolean;
     submissions: Record<string, string[]>;
   };
   vault: {
-    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceMode: 'available' | 'dynamic_ai' | 'custom_prompt';
     missionTitle: string;
     story: string;
     targetCode: string;

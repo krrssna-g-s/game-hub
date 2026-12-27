@@ -1,633 +1,438 @@
 import crypto from 'node:crypto';
 
 // ============================================================
-// 1. EXPANDED GUESS THE WORD & EMOJI BANK (80+ Curated Puzzles)
-// Packs: new_year, diwali, movies, kids, holidays, rebus, all
+// 1A. ICON & PICTURE PUZZLES BANK (Separate Game #1!)
+// Pure Emoji/Icon Clues + Visual "Say What You See" Wordplay
 // ============================================================
-export const EMOJI_WORD_PACKS = [
-  { id: 'all', label: 'All-Access Mix', emoji: '🎲' },
-  { id: 'new_year', label: "New Year's Eve", emoji: '🎆' },
-  { id: 'diwali', label: 'Diwali & India', emoji: '🪔' },
-  { id: 'movies', label: 'Movies & Pop Culture', emoji: '🎬' },
+export const ICON_PUZZLE_PACKS = [
+  { id: 'regional', label: 'Location Favorites', emoji: '📍' },
+  { id: 'hollywood', label: 'Hollywood Movies', emoji: '🎬' },
+  { id: 'disney', label: 'Disney & Pixar', emoji: '🏰' },
+  { id: 'bollywood', label: 'Indian / Bollywood', emoji: '🎞️' },
+  { id: 'telugu', label: 'Telugu Movies', emoji: '🔥' },
+  { id: 'tamil', label: 'Tamil Movies', emoji: '⚡' },
+  { id: 'actors', label: 'Actors & Stars', emoji: '🌟' },
+  { id: 'characters', label: 'Famous Characters', emoji: '🦸' },
   { id: 'kids', label: 'Kids & Animals', emoji: '🚀' },
-  { id: 'holidays', label: 'Christmas / Halloween / Holidays', emoji: '🎄' },
-  { id: 'rebus', label: 'Visual Rebus Brainteasers', emoji: '🧠' }
+  { id: 'holidays', label: 'Holidays & Seasons', emoji: '🎉' },
+  { id: 'rebus', label: 'Visual Wordplay (Rebus)', emoji: '🧠' },
+  { id: 'all', label: 'All Icon Puzzles', emoji: '🎲' }
 ];
 
-export const EMOJI_WORD_BANK = [
-  // ---- NEW YEAR'S EVE PACK (including user's 31st Night slides + extras) ----
+export const ICON_PUZZLE_BANK = [
+  // ---- UNIVERSAL & US / GLOBAL ICON CLUES ----
   {
-    id: 'ny-1',
-    pack: 'new_year',
+    id: 'ic-1',
+    pack: 'regional',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Emoji Picture Clue · Zero Reading!',
+    roundTitle: 'Icon Picture Clue',
     prompt: '☀️  +  🌻',
-    hint: 'A bright tall yellow flower',
-    kidsHint: 'SUN + FLOWER',
+    hint: 'A bright tall yellow summer flower',
     answer: 'SUNFLOWER',
     acceptedAnswers: ['sunflower', 'sun flower']
   },
   {
-    id: 'ny-2',
-    pack: 'new_year',
+    id: 'ic-2',
+    pack: 'regional',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Emoji Picture Clue · Zero Reading!',
+    roundTitle: 'Icon Picture Clue',
     prompt: '🌧️  +  🎀',
-    hint: 'Seven colors in the sky after rain',
-    kidsHint: 'RAIN + BOW',
+    hint: 'Seven colorful arches in the sky after rain',
     answer: 'RAINBOW',
     acceptedAnswers: ['rainbow', 'rain bow']
   },
   {
-    id: 'ny-3',
-    pack: 'new_year',
+    id: 'ic-3',
+    pack: 'regional',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Emoji Picture Clue · Zero Reading!',
+    roundTitle: 'Icon Picture Clue',
     prompt: '🧈  +  🦋',
-    hint: 'A colorful winged insect',
-    kidsHint: 'BUTTER + FLY',
+    hint: 'A colorful winged garden insect (BUTTER + FLY)',
     answer: 'BUTTERFLY',
     acceptedAnswers: ['butterfly', 'butter fly']
   },
   {
-    id: 'ny-4',
-    pack: 'new_year',
+    id: 'ic-4',
+    pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Emoji Picture Clue · Zero Reading!',
-    prompt: '🔥  +  WORKS',
-    hint: 'Lights up the midnight sky!',
-    kidsHint: 'FIRE + WORKS',
+    roundTitle: 'Celebration Icon Clue',
+    prompt: '🔥  +  ⚙️',
+    hint: 'Colorful rockets lighting up the night sky on July 4th & New Year’s Eve',
     answer: 'FIREWORKS',
     acceptedAnswers: ['fireworks', 'firework', 'fire works']
   },
   {
-    id: 'ny-5',
-    pack: 'new_year',
-    kind: 'scramble',
-    roundTitle: 'Party & Food Scramble',
-    prompt: 'T  R  A  P  Y',
-    hint: '🎉 Fun celebration',
-    kidsHint: 'Starts with P (5 letters)',
-    answer: 'PARTY',
-    acceptedAnswers: ['party']
-  },
-  {
-    id: 'ny-6',
-    pack: 'new_year',
-    kind: 'scramble',
-    roundTitle: 'Party & Food Scramble',
-    prompt: 'C  I  M  S  U',
-    hint: '🎵 Dancing sound',
-    kidsHint: 'Starts with M (5 letters)',
-    answer: 'MUSIC',
-    acceptedAnswers: ['music']
-  },
-  {
-    id: 'ny-7',
-    pack: 'new_year',
-    kind: 'scramble',
-    roundTitle: 'Party & Food Scramble',
-    prompt: 'G  I  H  N  D  M  T  I',
-    hint: '🕛 12:00 AM',
-    kidsHint: 'MID + NIGHT',
-    answer: 'MIDNIGHT',
-    acceptedAnswers: ['midnight', 'mid night']
-  },
-  {
-    id: 'ny-8',
-    pack: 'new_year',
-    kind: 'scramble',
-    roundTitle: 'Party & Food Scramble',
-    prompt: 'S  A  S  O  M  A',
-    hint: '🥟 Crispy triangle snack',
-    kidsHint: 'SAM + OSA',
-    answer: 'SAMOSA',
-    acceptedAnswers: ['samosa']
-  },
-  {
-    id: 'ny-9',
-    pack: 'new_year',
+    id: 'ic-5',
+    pack: 'regional',
+    regions: ['us', 'global', 'ca'],
     kind: 'emoji_clue',
-    roundTitle: 'Emoji Picture Clue',
-    prompt: '🕛  +  🔟  9️⃣  8️⃣  ⬇️',
-    hint: 'What everyone shouts together before January 1st!',
-    kidsHint: 'COUNT + DOWN',
-    answer: 'COUNTDOWN',
-    acceptedAnswers: ['countdown', 'count down']
+    roundTitle: 'USA Landmark Icon Clue',
+    prompt: '🗽  +  🍎',
+    hint: 'Famous American city nicknamed "The Big Apple"',
+    answer: 'NEW YORK CITY',
+    acceptedAnswers: ['new york', 'new york city', 'nyc']
   },
   {
-    id: 'ny-10',
-    pack: 'new_year',
-    kind: 'scramble',
-    roundTitle: 'New Year Scramble',
-    prompt: 'F  E  T  C  O  N  I  T',
-    hint: '🎊 Colorful paper shower at midnight',
-    kidsHint: 'CON + FETTI',
-    answer: 'CONFETTI',
-    acceptedAnswers: ['confetti']
-  },
-
-  // ---- DIWALI & INDIAN FESTIVALS PACK ----
-  {
-    id: 'diw-1',
-    pack: 'diwali',
+    id: 'ic-6',
+    pack: 'regional',
+    regions: ['us', 'global'],
     kind: 'emoji_clue',
-    roundTitle: 'Festive Emoji Clue',
+    roundTitle: 'USA Food & Sports Clue',
+    prompt: '🌭  +  ⚾  +  🏟️',
+    hint: 'Classic American summer ballpark sport',
+    answer: 'BASEBALL',
+    acceptedAnswers: ['baseball', 'ballgame']
+  },
+  {
+    id: 'ic-7',
+    pack: 'regional',
+    regions: ['us', 'global'],
+    kind: 'emoji_clue',
+    roundTitle: 'USA Championship Clue',
+    prompt: '🦸  +  🥣  +  🏈',
+    hint: 'Biggest American football championship Sunday in February',
+    answer: 'SUPER BOWL',
+    acceptedAnswers: ['super bowl', 'superbowl']
+  },
+  {
+    id: 'ic-8',
+    pack: 'regional',
+    regions: ['us', 'global', 'ca'],
+    kind: 'emoji_clue',
+    roundTitle: 'Everyday Treat Icon Clue',
+    prompt: '🍎  +  🥧',
+    hint: 'Classic warm American baked dessert',
+    answer: 'APPLE PIE',
+    acceptedAnswers: ['apple pie']
+  },
+  {
+    id: 'ic-9',
+    pack: 'regional',
+    regions: ['uk_eu', 'global'],
+    kind: 'emoji_clue',
+    roundTitle: 'European Landmark Clue',
+    prompt: '🗼  +  🥐  +  🇫🇷',
+    hint: 'City of Lights famous for the Eiffel Tower',
+    answer: 'PARIS',
+    acceptedAnswers: ['paris', 'france']
+  },
+  {
+    id: 'ic-10',
+    pack: 'regional',
+    regions: ['uk_eu', 'global'],
+    kind: 'emoji_clue',
+    roundTitle: 'UK Icon Clue',
+    prompt: '🕰️  +  🔔  +  🇬🇧',
+    hint: 'Famous giant clock bell tower in London',
+    answer: 'BIG BEN',
+    acceptedAnswers: ['big ben', 'london']
+  },
+  {
+    id: 'ic-11',
+    pack: 'regional',
+    regions: ['ca', 'global'],
+    kind: 'emoji_clue',
+    roundTitle: 'Canadian Icon Clue',
+    prompt: '🍁  +  🥞',
+    hint: 'Sweet golden topping poured over pancakes',
+    answer: 'MAPLE SYRUP',
+    acceptedAnswers: ['maple syrup']
+  },
+  {
+    id: 'ic-12',
+    pack: 'regional',
+    regions: ['au', 'global'],
+    kind: 'emoji_clue',
+    roundTitle: 'Australian Icon Clue',
+    prompt: '🦘  +  🪃  +  🏖️',
+    hint: 'Continent and country famous for the Outback & Sydney Opera House',
+    answer: 'AUSTRALIA',
+    acceptedAnswers: ['australia']
+  },
+  {
+    id: 'ic-13',
+    pack: 'regional',
+    regions: ['in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Festive Icon Clue',
     prompt: '🪔  +  ✨  +  🏠',
     hint: 'The Festival of Lights',
-    kidsHint: 'Starts with DI...',
     answer: 'DIWALI',
     acceptedAnswers: ['diwali', 'deepavali']
   },
   {
-    id: 'diw-2',
-    pack: 'diwali',
+    id: 'ic-14',
+    pack: 'regional',
+    regions: ['in'],
     kind: 'emoji_clue',
-    roundTitle: 'Festive Emoji Clue',
-    prompt: '🌈  +  💦  +  🎨',
-    hint: 'Spring festival of colors!',
-    kidsHint: '4 letters, starts with H',
-    answer: 'HOLI',
-    acceptedAnswers: ['holi']
-  },
-  {
-    id: 'diw-3',
-    pack: 'diwali',
-    kind: 'scramble',
-    roundTitle: 'Festive Scramble',
-    prompt: 'G  O  L  A  N  R  I',
-    hint: '🌺 Colorful doorstep floor art',
-    kidsHint: 'RAN + GOLI',
-    answer: 'RANGOLI',
-    acceptedAnswers: ['rangoli']
-  },
-  {
-    id: 'diw-4',
-    pack: 'diwali',
-    kind: 'scramble',
-    roundTitle: 'Indian Treats Scramble',
-    prompt: 'J  A  B  I  L  E',
-    hint: '🥨 Crispy orange spiral sweet soaked in syrup',
-    kidsHint: 'JA + LEBI',
-    answer: 'JALEBI',
-    acceptedAnswers: ['jalebi']
-  },
-  {
-    id: 'diw-5',
-    pack: 'diwali',
-    kind: 'scramble',
-    roundTitle: 'Indian Treats Scramble',
-    prompt: 'B  I  Y  R  A  N  I',
-    hint: '🍛 Fragrant spiced rice feast',
-    kidsHint: 'BIR + YANI',
-    answer: 'BIRYANI',
-    acceptedAnswers: ['biryani']
-  },
-  {
-    id: 'diw-6',
-    pack: 'diwali',
-    kind: 'emoji_clue',
-    roundTitle: 'Desi Emoji Clue',
-    prompt: '🏏  +  🏆  +  🇮🇳',
-    hint: 'Most loved sport across India!',
-    kidsHint: 'Starts with CR...',
-    answer: 'CRICKET',
-    acceptedAnswers: ['cricket', 'world cup']
-  },
-  {
-    id: 'diw-7',
-    pack: 'diwali',
-    kind: 'emoji_clue',
-    roundTitle: 'Desi Emoji Clue',
-    prompt: '🌹  +  💧  +  🍩',
-    hint: 'Warm syrup-soaked round Indian dessert',
-    kidsHint: 'GULAB + ...',
-    answer: 'GULAB JAMUN',
-    acceptedAnswers: ['gulab jamun', 'gulabjamun']
-  },
-  {
-    id: 'diw-8',
-    pack: 'diwali',
-    kind: 'scramble',
-    roundTitle: 'Festive Scramble',
-    prompt: 'A  N  T  A  K  S  H  A  R  I',
-    hint: '🎤 Classic family singing chain game',
-    kidsHint: 'ANTAK + SHARI',
-    answer: 'ANTAKSHARI',
-    acceptedAnswers: ['antakshari']
-  },
-  {
-    id: 'diw-9',
-    pack: 'diwali',
-    kind: 'emoji_clue',
-    roundTitle: 'Desi Emoji Clue',
-    prompt: '🫖  +  🌶️  +  🥛',
-    hint: 'Spiced Indian tea everyone loves with snacks',
-    kidsHint: 'MASALA + ...',
+    roundTitle: 'Desi Treat Clue',
+    prompt: '🫖  +  🌿  +  🥛',
+    hint: 'Aromatic spiced tea enjoyed across South Asia',
     answer: 'MASALA CHAI',
-    acceptedAnswers: ['masala chai', 'chai', 'tea']
-  },
-  {
-    id: 'diw-10',
-    pack: 'diwali',
-    kind: 'scramble',
-    roundTitle: 'Festive Scramble',
-    prompt: 'T  A  M  L  O  B  A',
-    hint: '🎱 90-ball family Housie game!',
-    kidsHint: 'TAM + BOLA',
-    answer: 'TAMBOLA',
-    acceptedAnswers: ['tambola', 'housie']
+    acceptedAnswers: ['masala chai', 'chai']
   },
 
-  // ---- MOVIES & POP CULTURE PACK (Teens + Adults) ----
+  // ---- KIDS & ANIMALS ICON CLUES ----
   {
-    id: 'mov-1',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '🦁  +  👑',
-    hint: 'Classic animated tale of Simba',
-    kidsHint: 'THE LION ...',
-    answer: 'THE LION KING',
-    acceptedAnswers: ['lion king', 'the lion king']
-  },
-  {
-    id: 'mov-2',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Bollywood Emoji Clue',
-    prompt: '3️⃣  +  🤪  +  🎓',
-    hint: 'Famous Aamir Khan college comedy ("All is well!")',
-    kidsHint: '3 + IDIOTS',
-    answer: '3 IDIOTS',
-    acceptedAnswers: ['3 idiots', 'three idiots']
-  },
-  {
-    id: 'mov-3',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '🕷️  +  🧑  +  🕸️',
-    hint: 'Friendly neighborhood superhero',
-    kidsHint: 'SPIDER + MAN',
-    answer: 'SPIDER-MAN',
-    acceptedAnswers: ['spiderman', 'spider-man', 'spider man']
-  },
-  {
-    id: 'mov-4',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '❄️  +  👸  +  ⛄',
-    hint: 'Disney hit with "Let It Go!"',
-    kidsHint: 'Starts with FRO...',
-    answer: 'FROZEN',
-    acceptedAnswers: ['frozen']
-  },
-  {
-    id: 'mov-5',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Bollywood Emoji Clue',
-    prompt: '🚂  +  🌾  +  💘',
-    hint: 'Iconic SRK & Kajol train romance (DDLJ)',
-    kidsHint: 'Dilwale Dulhania ...',
-    answer: 'DDLJ',
-    acceptedAnswers: ['ddlj', 'dilwale dulhania le jayenge']
-  },
-  {
-    id: 'mov-6',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '🚢  +  🧊  +  💔',
-    hint: '1997 blockbuster starring Leonardo DiCaprio',
-    kidsHint: 'Starts with TI...',
-    answer: 'TITANIC',
-    acceptedAnswers: ['titanic']
-  },
-  {
-    id: 'mov-7',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '🦖  +  🦕  +  🏞️',
-    hint: 'Dinosaur theme park adventure',
-    kidsHint: 'JURASSIC + ...',
-    answer: 'JURASSIC PARK',
-    acceptedAnswers: ['jurassic park', 'jurassic world']
-  },
-  {
-    id: 'mov-8',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Bollywood Emoji Clue',
-    prompt: '🤼‍♀️  +  🥇  +  🇮🇳',
-    hint: 'True story of the Phogat wrestling sisters',
-    kidsHint: 'Starts with DAN...',
-    answer: 'DANGAL',
-    acceptedAnswers: ['dangal']
-  },
-  {
-    id: 'mov-9',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '⚡  +  👓  +  🧙‍♂️  +  🦉',
-    hint: 'Boy wizard who goes to Hogwarts',
-    kidsHint: 'HARRY + ...',
-    answer: 'HARRY POTTER',
-    acceptedAnswers: ['harry potter']
-  },
-  {
-    id: 'mov-10',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Indian Cinema Emoji Clue',
-    prompt: '🔥  +  🌊  +  🤝  +  🕺',
-    hint: 'Oscar-winning "Naatu Naatu" epic!',
-    kidsHint: '3 identical letters!',
-    answer: 'RRR',
-    acceptedAnswers: ['rrr']
-  },
-  {
-    id: 'mov-11',
-    pack: 'movies',
-    kind: 'emoji_clue',
-    roundTitle: 'Movie Emoji Clue',
-    prompt: '🔎  +  🐠  +  🌊',
-    hint: 'Pixar clownfish adventure across the ocean',
-    kidsHint: 'FINDING + ...',
-    answer: 'FINDING NEMO',
-    acceptedAnswers: ['finding nemo']
-  },
-  {
-    id: 'mov-12',
-    pack: 'movies',
-    kind: 'scramble',
-    roundTitle: 'Pop Culture Scramble',
-    prompt: 'N  E  A  V  E  R  G  S',
-    hint: '🦸 Earth’s Mightiest Heroes',
-    kidsHint: 'AVEN + GERS',
-    answer: 'AVENGERS',
-    acceptedAnswers: ['avengers', 'the avengers']
-  },
-
-  // ---- KIDS & ANIMALS PACK (Zero-Reading Friendly!) ----
-  {
-    id: 'kid-1',
+    id: 'ic-k1',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
+    roundTitle: 'Kids Icon Clue',
     prompt: '⭐  +  🐟',
     hint: 'Five-armed sea creature on the ocean floor',
-    kidsHint: 'STAR + FISH',
     answer: 'STARFISH',
     acceptedAnswers: ['starfish', 'star fish']
   },
   {
-    id: 'kid-2',
+    id: 'ic-k2',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🥞  +  🍳',
-    hint: 'Fluffy breakfast cake cooked in a pan',
-    kidsHint: 'PAN + CAKE',
+    roundTitle: 'Kids Icon Clue',
+    prompt: '🍳  +  🎂',
+    hint: 'Fluffy breakfast cake cooked in a pan (PAN + CAKE)',
     answer: 'PANCAKE',
     acceptedAnswers: ['pancake', 'pancakes', 'pan cake']
   },
   {
-    id: 'kid-3',
+    id: 'ic-k3',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
+    roundTitle: 'Kids Icon Clue',
     prompt: '🔥  +  🪰',
-    hint: 'Tiny bug that glows in the dark at night',
-    kidsHint: 'FIRE + FLY',
+    hint: 'Tiny bug that glows in the dark on summer nights',
     answer: 'FIREFLY',
-    acceptedAnswers: ['firefly', 'fire fly']
+    acceptedAnswers: ['firefly', 'fire fly', 'lightning bug']
   },
   {
-    id: 'kid-4',
+    id: 'ic-k4',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🏀  +  🧺',
-    hint: 'Bouncing orange ball thrown through a hoop',
-    kidsHint: 'BASKET + BALL',
+    roundTitle: 'Kids Sports Clue',
+    prompt: '🧺  +  🏀',
+    hint: 'Bouncing orange ball shot through a hoop',
     answer: 'BASKETBALL',
     acceptedAnswers: ['basketball', 'basket ball']
   },
   {
-    id: 'kid-5',
+    id: 'ic-k5',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
+    roundTitle: 'Kids Everyday Clue',
     prompt: '🦷  +  🖌️',
-    hint: 'You use this every morning & night for shiny teeth!',
-    kidsHint: 'TOOTH + BRUSH',
+    hint: 'Used every morning and bedtime for clean teeth',
     answer: 'TOOTHBRUSH',
     acceptedAnswers: ['toothbrush', 'tooth brush']
   },
   {
-    id: 'kid-6',
+    id: 'ic-k6',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🍉  +  💧',
-    hint: 'Big green juicy red summer fruit',
-    kidsHint: 'WATER + MELON',
+    roundTitle: 'Kids Fruit Clue',
+    prompt: '💧  +  🍈',
+    hint: 'Big green summer fruit with sweet red slices',
     answer: 'WATERMELON',
     acceptedAnswers: ['watermelon', 'water melon']
   },
   {
-    id: 'kid-7',
+    id: 'ic-k7',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🧁  +  ☕',
-    hint: 'Mini birthday cake baked in a paper cup',
-    kidsHint: 'CUP + CAKE',
+    roundTitle: 'Kids Bakery Clue',
+    prompt: '☕  +  🎂',
+    hint: 'Mini frosted birthday cake baked in a cup',
     answer: 'CUPCAKE',
     acceptedAnswers: ['cupcake', 'cup cake']
   },
   {
-    id: 'kid-8',
+    id: 'ic-k8',
     pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🌙  +  🚶',
-    hint: 'Famous dance move & astronaut walk',
-    kidsHint: 'MOON + WALK',
-    answer: 'MOONWALK',
-    acceptedAnswers: ['moonwalk', 'moon walk']
-  },
-  {
-    id: 'kid-9',
-    pack: 'kids',
-    kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🍿  +  🌽',
-    hint: 'Crunchy movie theater snack that pops!',
-    kidsHint: 'POP + CORN',
-    answer: 'POPCORN',
-    acceptedAnswers: ['popcorn', 'pop corn']
-  },
-  {
-    id: 'kid-10',
-    pack: 'kids',
-    kind: 'scramble',
-    roundTitle: 'Kids Animal Scramble',
-    prompt: 'P  E  L  E  H  A  N  T',
-    hint: '🐘 Biggest land animal with a long trunk',
-    kidsHint: 'ELE + PHANT',
-    answer: 'ELEPHANT',
-    acceptedAnswers: ['elephant']
-  },
-  {
-    id: 'kid-11',
-    pack: 'kids',
-    kind: 'scramble',
-    roundTitle: 'Kids Space Scramble',
-    prompt: 'T  O  R  C  K  E',
-    hint: '🚀 Blasts astronauts into space',
-    kidsHint: 'ROC + KET',
-    answer: 'ROCKET',
-    acceptedAnswers: ['rocket']
-  },
-  {
-    id: 'kid-12',
-    pack: 'kids',
-    kind: 'emoji_clue',
-    roundTitle: 'Kids Emoji Clue',
-    prompt: '🐴  +  🌊',
-    hint: 'Tiny curled creature swimming in the ocean',
-    kidsHint: 'SEA + HORSE',
+    roundTitle: 'Kids Ocean Clue',
+    prompt: '🌊  +  🐴',
+    hint: 'Tiny curled creature swimming upright in coral reefs',
     answer: 'SEAHORSE',
     acceptedAnswers: ['seahorse', 'sea horse']
   },
 
-  // ---- HOLIDAYS PACK (Christmas, Halloween, Valentine's, Thanksgiving) ----
+  // ---- MOVIES & POP CULTURE ICON CLUES ----
   {
-    id: 'hol-1',
-    pack: 'holidays',
+    id: 'ic-m1',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
-    roundTitle: 'Winter Emoji Clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '🦁  +  👑',
+    hint: 'Classic animated tale of Simba',
+    answer: 'THE LION KING',
+    acceptedAnswers: ['lion king', 'the lion king']
+  },
+  {
+    id: 'ic-m2',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '🕷️  +  🧑  +  🕸️',
+    hint: 'Friendly neighborhood superhero from Queens',
+    answer: 'SPIDER-MAN',
+    acceptedAnswers: ['spiderman', 'spider-man', 'spider man']
+  },
+  {
+    id: 'ic-m3',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '❄️  +  👸  +  ⛄',
+    hint: 'Animated musical featuring Elsa, Anna & Olaf',
+    answer: 'FROZEN',
+    acceptedAnswers: ['frozen']
+  },
+  {
+    id: 'ic-m4',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '🦖  +  🦕  +  🚙',
+    hint: 'Blockbuster adventure on a dinosaur island',
+    answer: 'JURASSIC PARK',
+    acceptedAnswers: ['jurassic park', 'jurassic world']
+  },
+  {
+    id: 'ic-m5',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '⚡  +  👓  +  🧙‍♂️  +  🦉',
+    hint: 'Young wizard who attends Hogwarts',
+    answer: 'HARRY POTTER',
+    acceptedAnswers: ['harry potter']
+  },
+  {
+    id: 'ic-m6',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '🔎  +  🐠  +  🌊',
+    hint: 'Pixar adventure searching the ocean for a lost clownfish',
+    answer: 'FINDING NEMO',
+    acceptedAnswers: ['finding nemo']
+  },
+  {
+    id: 'ic-m7',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Movie Icon Clue',
+    prompt: '🤠  +  🚀  +  🧸',
+    hint: 'Pixar classic starring Woody and Buzz Lightyear',
+    answer: 'TOY STORY',
+    acceptedAnswers: ['toy story']
+  },
+  {
+    id: 'ic-m8',
+    pack: 'movies',
+    regions: ['in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian Cinema Clue',
+    prompt: '3️⃣  +  🤪  +  🎓',
+    hint: 'Beloved engineering college comedy ("All is well!")',
+    answer: '3 IDIOTS',
+    acceptedAnswers: ['3 idiots', 'three idiots']
+  },
+
+  // ---- HOLIDAYS ICON CLUES ----
+  {
+    id: 'ic-h1',
+    pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Winter Icon Clue',
     prompt: '❄️  +  👨',
-    hint: 'Frosty friend with a carrot nose',
-    kidsHint: 'SNOW + MAN',
+    hint: 'Frosty winter friend with a carrot nose',
     answer: 'SNOWMAN',
     acceptedAnswers: ['snowman', 'snow man']
   },
   {
-    id: 'hol-2',
+    id: 'ic-h2',
     pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au'],
     kind: 'emoji_clue',
-    roundTitle: 'Christmas Emoji Clue',
+    roundTitle: 'Holiday Icon Clue',
     prompt: '🦌  +  🔴  +  👃',
-    hint: 'Santa’s most famous glowing reindeer',
-    kidsHint: 'Starts with RU...',
+    hint: 'Santa’s glowing red-nosed lead reindeer',
     answer: 'RUDOLPH',
     acceptedAnswers: ['rudolph', 'rudolf']
   },
   {
-    id: 'hol-3',
+    id: 'ic-h3',
     pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu'],
     kind: 'emoji_clue',
-    roundTitle: 'Christmas Emoji Clue',
+    roundTitle: 'Holiday Bakery Clue',
     prompt: '🍪  +  🏠  +  🍬',
-    hint: 'Sweet edible house decorated with frosting',
-    kidsHint: 'GINGERBREAD + ...',
+    hint: 'Edible holiday cottage decorated with icing and gumdrops',
     answer: 'GINGERBREAD HOUSE',
     acceptedAnswers: ['gingerbread house', 'gingerbread']
   },
   {
-    id: 'hol-4',
+    id: 'ic-h4',
     pack: 'holidays',
+    regions: ['us', 'ca', 'uk_eu', 'global'],
     kind: 'emoji_clue',
-    roundTitle: 'Halloween Emoji Clue',
+    roundTitle: 'Halloween Icon Clue',
     prompt: '🎃  +  🕯️  +  😁',
-    hint: 'Carved glowing pumpkin on October 31',
-    kidsHint: 'JACK-O-...',
+    hint: 'Carved glowing pumpkin placed on porches in October',
     answer: 'JACK-O-LANTERN',
     acceptedAnswers: ['jack o lantern', 'jack-o-lantern', 'pumpkin']
   },
   {
-    id: 'hol-5',
+    id: 'ic-h5',
     pack: 'holidays',
+    regions: ['us', 'ca', 'global'],
     kind: 'emoji_clue',
-    roundTitle: 'Halloween Emoji Clue',
-    prompt: '🍬  +  OR  +  👻',
-    hint: 'What kids shout at doors on Halloween!',
-    kidsHint: 'TRICK OR ...',
-    answer: 'TRICK OR TREAT',
-    acceptedAnswers: ['trick or treat']
-  },
-  {
-    id: 'hol-6',
-    pack: 'holidays',
-    kind: 'emoji_clue',
-    roundTitle: "Valentine's Emoji Clue",
-    prompt: '💘  +  👼  +  🏹',
-    hint: 'Winged archer of love',
-    kidsHint: '5 letters, starts with C',
-    answer: 'CUPID',
-    acceptedAnswers: ['cupid']
-  },
-  {
-    id: 'hol-7',
-    pack: 'holidays',
-    kind: 'emoji_clue',
-    roundTitle: "Valentine's Emoji Clue",
-    prompt: '🍯  +  🌙',
-    hint: 'Post-wedding dream vacation',
-    kidsHint: 'HONEY + MOON',
-    answer: 'HONEYMOON',
-    acceptedAnswers: ['honeymoon', 'honey moon']
-  },
-  {
-    id: 'hol-8',
-    pack: 'holidays',
-    kind: 'emoji_clue',
-    roundTitle: 'Thanksgiving Emoji Clue',
+    roundTitle: 'Autumn Feast Clue',
     prompt: '🎃  +  🥧',
-    hint: 'Classic warm autumn Thanksgiving dessert',
-    kidsHint: 'PUMPKIN + PIE',
+    hint: 'Classic spiced Thanksgiving dessert topped with whipped cream',
     answer: 'PUMPKIN PIE',
     acceptedAnswers: ['pumpkin pie']
   },
   {
-    id: 'hol-9',
+    id: 'ic-h6',
     pack: 'holidays',
-    kind: 'scramble',
-    roundTitle: 'Holiday Scramble',
-    prompt: 'T  U  R  Y  E  K',
-    hint: '🦃 Centerpiece bird of Thanksgiving',
-    kidsHint: 'TUR + KEY',
-    answer: 'TURKEY',
-    acceptedAnswers: ['turkey']
-  },
-  {
-    id: 'hol-10',
-    pack: 'holidays',
-    kind: 'scramble',
-    roundTitle: 'Winter Scramble',
-    prompt: 'W  O  N  S  F  L  A  K  E',
-    hint: '❄️ No two are ever identical!',
-    kidsHint: 'SNOW + FLAKE',
-    answer: 'SNOWFLAKE',
-    acceptedAnswers: ['snowflake', 'snow flake']
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: "Valentine's Icon Clue",
+    prompt: '🍯  +  🌙',
+    hint: 'Romantic vacation taken right after a wedding',
+    answer: 'HONEYMOON',
+    acceptedAnswers: ['honeymoon', 'honey moon']
   },
 
-  // ---- VISUAL REBUS TYPOGRAPHY PACK ("Say What You See") ----
+  // ---- VISUAL REBUS WORDPLAY ("SAY WHAT YOU SEE") ----
   {
     id: 'reb-1',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look closely at how the words are arranged!',
-    hint: 'A secret phrase between two people',
-    kidsHint: 'JUST is between YOU and ME!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at how the words are positioned',
+    hint: 'JUST is sitting right BETWEEN YOU and ME',
     answer: 'JUST BETWEEN YOU AND ME',
     acceptedAnswers: ['just between you and me', 'just between you & me', 'between you and me'],
     rebusLayout: { type: 'between', left: 'YOU', center: 'JUST', right: 'ME' }
@@ -635,11 +440,11 @@ export const EMOJI_WORD_BANK = [
   {
     id: 'reb-2',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at what is above and below!',
-    hint: 'What you say when something makes sense',
-    kidsHint: 'I is UNDER STAND!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at what is above and below',
+    hint: 'I is placed UNDER STAND',
     answer: 'I UNDERSTAND',
     acceptedAnswers: ['i understand', 'understand'],
     rebusLayout: { type: 'stacked', top: 'STAND', bottom: 'I' }
@@ -647,421 +452,1362 @@ export const EMOJI_WORD_BANK = [
   {
     id: 'reb-3',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at the spacing of the letters!',
-    hint: 'When something stretches out for hours or years',
-    kidsHint: 'Spaced out / LONG ...',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the wide spacing of the letters',
+    hint: 'T-I-M-E stretched out = LONG TIME',
     answer: 'LONG TIME',
-    acceptedAnswers: ['long time', 'spread out time', 'long time no see', 'space time'],
+    acceptedAnswers: ['long time', 'spread out time', 'long time no see'],
     rebusLayout: { type: 'spaced', word: 'TIME' }
   },
   {
     id: 'reb-4',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Notice the direction of the letters!',
-    hint: 'A cheerful wish going top to bottom',
-    kidsHint: 'HAPPY going DOWN / STAY HAPPY',
-    answer: 'STAY HAPPY',
-    acceptedAnswers: ['stay happy', 'happy down', 'downright happy'],
-    rebusLayout: { type: 'vertical', word: 'HAPPY' }
-  },
-  {
-    id: 'reb-5',
-    pack: 'rebus',
-    kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at where the word is placed!',
-    hint: 'Creative problem-solving phrase',
-    kidsHint: 'THINK is outside the BOX!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at where the word sits relative to the box',
+    hint: 'THINK is placed OUTSIDE the BOX',
     answer: 'THINK OUTSIDE THE BOX',
     acceptedAnswers: ['think outside the box', 'thinking outside the box'],
     rebusLayout: { type: 'inside', center: 'BOX', right: 'THINK' }
   },
   {
-    id: 'reb-6',
+    id: 'reb-5',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at top vs. bottom!',
-    hint: 'Famous phrase about willpower',
-    kidsHint: 'MIND is OVER MATTER!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'MIND is OVER MATTER',
     answer: 'MIND OVER MATTER',
     acceptedAnswers: ['mind over matter'],
     rebusLayout: { type: 'stacked', top: 'MIND', bottom: 'MATTER' }
   },
   {
-    id: 'reb-7',
+    id: 'reb-6',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at top vs. bottom!',
-    hint: 'When you are feeling sick or chilly',
-    kidsHint: 'UNDER THE ...',
-    answer: 'UNDER THE WEATHER',
-    acceptedAnswers: ['under the weather'],
-    rebusLayout: { type: 'stacked', top: 'THE WEATHER', bottom: 'ME' }
-  },
-  {
-    id: 'reb-8',
-    pack: 'rebus',
-    kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at what is sitting in the middle!',
-    hint: 'Classic idiom when things aren’t obvious',
-    kidsHint: 'READ is BETWEEN THE LINES!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at what is sitting in the middle',
+    hint: 'READ is sitting BETWEEN the LINES',
     answer: 'READ BETWEEN THE LINES',
     acceptedAnswers: ['read between the lines', 'reading between the lines'],
     rebusLayout: { type: 'between', left: 'LINES', center: 'READ', right: 'LINES' }
   },
   {
-    id: 'reb-9',
+    id: 'reb-7',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look closely at top vs. bottom!',
-    hint: 'What happens at 6 AM when you wake up',
-    kidsHint: 'HEAD OVER ...',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'HEAD is placed OVER HEELS',
     answer: 'HEAD OVER HEELS',
     acceptedAnswers: ['head over heels'],
     rebusLayout: { type: 'stacked', top: 'HEAD', bottom: 'HEELS' }
   },
   {
-    id: 'reb-10',
+    id: 'reb-8',
     pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at the wide gap in the word!',
-    hint: 'A quick rest during a busy day',
-    kidsHint: 'COFFEE / TEA ... (spaced out!)',
-    answer: 'BIG BREAK',
-    acceptedAnswers: ['big break', 'long break', 'break time', 'coffee break'],
-    rebusLayout: { type: 'spaced', word: 'BREAK' }
-  },
-  {
-    id: 'reb-11',
-    pack: 'rebus',
-    kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at top vs. bottom!',
-    hint: 'A cozy bedtime greeting',
-    kidsHint: 'SLEEPING OVER / OVERNIGHT!',
-    answer: 'OVERNIGHT',
-    acceptedAnswers: ['overnight', 'over night'],
-    rebusLayout: { type: 'stacked', top: 'OVER', bottom: 'NIGHT' }
-  },
-  {
-    id: 'reb-12',
-    pack: 'rebus',
-    kind: 'rebus',
-    roundTitle: 'Say What You See · Visual Rebus',
-    prompt: 'Look at how the word drops straight down!',
-    hint: 'An unforgettable autumn season',
-    kidsHint: 'FALL going DOWN!',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the direction of the word',
+    hint: 'WATER going straight down like a fall',
     answer: 'WATERFALL',
-    acceptedAnswers: ['waterfall', 'fall down', 'falling down', 'free fall'],
+    acceptedAnswers: ['waterfall'],
     rebusLayout: { type: 'vertical', word: 'WATER' }
+  },
+
+  // ---- HOLLYWOOD MOVIES ----
+  {
+    id: 'ic-hw-1',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🚢  +  🧊  +  💔',
+    hint: '1997 James Cameron ocean liner romance starring Leonardo DiCaprio',
+    answer: 'TITANIC',
+    acceptedAnswers: ['titanic']
+  },
+  {
+    id: 'ic-hw-2',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🦖  +  🌴  +  🚙',
+    hint: 'Steven Spielberg island theme park filled with cloned dinosaurs',
+    answer: 'JURASSIC PARK',
+    acceptedAnswers: ['jurassic park', 'jurassic world']
+  },
+  {
+    id: 'ic-hw-3',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '😴  +  🌀  +  🏙️',
+    hint: 'Christopher Nolan thriller about stealing secrets inside dreams',
+    answer: 'INCEPTION',
+    acceptedAnswers: ['inception']
+  },
+  {
+    id: 'ic-hw-4',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🕶️  +  💊  +  💻',
+    hint: 'Red pill or blue pill sci-fi classic starring Keanu Reeves',
+    answer: 'THE MATRIX',
+    acceptedAnswers: ['the matrix', 'matrix']
+  },
+  {
+    id: 'ic-hw-5',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🌌  +  ⚔️  +  🤖',
+    hint: 'Epic space saga with Jedi, lightsabers, and the Force',
+    answer: 'STAR WARS',
+    acceptedAnswers: ['star wars']
+  },
+  {
+    id: 'ic-hw-6',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🔵  +  🌳  +  🛸',
+    hint: 'James Cameron blockbuster set on the moon Pandora',
+    answer: 'AVATAR',
+    acceptedAnswers: ['avatar']
+  },
+  {
+    id: 'ic-hw-7',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🦇  +  🃏  +  🌃',
+    hint: 'Gotham City superhero showdown featuring Heath Ledger’s Joker',
+    answer: 'THE DARK KNIGHT',
+    acceptedAnswers: ['the dark knight', 'dark knight', 'batman']
+  },
+  {
+    id: 'ic-hw-8',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '⚡  +  👓  +  🧙‍♂️',
+    hint: 'Boy wizard who attends Hogwarts School of Witchcraft and Wizardry',
+    answer: 'HARRY POTTER',
+    acceptedAnswers: ['harry potter']
+  },
+  {
+    id: 'ic-hw-9',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '✈️  +  🕶️  +  🔥',
+    hint: 'Tom Cruise naval fighter pilot action classic',
+    answer: 'TOP GUN',
+    acceptedAnswers: ['top gun', 'top gun maverick']
+  },
+  {
+    id: 'ic-hw-10',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '💍  +  🌋  +  🧙‍♂️',
+    hint: 'Epic fantasy trilogy about destroying the One Ring in Mount Doom',
+    answer: 'LORD OF THE RINGS',
+    acceptedAnswers: ['lord of the rings', 'the lord of the rings', 'lotr']
+  },
+  {
+    id: 'ic-hw-11',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🦈  +  🌊  +  🚤',
+    hint: '1975 classic beach thriller with a famous two-note theme',
+    answer: 'JAWS',
+    acceptedAnswers: ['jaws']
+  },
+  {
+    id: 'ic-hw-12',
+    pack: 'hollywood',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Hollywood Movies',
+    prompt: '🚗  +  ⚡  +  ⏰',
+    hint: 'Time-traveling DeLorean adventure to 1955',
+    answer: 'BACK TO THE FUTURE',
+    acceptedAnswers: ['back to the future']
+  },
+
+  // ---- DISNEY & PIXAR MOVIES ----
+  {
+    id: 'ic-ds-1',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🦁  +  👑  +  🌅',
+    hint: 'Simba’s journey to Pride Rock (“Hakuna Matata”)',
+    answer: 'THE LION KING',
+    acceptedAnswers: ['the lion king', 'lion king']
+  },
+  {
+    id: 'ic-ds-2',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '❄️  +  👸  +  ⛄',
+    hint: 'Elsa, Anna, and Olaf singing “Let It Go”',
+    answer: 'FROZEN',
+    acceptedAnswers: ['frozen']
+  },
+  {
+    id: 'ic-ds-3',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🐠  +  🔍  +  🌊',
+    hint: 'A clownfish father searches the ocean for his lost son',
+    answer: 'FINDING NEMO',
+    acceptedAnswers: ['finding nemo']
+  },
+  {
+    id: 'ic-ds-4',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🤠  +  🚀  +  🧸',
+    hint: 'Woody and Buzz Lightyear come alive when kids leave the room',
+    answer: 'TOY STORY',
+    acceptedAnswers: ['toy story']
+  },
+  {
+    id: 'ic-ds-5',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🎈  +  🏠  +  👴',
+    hint: 'Pixar adventure about flying a house to Paradise Falls with thousands of balloons',
+    answer: 'UP',
+    acceptedAnswers: ['up']
+  },
+  {
+    id: 'ic-ds-6',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🪔  +  🧞‍♂️  +  🐒',
+    hint: 'Three wishes, a magic carpet, and a blue Genie',
+    answer: 'ALADDIN',
+    acceptedAnswers: ['aladdin']
+  },
+  {
+    id: 'ic-ds-7',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '⛵  +  🌊  +  🌺',
+    hint: 'Polynesian wayfinder sailing across the Pacific with demigod Maui',
+    answer: 'MOANA',
+    acceptedAnswers: ['moana']
+  },
+  {
+    id: 'ic-ds-8',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🐭  +  👨‍🍳  +  🥖',
+    hint: 'A talented little rat who dreams of becoming a Paris chef',
+    answer: 'RATATOUILLE',
+    acceptedAnswers: ['ratatouille']
+  },
+  {
+    id: 'ic-ds-9',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🎸  +  💀  +  🌼',
+    hint: 'Pixar musical set during Día de los Muertos (“Remember Me”)',
+    answer: 'COCO',
+    acceptedAnswers: ['coco']
+  },
+  {
+    id: 'ic-ds-10',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🌹  +  👹  +  🕯️',
+    hint: 'Belle meets an enchanted castle and a cursed prince',
+    answer: 'BEAUTY AND THE BEAST',
+    acceptedAnswers: ['beauty and the beast']
+  },
+  {
+    id: 'ic-ds-11',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🏎️  +  ⚡  +  🏁',
+    hint: 'Lightning McQueen races on Route 66',
+    answer: 'CARS',
+    acceptedAnswers: ['cars']
+  },
+  {
+    id: 'ic-ds-12',
+    pack: 'disney',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Disney & Pixar',
+    prompt: '🦋  +  🕯️  +  🏠',
+    hint: 'The magical Madrigal family in Colombia (“We Don’t Talk About Bruno”)',
+    answer: 'ENCANTO',
+    acceptedAnswers: ['encanto']
+  },
+
+  // ---- INDIAN / BOLLYWOOD MOVIES ----
+  {
+    id: 'ic-bw-1',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '3️⃣  +  🎓  +  🤪',
+    hint: 'Aamir Khan engineering college classic (“All Izz Well!”)',
+    answer: '3 IDIOTS',
+    acceptedAnswers: ['3 idiots', 'three idiots']
+  },
+  {
+    id: 'ic-bw-2',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🚂  +  🌻  +  💑',
+    hint: 'Iconic SRK & Kajol romance (“Ja Simran, ja!”)',
+    answer: 'DILWALE DULHANIA LE JAYENGE',
+    acceptedAnswers: ['ddlj', 'dilwale dulhania le jayenge']
+  },
+  {
+    id: 'ic-bw-3',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🏏  +  🇬🇧  +  🌧️',
+    hint: 'Oscar-nominated cricket match against British officers over taxes',
+    answer: 'LAGAAN',
+    acceptedAnswers: ['lagaan']
+  },
+  {
+    id: 'ic-bw-4',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🤼‍♀️  +  🏅  +  🇮🇳',
+    hint: 'Phogat sisters wrestling biopic starring Aamir Khan',
+    answer: 'DANGAL',
+    acceptedAnswers: ['dangal']
+  },
+  {
+    id: 'ic-bw-5',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🐎  +  🔫  +  🪙',
+    hint: '1975 Jai & Veeru classic featuring Gabbar Singh',
+    answer: 'SHOLAY',
+    acceptedAnswers: ['sholay']
+  },
+  {
+    id: 'ic-bw-6',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '👽  +  📻  +  ❓',
+    hint: 'A friendly alien loses his remote control on Earth',
+    answer: 'PK',
+    acceptedAnswers: ['pk', 'peekay']
+  },
+  {
+    id: 'ic-bw-7',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🏑  +  🇮🇳  +  🏆',
+    hint: 'Shah Rukh Khan coaches the Indian women’s hockey team (“Sattar Minute”)',
+    answer: 'CHAK DE INDIA',
+    acceptedAnswers: ['chak de india', 'chak de']
+  },
+  {
+    id: 'ic-bw-8',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🇪🇸  +  🍅  +  🤿',
+    hint: 'Three best friends on a life-changing road trip across Spain',
+    answer: 'ZINDAGI NA MILEGI DOBARA',
+    acceptedAnswers: ['znmd', 'zindagi na milegi dobara']
+  },
+  {
+    id: 'ic-bw-9',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '👑  +  🔥  +  💃',
+    hint: 'Historical epic starring Deepika Padukone, Ranveer Singh & Shahid Kapoor',
+    answer: 'PADMAAVAT',
+    acceptedAnswers: ['padmaavat', 'padmavat']
+  },
+  {
+    id: 'ic-bw-10',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '⭐  +  🎨  +  👦',
+    hint: 'Heartwarming story of a young dyslexic artist and his inspiring teacher',
+    answer: 'TAARE ZAMEEN PAR',
+    acceptedAnswers: ['taare zameen par', 'like stars on earth']
+  },
+
+  // ---- TELUGU MOVIES (TOLLYWOOD) ----
+  {
+    id: 'ic-te-1',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🌊  +  👶  +  ⚔️',
+    hint: 'SS Rajamouli’s Mahishmati epic starring Prabhas (“Why did Kattappa…?”)',
+    answer: 'BAAHUBALI',
+    acceptedAnswers: ['baahubali', 'bahubali', 'baahubali the beginning']
+  },
+  {
+    id: 'ic-te-2',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🔥  +  💧  +  🕺',
+    hint: 'Oscar-winning “Naatu Naatu” blockbuster starring NTR & Ram Charan',
+    answer: 'RRR',
+    acceptedAnswers: ['rrr', 'rise roar revolt']
+  },
+  {
+    id: 'ic-te-3',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🪵  +  🪓  +  🔥',
+    hint: 'Allu Arjun’s red sandalwood action hit (“Thaggede Le!”)',
+    answer: 'PUSHPA',
+    acceptedAnswers: ['pushpa', 'pushpa the rise', 'pushpa the rule']
+  },
+  {
+    id: 'ic-te-4',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🪰  +  ❤️  +  ⚔️',
+    hint: 'A hero reincarnates as a tiny housefly to get revenge',
+    answer: 'EEGA',
+    acceptedAnswers: ['eega', 'makkhi']
+  },
+  {
+    id: 'ic-te-5',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🚀  +  🏜️  +  🏹',
+    hint: 'Futuristic sci-fi mythological epic set in 2898 AD starring Prabhas',
+    answer: 'KALKI 2898 AD',
+    acceptedAnswers: ['kalki', 'kalki 2898 ad', 'kalki 2898']
+  },
+  {
+    id: 'ic-te-6',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🐎  +  ⚔️  +  💯',
+    hint: 'Ram Charan plays a warrior reborn 400 years later fighting 100 soldiers',
+    answer: 'MAGADHEERA',
+    acceptedAnswers: ['magadheera']
+  },
+  {
+    id: 'ic-te-7',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '💌  +  ❄️  +  🪖',
+    hint: 'Timeless love story told through letters between a soldier and a princess',
+    answer: 'SITA RAMAM',
+    acceptedAnswers: ['sita ramam', 'sitaramam']
+  },
+  {
+    id: 'ic-te-8',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🏰  +  👔  +  🎶',
+    hint: 'Allu Arjun & Trivikram family entertainer featuring “Butta Bomma”',
+    answer: 'ALA VAIKUNTHAPURRAMULOO',
+    acceptedAnswers: ['ala vaikunthapurramuloo', 'avpl', 'ala vaikuntapuramlo']
+  },
+  {
+    id: 'ic-te-9',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🌾  +  🎧  +  🏘️',
+    hint: 'Ram Charan plays a partially deaf village motor-operator in the 1980s',
+    answer: 'RANGASTHALAM',
+    acceptedAnswers: ['rangasthalam']
+  },
+  {
+    id: 'ic-te-10',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🎩  +  ✨  +  💍',
+    hint: 'Classic 1957 Telugu mythological fantasy with Ghatotkacha’s magic',
+    answer: 'MAYABAZAR',
+    acceptedAnswers: ['mayabazar', 'maya bazar']
+  },
+
+  // ---- TAMIL MOVIES (KOLLYWOOD) ----
+  {
+    id: 'ic-ta-1',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🤖  +  ❤️  +  ⚡',
+    hint: 'Rajinikanth plays scientist Vaseegaran and humanoid robot Chitti',
+    answer: 'ENTHIRAN',
+    acceptedAnswers: ['enthiran', 'robot', 'endhiran']
+  },
+  {
+    id: 'ic-ta-2',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🦅  +  🔫  +  🕶️',
+    hint: 'Kamal Haasan action thriller directed by Lokesh Kanagaraj (“Once upon a time…”)',
+    answer: 'VIKRAM',
+    acceptedAnswers: ['vikram']
+  },
+  {
+    id: 'ic-ta-3',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🦁  +  ☕  +  🍫',
+    hint: 'Vijay plays a quiet café owner in Himachal with a fiery past',
+    answer: 'LEO',
+    acceptedAnswers: ['leo']
+  },
+  {
+    id: 'ic-ta-4',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '⛓️  +  🕶️  +  🐅',
+    hint: 'Rajinikanth plays retired prison officer “Tiger” Muthuvel Pandian',
+    answer: 'JAILER',
+    acceptedAnswers: ['jailer']
+  },
+  {
+    id: 'ic-ta-5',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '👑  +  ⛵  +  ⚔️',
+    hint: 'Mani Ratnam’s Chola Empire historical epic based on Kalki’s novel',
+    answer: 'PONNIYIN SELVAN',
+    acceptedAnswers: ['ponniyin selvan', 'ps1', 'ps2']
+  },
+  {
+    id: 'ic-ta-6',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🚚  +  🍛  +  🌙',
+    hint: 'Karthi drives a lorry through one intense night to save poisoned police officers',
+    answer: 'KAITHI',
+    acceptedAnswers: ['kaithi']
+  },
+  {
+    id: 'ic-ta-7',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '💰  +  🕶️  +  🪙',
+    hint: 'Shankar & Rajinikanth blockbuster (“The Boss”)',
+    answer: 'SIVAJI',
+    acceptedAnswers: ['sivaji', 'sivaji the boss']
+  },
+  {
+    id: 'ic-ta-8',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '✈️  +  🔥  +  💡',
+    hint: 'Suriya’s inspiring drama about launching a low-cost airline',
+    answer: 'SOORARAI POTTRU',
+    acceptedAnswers: ['soorarai pottru', 'suraarai pottru']
+  },
+  {
+    id: 'ic-ta-9',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🎓  +  🥊  +  🥁',
+    hint: 'Vijay plays college professor JD clashing with Bhavani',
+    answer: 'MASTER',
+    acceptedAnswers: ['master']
+  },
+  {
+    id: 'ic-ta-10',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '📷  +  🏫  +  💛',
+    hint: 'Nostalgic school reunion romance starring Vijay Sethupathi & Trisha',
+    answer: '96',
+    acceptedAnswers: ['96', 'ninety six']
+  },
+
+  // ---- ACTORS & CELEBRITIES ----
+  {
+    id: 'ic-ac-1',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '✈️  +  🏃‍♂️  +  💥',
+    hint: 'Hollywood action icon of Mission: Impossible and Top Gun',
+    answer: 'TOM CRUISE',
+    acceptedAnswers: ['tom cruise']
+  },
+  {
+    id: 'ic-ac-2',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '👑  +  🎬  +  🤗',
+    hint: 'Bollywood’s “King Khan” famous for his open-arms signature pose',
+    answer: 'SHAH RUKH KHAN',
+    acceptedAnswers: ['shah rukh khan', 'srk', 'shahrukh khan']
+  },
+  {
+    id: 'ic-ac-3',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🕶️  +  🔄  +  ⚡',
+    hint: 'Superstar of Tamil cinema famous for flipping sunglasses in style',
+    answer: 'RAJINIKANTH',
+    acceptedAnswers: ['rajinikanth', 'rajini', 'superstar rajinikanth']
+  },
+  {
+    id: 'ic-ac-4',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🪨  +  💪  +  🎬',
+    hint: 'Former wrestling champion turned Hollywood blockbuster star',
+    answer: 'DWAYNE JOHNSON',
+    acceptedAnswers: ['dwayne johnson', 'the rock', 'rock']
+  },
+  {
+    id: 'ic-ac-5',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🎸  +  🎤  +  ✨',
+    hint: 'Pop megastar behind the Eras Tour and “Shake It Off”',
+    answer: 'TAYLOR SWIFT',
+    acceptedAnswers: ['taylor swift']
+  },
+  {
+    id: 'ic-ac-6',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '⚔️  +  👑  +  🚀',
+    hint: 'Pan-Indian Telugu superstar of Baahubali, Salaar & Kalki',
+    answer: 'PRABHAS',
+    acceptedAnswers: ['prabhas']
+  },
+  {
+    id: 'ic-ac-7',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🚢  +  🐺  +  🏆',
+    hint: 'Oscar-winning star of Titanic, Inception & The Revenant',
+    answer: 'LEONARDO DICAPRIO',
+    acceptedAnswers: ['leonardo dicaprio', 'leo dicaprio']
+  },
+  {
+    id: 'ic-ac-8',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🕺  +  🔥  +  🪓',
+    hint: 'National Award-winning Telugu “Icon Star” of Pushpa',
+    answer: 'ALLU ARJUN',
+    acceptedAnswers: ['allu arjun', 'bunny']
+  },
+  {
+    id: 'ic-ac-9',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🤖  +  ❤️  +  🕶️',
+    hint: 'Hollywood actor who brought Iron Man / Tony Stark to life',
+    answer: 'ROBERT DOWNEY JR',
+    acceptedAnswers: ['robert downey jr', 'rdj', 'robert downey junior']
+  },
+  {
+    id: 'ic-ac-10',
+    pack: 'actors',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Actors & Stars',
+    prompt: '🥋  +  😂  +  🎬',
+    hint: 'Legendary martial arts comedy stunt master from Rush Hour',
+    answer: 'JACKIE CHAN',
+    acceptedAnswers: ['jackie chan']
+  },
+
+  // ---- FAMOUS CHARACTERS ----
+  {
+    id: 'ic-ch-1',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🕷️  +  🕸️  +  🏙️',
+    hint: 'Friendly neighborhood web-slinging superhero Peter Parker',
+    answer: 'SPIDER-MAN',
+    acceptedAnswers: ['spider-man', 'spiderman', 'spider man']
+  },
+  {
+    id: 'ic-ch-2',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🦇  +  🚗  +  🌃',
+    hint: 'Bruce Wayne’s caped crusader protector of Gotham City',
+    answer: 'BATMAN',
+    acceptedAnswers: ['batman', 'bat man']
+  },
+  {
+    id: 'ic-ch-3',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '⚡  +  🐭  +  💛',
+    hint: 'Ash Ketchum’s famous yellow electric Pokémon partner',
+    answer: 'PIKACHU',
+    acceptedAnswers: ['pikachu']
+  },
+  {
+    id: 'ic-ch-4',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🏴‍☠️  +  🧭  +  ⛵',
+    hint: 'Eccentric captain of the Black Pearl in Pirates of the Caribbean',
+    answer: 'JACK SPARROW',
+    acceptedAnswers: ['jack sparrow', 'captain jack sparrow']
+  },
+  {
+    id: 'ic-ch-5',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🧤  +  💎  +  🫰',
+    hint: 'Purple Marvel titan seeking all six Infinity Stones',
+    answer: 'THANOS',
+    acceptedAnswers: ['thanos']
+  },
+  {
+    id: 'ic-ch-6',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🍄  +  🔧  +  👑',
+    hint: 'Nintendo’s red-capped plumber who rescues Princess Peach',
+    answer: 'MARIO',
+    acceptedAnswers: ['mario', 'super mario']
+  },
+  {
+    id: 'ic-ch-7',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🔍  +  🎻  +  🇬🇧',
+    hint: 'Brilliant London detective living at 221B Baker Street',
+    answer: 'SHERLOCK HOLMES',
+    acceptedAnswers: ['sherlock holmes', 'sherlock']
+  },
+  {
+    id: 'ic-ch-8',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🖤  +  ⚔️  +  🫁',
+    hint: 'Iconic Star Wars villain in black armor (“I am your father”)',
+    answer: 'DARTH VADER',
+    acceptedAnswers: ['darth vader', 'vader']
+  },
+  {
+    id: 'ic-ch-9',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🐭  +  🧤  +  🎀',
+    hint: 'Walt Disney’s iconic cheerful mouse mascot',
+    answer: 'MICKEY MOUSE',
+    acceptedAnswers: ['mickey mouse', 'mickey']
+  },
+  {
+    id: 'ic-ch-10',
+    pack: 'characters',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'emoji_clue',
+    roundTitle: 'Famous Characters',
+    prompt: '🔨  +  ⚡  +  🌩️',
+    hint: 'Asgardian God of Thunder wielding Mjolnir',
+    answer: 'THOR',
+    acceptedAnswers: ['thor']
   }
 ];
 
 // ============================================================
-// 2. EXPANDED VERIFIED GK BANK (40+ Verified Questions + Kids Variants)
-// Categories: Regional India, World Geography, History, Civics & Politics, Science & Space, Pop Culture & Sports
+// 1B. WORD SCRAMBLE CHALLENGE BANK (Separate Game #2!)
+// Pure 3D Scrambled Letter Tiles — Hints hidden until asked!
+// ============================================================
+export const WORD_SCRAMBLE_PACKS = [
+  { id: 'regional', label: 'Location Favorites', emoji: '📍' },
+  { id: 'hollywood', label: 'Hollywood Movies', emoji: '🎬' },
+  { id: 'disney', label: 'Disney & Pixar', emoji: '🏰' },
+  { id: 'bollywood', label: 'Indian / Bollywood', emoji: '🎞️' },
+  { id: 'telugu', label: 'Telugu Movies', emoji: '🔥' },
+  { id: 'tamil', label: 'Tamil Movies', emoji: '⚡' },
+  { id: 'actors', label: 'Actors & Stars', emoji: '🌟' },
+  { id: 'characters', label: 'Famous Characters', emoji: '🦸' },
+  { id: 'party', label: 'Party & Food', emoji: '🎉' },
+  { id: 'kids', label: 'Kids & Animals', emoji: '🚀' },
+  { id: 'holidays', label: 'Holidays & Seasons', emoji: '🎄' },
+  { id: 'all', label: 'All Word Scrambles', emoji: '🔤' }
+];
+
+function deterministicScramble(word) {
+  const letters = word.replace(/[^A-Z]/g, '').split('');
+  if (letters.length <= 2) return letters.reverse().join('  ');
+  // Deterministic non-identity rotation + pairwise swap so it NEVER equals the original word
+  const out = [...letters];
+  for (let i = 0; i < out.length; i++) {
+    const j = (i * 3 + 2) % out.length;
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  if (out.join('') === letters.join('')) {
+    [out[0], out[out.length - 1]] = [out[out.length - 1], out[0]];
+  }
+  return out.join('  ');
+}
+
+function makeScrambleCard(id, pack, roundTitle, answer, hint, extraAccepted = []) {
+  const clean = answer.toUpperCase();
+  return {
+    id,
+    pack,
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle,
+    prompt: deterministicScramble(clean),
+    hint,
+    answer: clean,
+    acceptedAnswers: [clean.toLowerCase(), ...extraAccepted.map((x) => x.toLowerCase())]
+  };
+}
+
+export const WORD_SCRAMBLE_BANK = [
+  {
+    id: 'ws-1',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Party & Celebration Scramble',
+    prompt: 'T  R  A  P  Y',
+    hint: '🎉 A fun gathering with friends, music & cake',
+    answer: 'PARTY',
+    acceptedAnswers: ['party']
+  },
+  {
+    id: 'ws-2',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Party & Celebration Scramble',
+    prompt: 'C  I  M  S  U',
+    hint: '🎵 Melodies and beats you dance to',
+    answer: 'MUSIC',
+    acceptedAnswers: ['music']
+  },
+  {
+    id: 'ws-3',
+    pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Countdown Scramble',
+    prompt: 'G  I  H  N  D  M  T  I',
+    hint: '🕛 12:00 AM when the New Year begins',
+    answer: 'MIDNIGHT',
+    acceptedAnswers: ['midnight', 'mid night']
+  },
+  {
+    id: 'ws-4',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Movie Night Snack Scramble',
+    prompt: 'C  O  P  P  N  R  O',
+    hint: '🍿 Buttery crunchy snack at the movie theater',
+    answer: 'POPCORN',
+    acceptedAnswers: ['popcorn', 'pop corn']
+  },
+  {
+    id: 'ws-5',
+    pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Celebration Scramble',
+    prompt: 'F  E  T  I  C  O  N  F',
+    hint: '🎊 Tiny colorful paper streamers tossed in the air',
+    answer: 'CONFETTI',
+    acceptedAnswers: ['confetti']
+  },
+  {
+    id: 'ws-6',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au'],
+    kind: 'scramble',
+    roundTitle: 'Breakfast Favorite Scramble',
+    prompt: 'C  A  N  P  A  K  E  S',
+    hint: '🥞 Fluffy stack served warm with butter and syrup',
+    answer: 'PANCAKES',
+    acceptedAnswers: ['pancakes', 'pancake']
+  },
+  {
+    id: 'ws-7',
+    pack: 'regional',
+    regions: ['us', 'ca', 'global'],
+    kind: 'scramble',
+    roundTitle: 'USA Landmark & Travel Scramble',
+    prompt: 'L  O  H  L  Y  W  O  D  O',
+    hint: '🎬 Famous Los Angeles hillside sign and movie capital',
+    answer: 'HOLLYWOOD',
+    acceptedAnswers: ['hollywood']
+  },
+  {
+    id: 'ws-8',
+    pack: 'regional',
+    regions: ['us', 'ca', 'global'],
+    kind: 'scramble',
+    roundTitle: 'Cookout Food Scramble',
+    prompt: 'B  E  R  C  A  B  U  E',
+    hint: '🍔 Backyard grilling feast on summer weekends',
+    answer: 'BARBECUE',
+    acceptedAnswers: ['barbecue', 'bbq']
+  },
+  {
+    id: 'ws-9',
+    pack: 'regional',
+    regions: ['us', 'ca', 'au', 'uk_eu', 'global'],
+    kind: 'scramble',
+    roundTitle: 'Game Night Scramble',
+    prompt: 'P  I  H  C  A  M  O  N',
+    hint: '🏆 The #1 winner holding the gold trophy!',
+    answer: 'CHAMPION',
+    acceptedAnswers: ['champion']
+  },
+  {
+    id: 'ws-10',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Sweet Treat Scramble',
+    prompt: 'C  O  C  H  O  T  A  L  E',
+    hint: '🍫 Rich cocoa sweet treat loved around the world',
+    answer: 'CHOCOLATE',
+    acceptedAnswers: ['chocolate']
+  },
+  {
+    id: 'ws-11',
+    pack: 'party',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Outdoor Fun Scramble',
+    prompt: 'V  A  C  A  N  O  T  I',
+    hint: '🏖️ Packing your bags for a relaxing family trip',
+    answer: 'VACATION',
+    acceptedAnswers: ['vacation']
+  },
+  {
+    id: 'ws-12',
+    pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Kids Animal Scramble',
+    prompt: 'P  E  L  E  H  A  N  T',
+    hint: '🐘 Largest land animal with big ears and a trunk',
+    answer: 'ELEPHANT',
+    acceptedAnswers: ['elephant']
+  },
+  {
+    id: 'ws-13',
+    pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Kids Space Scramble',
+    prompt: 'T  O  R  C  K  E',
+    hint: '🚀 Blasts astronauts high into orbit',
+    answer: 'ROCKET',
+    acceptedAnswers: ['rocket']
+  },
+  {
+    id: 'ws-14',
+    pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Kids Dinosaur Scramble',
+    prompt: 'S  A  U  R  D  I  N  O',
+    hint: '🦖 Prehistoric giant like T-Rex or Triceratops',
+    answer: 'DINOSAUR',
+    acceptedAnswers: ['dinosaur']
+  },
+  {
+    id: 'ws-15',
+    pack: 'kids',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Kids Ocean Scramble',
+    prompt: 'P  H  I  N  D  O  L',
+    hint: '🐬 Smart, playful ocean mammal that leaps over waves',
+    answer: 'DOLPHIN',
+    acceptedAnswers: ['dolphin']
+  },
+  {
+    id: 'ws-16',
+    pack: 'holidays',
+    regions: ['us', 'ca', 'global'],
+    kind: 'scramble',
+    roundTitle: 'Thanksgiving Scramble',
+    prompt: 'T  U  R  Y  E  K',
+    hint: '🦃 Traditional centerpiece roast of Thanksgiving dinner',
+    answer: 'TURKEY',
+    acceptedAnswers: ['turkey']
+  },
+  {
+    id: 'ws-17',
+    pack: 'holidays',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au'],
+    kind: 'scramble',
+    roundTitle: 'Winter Scramble',
+    prompt: 'W  O  N  S  F  L  A  K  E',
+    hint: '❄️ Six-sided icy crystal falling from winter clouds',
+    answer: 'SNOWFLAKE',
+    acceptedAnswers: ['snowflake', 'snow flake']
+  },
+  {
+    id: 'ws-18',
+    pack: 'holidays',
+    regions: ['us', 'ca', 'uk_eu', 'global'],
+    kind: 'scramble',
+    roundTitle: 'Autumn Scramble',
+    prompt: 'K  I  N  P  U  M  P',
+    hint: '🎃 Bright orange gourd carved in October and baked into pie',
+    answer: 'PUMPKIN',
+    acceptedAnswers: ['pumpkin']
+  },
+  {
+    id: 'ws-19',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Superhero Scramble',
+    prompt: 'N  E  A  V  E  R  G  S',
+    hint: '🦸 Marvel’s Earth’s Mightiest Heroes team',
+    answer: 'AVENGERS',
+    acceptedAnswers: ['avengers', 'the avengers']
+  },
+  {
+    id: 'ws-20',
+    pack: 'movies',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'scramble',
+    roundTitle: 'Adventure Scramble',
+    prompt: 'T  R  E  A  S  U  E  R',
+    hint: '🗺️ Chest of gold coins hidden on a pirate island',
+    answer: 'TREASURE',
+    acceptedAnswers: ['treasure']
+  },
+  {
+    id: 'ws-21',
+    pack: 'regional',
+    regions: ['uk_eu', 'global'],
+    kind: 'scramble',
+    roundTitle: 'UK & Europe Scramble',
+    prompt: 'D  O  N  L  O  N',
+    hint: '🎡 Capital city home to Tower Bridge and Big Ben',
+    answer: 'LONDON',
+    acceptedAnswers: ['london']
+  },
+  {
+    id: 'ws-22',
+    pack: 'regional',
+    regions: ['au', 'global'],
+    kind: 'scramble',
+    roundTitle: 'Australia Scramble',
+    prompt: 'G  A  R  O  O  K  A  N',
+    hint: '🦘 Famous hopping Australian marsupial',
+    answer: 'KANGAROO',
+    acceptedAnswers: ['kangaroo']
+  },
+  {
+    id: 'ws-23',
+    pack: 'regional',
+    regions: ['in'],
+    kind: 'scramble',
+    roundTitle: 'South Asian Snack Scramble',
+    prompt: 'S  A  S  O  M  A',
+    hint: '🥟 Crispy golden triangle pastry filled with spiced potatoes',
+    answer: 'SAMOSA',
+    acceptedAnswers: ['samosa']
+  },
+  {
+    id: 'ws-24',
+    pack: 'regional',
+    regions: ['in'],
+    kind: 'scramble',
+    roundTitle: 'Festival Art Scramble',
+    prompt: 'G  O  L  A  N  R  I',
+    hint: '🌺 Colorful festive floor pattern at the entrance of homes',
+    answer: 'RANGOLI',
+    acceptedAnswers: ['rangoli']
+  },
+
+  // ---- HOLLYWOOD MOVIES SCRAMBLE ----
+  makeScrambleCard('ws-hw-1', 'hollywood', 'Hollywood Movies', 'TITANIC', '🚢 Famous 1997 ocean liner romance'),
+  makeScrambleCard('ws-hw-2', 'hollywood', 'Hollywood Movies', 'INCEPTION', '🌀 Christopher Nolan dream-heist thriller'),
+  makeScrambleCard('ws-hw-3', 'hollywood', 'Hollywood Movies', 'AVATAR', '🔵 Sci-fi epic set on Pandora'),
+  makeScrambleCard('ws-hw-4', 'hollywood', 'Hollywood Movies', 'GLADIATOR', '⚔️ Roman Colosseum Oscar winner starring Russell Crowe'),
+  makeScrambleCard('ws-hw-5', 'hollywood', 'Hollywood Movies', 'INTERSTELLAR', '🌌 Wormhole space odyssey starring Matthew McConaughey'),
+  makeScrambleCard('ws-hw-6', 'hollywood', 'Hollywood Movies', 'AVENGERS', '🛡️ Earth’s Mightiest Heroes team-up'),
+  makeScrambleCard('ws-hw-7', 'hollywood', 'Hollywood Movies', 'MATRIX', '🕶️ Sci-fi classic with Neo and the red pill', ['the matrix']),
+  makeScrambleCard('ws-hw-8', 'hollywood', 'Hollywood Movies', 'ROCKY', '🥊 Underdog Philadelphia boxing classic'),
+  makeScrambleCard('ws-hw-9', 'hollywood', 'Hollywood Movies', 'JURASSIC', '🦖 Iconic dinosaur theme park franchise', ['jurassic park']),
+  makeScrambleCard('ws-hw-10', 'hollywood', 'Hollywood Movies', 'GRAVITY', '👩‍🚀 Space survival thriller starring Sandra Bullock'),
+
+  // ---- DISNEY & PIXAR SCRAMBLE ----
+  makeScrambleCard('ws-ds-1', 'disney', 'Disney & Pixar', 'FROZEN', '❄️ Elsa, Anna, and Olaf’s icy kingdom'),
+  makeScrambleCard('ws-ds-2', 'disney', 'Disney & Pixar', 'ALADDIN', '🪔 Magic lamp, Genie, and flying carpet'),
+  makeScrambleCard('ws-ds-3', 'disney', 'Disney & Pixar', 'MOANA', '⛵ Pacific island navigator sailing with Maui'),
+  makeScrambleCard('ws-ds-4', 'disney', 'Disney & Pixar', 'ENCANTO', '🦋 Magical Madrigal family in Colombia'),
+  makeScrambleCard('ws-ds-5', 'disney', 'Disney & Pixar', 'TANGLED', '💇‍♀️ Rapunzel’s golden glowing hair adventure'),
+  makeScrambleCard('ws-ds-6', 'disney', 'Disney & Pixar', 'MULAN', '⚔️ Brave warrior who saves China'),
+  makeScrambleCard('ws-ds-7', 'disney', 'Disney & Pixar', 'ZOOTOPIA', '🦊 Bunny cop Judy Hopps & fox Nick Wilde'),
+  makeScrambleCard('ws-ds-8', 'disney', 'Disney & Pixar', 'CINDERELLA', '👠 Glass slipper and midnight pumpkin carriage'),
+  makeScrambleCard('ws-ds-9', 'disney', 'Disney & Pixar', 'RATATOUILLE', '🐭 Little chef Remy in Paris'),
+  makeScrambleCard('ws-ds-10', 'disney', 'Disney & Pixar', 'PINOCCHIO', '🤥 Wooden puppet who dreams of becoming a real boy'),
+
+  // ---- INDIAN / BOLLYWOOD SCRAMBLE ----
+  makeScrambleCard('ws-bw-1', 'bollywood', 'Indian / Bollywood', 'DANGAL', '🤼‍♀️ Phogat sisters wrestling biopic'),
+  makeScrambleCard('ws-bw-2', 'bollywood', 'Indian / Bollywood', 'LAGAAN', '🏏 Oscar-nominated village cricket epic'),
+  makeScrambleCard('ws-bw-3', 'bollywood', 'Indian / Bollywood', 'SHOLAY', '🐎 1975 classic featuring Jai, Veeru & Gabbar'),
+  makeScrambleCard('ws-bw-4', 'bollywood', 'Indian / Bollywood', 'SWADES', '💡 NASA engineer returns to an Indian village'),
+  makeScrambleCard('ws-bw-5', 'bollywood', 'Indian / Bollywood', 'BARFI', '🚲 Charming silent-comedy romance starring Ranbir Kapoor'),
+  makeScrambleCard('ws-bw-6', 'bollywood', 'Indian / Bollywood', 'JAWAN', '🔥 High-octane Shah Rukh Khan action blockbuster'),
+  makeScrambleCard('ws-bw-7', 'bollywood', 'Indian / Bollywood', 'PATHAAN', '✈️ YRF spy thriller starring SRK & Deepika'),
+  makeScrambleCard('ws-bw-8', 'bollywood', 'Indian / Bollywood', 'PADMAAVAT', '👑 Sanjay Leela Bhansali royal historical drama'),
+  makeScrambleCard('ws-bw-9', 'bollywood', 'Indian / Bollywood', 'QUEEN', '🗼 Kangana Ranaut’s solo honeymoon adventure in Paris'),
+  makeScrambleCard('ws-bw-10', 'bollywood', 'Indian / Bollywood', 'DRISHYAM', '🕵️ Gripping family suspense thriller'),
+
+  // ---- TELUGU MOVIES SCRAMBLE ----
+  makeScrambleCard('ws-te-1', 'telugu', 'Telugu Movies', 'BAAHUBALI', '⚔️ SS Rajamouli’s Mahishmati epic', ['bahubali']),
+  makeScrambleCard('ws-te-2', 'telugu', 'Telugu Movies', 'PUSHPA', '🔥 Allu Arjun action blockbuster (“Thaggede Le!”)'),
+  makeScrambleCard('ws-te-3', 'telugu', 'Telugu Movies', 'MAGADHEERA', '🐎 Ram Charan’s warrior reincarnation epic'),
+  makeScrambleCard('ws-te-4', 'telugu', 'Telugu Movies', 'KALKI', '🚀 2898 AD sci-fi mythological blockbuster starring Prabhas', ['kalki 2898 ad']),
+  makeScrambleCard('ws-te-5', 'telugu', 'Telugu Movies', 'SALAAR', '⚡ Prashanth Neel action drama starring Prabhas'),
+  makeScrambleCard('ws-te-6', 'telugu', 'Telugu Movies', 'MAYABAZAR', '🎩 Legendary 1957 Telugu fantasy classic'),
+  makeScrambleCard('ws-te-7', 'telugu', 'Telugu Movies', 'RANGASTHALAM', '🌾 1980s rural drama starring Ram Charan'),
+  makeScrambleCard('ws-te-8', 'telugu', 'Telugu Movies', 'POKIRI', '🕶️ Mahesh Babu’s blockbuster undercover cop hit'),
+  makeScrambleCard('ws-te-9', 'telugu', 'Telugu Movies', 'ATHADU', '🎯 Mahesh Babu’s cult classic action thriller'),
+  makeScrambleCard('ws-te-10', 'telugu', 'Telugu Movies', 'DEVARA', '🌊 Jr. NTR coastal action saga'),
+
+  // ---- TAMIL MOVIES SCRAMBLE ----
+  makeScrambleCard('ws-ta-1', 'tamil', 'Tamil Movies', 'VIKRAM', '🦅 Kamal Haasan & Lokesh Kanagaraj action hit'),
+  makeScrambleCard('ws-ta-2', 'tamil', 'Tamil Movies', 'JAILER', '🕶️ Rajinikanth plays retired officer Muthuvel Pandian'),
+  makeScrambleCard('ws-ta-3', 'tamil', 'Tamil Movies', 'ENTHIRAN', '🤖 Rajinikanth sci-fi classic featuring Chitti the Robot', ['robot']),
+  makeScrambleCard('ws-ta-4', 'tamil', 'Tamil Movies', 'MASTER', '🎓 Vijay vs. Vijay Sethupathi campus showdown'),
+  makeScrambleCard('ws-ta-5', 'tamil', 'Tamil Movies', 'KAITHI', '🚚 Karthi’s single-night action thriller'),
+  makeScrambleCard('ws-ta-6', 'tamil', 'Tamil Movies', 'SIVAJI', '💰 Shankar & Rajinikanth blockbuster (“The Boss”)'),
+  makeScrambleCard('ws-ta-7', 'tamil', 'Tamil Movies', 'BAASHA', '🛺 Iconic 1995 Rajinikanth gangster classic', ['basha']),
+  makeScrambleCard('ws-ta-8', 'tamil', 'Tamil Movies', 'MERSAL', '🎩 Vijay’s triple-role blockbuster'),
+  makeScrambleCard('ws-ta-9', 'tamil', 'Tamil Movies', 'GHILLI', '🏃 Classic Vijay kabaddi action entertainer'),
+  makeScrambleCard('ws-ta-10', 'tamil', 'Tamil Movies', 'ANNIYAN', '⚖️ Vikram’s psychological vigilante thriller'),
+
+  // ---- ACTORS & STARS SCRAMBLE ----
+  makeScrambleCard('ws-ac-1', 'actors', 'Actors & Stars', 'PRABHAS', '⚔️ Pan-Indian Telugu star of Baahubali & Kalki'),
+  makeScrambleCard('ws-ac-2', 'actors', 'Actors & Stars', 'RAJINIKANTH', '🕶️ Iconic Superstar of Indian cinema'),
+  makeScrambleCard('ws-ac-3', 'actors', 'Actors & Stars', 'ZENDAYA', '🌟 Star of Dune, Spider-Man & Challengers'),
+  makeScrambleCard('ws-ac-4', 'actors', 'Actors & Stars', 'DICAPRIO', '🏆 Oscar-winning star of Titanic & Inception', ['leonardo dicaprio']),
+  makeScrambleCard('ws-ac-5', 'actors', 'Actors & Stars', 'BEYONCE', '🎤 Global music superstar (“Single Ladies”, “Halo”)'),
+  makeScrambleCard('ws-ac-6', 'actors', 'Actors & Stars', 'CHIRANJEEVI', '👑 Telugu cinema’s legendary “Megastar”'),
+  makeScrambleCard('ws-ac-7', 'actors', 'Actors & Stars', 'BACHCHAN', '🎬 Legendary Bollywood “Shahenshah”', ['amitabh bachchan']),
+  makeScrambleCard('ws-ac-8', 'actors', 'Actors & Stars', 'CRUISE', '✈️ Star of Top Gun & Mission: Impossible', ['tom cruise']),
+  makeScrambleCard('ws-ac-9', 'actors', 'Actors & Stars', 'DEEPIKA', '✨ Star of Om Shanti Om, Padmaavat & Kalki', ['deepika padukone']),
+  makeScrambleCard('ws-ac-10', 'actors', 'Actors & Stars', 'SHAKIRA', '💃 Colombian global pop star (“Waka Waka”)'),
+
+  // ---- FAMOUS CHARACTERS SCRAMBLE ----
+  makeScrambleCard('ws-ch-1', 'characters', 'Famous Characters', 'BATMAN', '🦇 Gotham City’s Caped Crusader'),
+  makeScrambleCard('ws-ch-2', 'characters', 'Famous Characters', 'PIKACHU', '⚡ Famous yellow electric Pokémon'),
+  makeScrambleCard('ws-ch-3', 'characters', 'Famous Characters', 'SPIDERMAN', '🕷️ Web-slinging hero of New York', ['spider-man', 'spider man']),
+  makeScrambleCard('ws-ch-4', 'characters', 'Famous Characters', 'HERMIONE', '📚 Brilliant witch & best friend of Harry Potter', ['hermione granger']),
+  makeScrambleCard('ws-ch-5', 'characters', 'Famous Characters', 'THANOS', '🧤 Marvel villain who collected the Infinity Stones'),
+  makeScrambleCard('ws-ch-6', 'characters', 'Famous Characters', 'SHERLOCK', '🔍 Legendary Baker Street detective', ['sherlock holmes']),
+  makeScrambleCard('ws-ch-7', 'characters', 'Famous Characters', 'SIMBA', '🦁 Lion cub destined to be King of Pride Rock'),
+  makeScrambleCard('ws-ch-8', 'characters', 'Famous Characters', 'SUPERMAN', '🦸 Man of Steel from planet Krypton'),
+  makeScrambleCard('ws-ch-9', 'characters', 'Famous Characters', 'GANDALF', '🧙‍♂️ Wise wizard of Middle-earth'),
+  makeScrambleCard('ws-ch-10', 'characters', 'Famous Characters', 'SHREK', '🟢 Lovable green swamp ogre')
+];
+
+// ============================================================
+// 2. LOCATION-AWARE VERIFIED GK BANK
+// Prioritizes questions matching the host's chosen Location!
 // ============================================================
 export const GK_CATEGORIES = [
-  'All Topics',
-  'Regional India',
-  'World Geography',
-  'History',
-  'Civics & Politics',
+  'Location & World Mix',
+  'Geography & Landmarks',
+  'History & Pioneers',
+  'Civics & Government',
   'Science & Space',
-  'Pop Culture & Sports'
+  'Sports & Pop Culture'
 ];
 
 export const VERIFIED_GK_BANK = [
-  // ---- REGIONAL INDIA ----
+  // ---- UNITED STATES & NORTH AMERICA ----
   {
-    id: 'gk-in-1',
-    category: 'Regional India',
-    difficulty: 'adults',
-    question: 'Which ancient Indian empire built the Brihadeeswarar Temple at Thanjavur?',
-    options: ['Maurya Empire', 'Chola Dynasty', 'Gupta Empire', 'Vijayanagara Empire'],
-    correctIndex: 1,
-    didYouKnow: 'Completed in 1010 CE under Raja Raja Chola I, its 66-meter granite tower is a UNESCO World Heritage marvel.',
-    kidsVariant: {
-      question: 'Which famous Indian festival is known as the "Festival of Lights"?',
-      options: ['Holi', 'Diwali', 'Pongal', 'Baisakhi'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-2',
-    category: 'Regional India',
+    id: 'gk-us-1',
+    category: 'Geography & Landmarks',
+    regions: ['us', 'ca', 'global'],
     difficulty: 'teens',
-    question: 'Which Indian state has the longest coastline?',
-    options: ['Maharashtra', 'Tamil Nadu', 'Gujarat', 'Andhra Pradesh'],
+    question: 'Which U.S. state has the longest coastline and the most active volcanoes?',
+    options: ['California', 'Hawaii', 'Alaska', 'Florida'],
     correctIndex: 2,
-    didYouKnow: 'Gujarat’s coastline stretches roughly 1,600 km along the Arabian Sea.',
+    hint: 'It is the largest U.S. state by land area, located in the far northwest.',
+    didYouKnow: 'Alaska’s jagged coastline stretches over 33,900 miles—longer than all other 49 states combined!',
     kidsVariant: {
-      question: 'Which majestic big cat is the national animal of India?',
-      options: ['Lion', 'Bengal Tiger', 'Leopard', 'Cheetah'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-3',
-    category: 'Regional India',
-    difficulty: 'teens',
-    question: 'Which river is known as the "Dakshina Ganga" (Ganges of the South)?',
-    options: ['Krishna', 'Kaveri', 'Godavari', 'Narmada'],
-    correctIndex: 2,
-    didYouKnow: 'Originating at Trimbakeshwar in Maharashtra, the Godavari is India’s second-longest river at ~1,465 km.',
-    kidsVariant: {
-      question: 'Which colorful bird is the national bird of India?',
-      options: ['Eagle', 'Peacock', 'Parrot', 'Flamingo'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-4',
-    category: 'Regional India',
-    difficulty: 'adults',
-    question: 'In which state are the ancient rock-cut Ajanta and Ellora Caves located?',
-    options: ['Madhya Pradesh', 'Maharashtra', 'Karnataka', 'Rajasthan'],
-    correctIndex: 1,
-    didYouKnow: 'The Kailasa temple at Ellora was carved top-down from a single massive basalt rock!',
-    kidsVariant: {
-      question: 'In which Indian city is the famous white marble Taj Mahal located?',
-      options: ['Mumbai', 'Agra', 'Jaipur', 'Chennai'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-5',
-    category: 'Regional India',
-    difficulty: 'teens',
-    question: 'Which city is famous as the "Pink City" of India?',
-    options: ['Udaipur', 'Jaipur', 'Jodhpur', 'Bikaner'],
-    correctIndex: 1,
-    didYouKnow: 'Jaipur was painted terracotta pink in 1876 to welcome the Prince of Wales as a symbol of hospitality.',
-    kidsVariant: {
-      question: 'Which sweet yellow fruit is known as the "King of Fruits" in India?',
-      options: ['Banana', 'Mango', 'Apple', 'Orange'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-6',
-    category: 'Regional India',
-    difficulty: 'adults',
-    question: 'Where is the headquarters of ISRO (Indian Space Research Organisation) located?',
-    options: ['Hyderabad', 'Sriharikota', 'Bengaluru', 'Thiruvananthapuram'],
-    correctIndex: 2,
-    didYouKnow: 'ISRO is headquartered in Bengaluru while most orbital launches blast off from Satish Dhawan Space Centre in Sriharikota.',
-    kidsVariant: {
-      question: 'What is the capital city of India?',
-      options: ['Mumbai', 'New Delhi', 'Kolkata', 'Bengaluru'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-in-7',
-    category: 'Regional India',
-    difficulty: 'adults',
-    question: 'Which classical dance form originated in Kerala and is famous for elaborate makeup and expressions?',
-    options: ['Bharatanatyam', 'Kathakali', 'Odissi', 'Kuchipudi'],
-    correctIndex: 1,
-    didYouKnow: 'Kathakali combines dance, drama, music, and intricate natural-pigment facial art to tell stories from Indian epics.',
-    kidsVariant: {
-      question: 'How many colors (excluding the blue wheel) are on the Indian national flag?',
-      options: ['2', '3', '4', '5'],
-      correctIndex: 1
-    }
-  },
-
-  // ---- WORLD GEOGRAPHY ----
-  {
-    id: 'gk-geo-1',
-    category: 'World Geography',
-    difficulty: 'teens',
-    question: 'Which river flows through or borders the most countries in the world?',
-    options: ['Nile', 'Amazon', 'Danube', 'Mekong'],
-    correctIndex: 2,
-    didYouKnow: 'The Danube passes through or borders 10 European countries—more than any other river on Earth.',
-    kidsVariant: {
-      question: 'Which is the largest ocean on planet Earth?',
-      options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'],
-      correctIndex: 2
-    }
-  },
-  {
-    id: 'gk-geo-2',
-    category: 'World Geography',
-    difficulty: 'adults',
-    question: 'Which mountain range forms the traditional boundary between Europe and Asia?',
-    options: ['Alps', 'Ural Mountains', 'Andes', 'Carpathians'],
-    correctIndex: 1,
-    didYouKnow: 'The Ural Mountains run roughly 2,500 km north-to-south from the Arctic tundra to Kazakhstan.',
-    kidsVariant: {
-      question: 'Mount Everest is part of which giant mountain range?',
-      options: ['Rockies', 'Himalayas', 'Alps', 'Andes'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-geo-3',
-    category: 'World Geography',
-    difficulty: 'teens',
-    question: 'Which desert is the largest hot desert in the world?',
-    options: ['Gobi', 'Kalahari', 'Sahara', 'Arabian'],
-    correctIndex: 2,
-    didYouKnow: 'The Sahara covers ~9.2 million sq km across 11 North African nations—nearly the size of the entire United States!',
-    kidsVariant: {
-      question: 'Which continent is home to kangaroos and koalas?',
-      options: ['Africa', 'Australia', 'Europe', 'South America'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-geo-4',
-    category: 'World Geography',
-    difficulty: 'adults',
-    question: 'What is the capital city of Australia?',
-    options: ['Sydney', 'Melbourne', 'Canberra', 'Perth'],
-    correctIndex: 2,
-    didYouKnow: 'Canberra was purpose-built in 1913 as a compromise between rivals Sydney and Melbourne.',
-    kidsVariant: {
-      question: 'How many continents are there on Earth?',
-      options: ['5', '6', '7', '8'],
-      correctIndex: 2
-    }
-  },
-  {
-    id: 'gk-geo-5',
-    category: 'World Geography',
-    difficulty: 'teens',
-    question: 'Which U.S. state has the most active volcanoes and the longest coastline?',
-    options: ['Hawaii', 'California', 'Alaska', 'Washington'],
-    correctIndex: 2,
-    didYouKnow: 'Alaska’s jagged coastline is longer than the coastlines of all other 49 U.S. states combined!',
-    kidsVariant: {
-      question: 'Which country is famous for the Eiffel Tower?',
-      options: ['Italy', 'France', 'Spain', 'Germany'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-geo-6',
-    category: 'World Geography',
-    difficulty: 'adults',
-    question: 'Which country spans the most time zones when including its overseas territories?',
-    options: ['Russia', 'United States', 'France', 'China'],
-    correctIndex: 2,
-    didYouKnow: 'Including overseas territories across the Pacific, Atlantic, and Indian Oceans, France spans 12 time zones!',
-    kidsVariant: {
-      question: 'Which famous pyramids stand near Cairo in Africa?',
-      options: ['Mayan Pyramids', 'Pyramids of Giza (Egypt)', 'Stonehenge', 'Colosseum'],
-      correctIndex: 1
-    }
-  },
-
-  // ---- HISTORY ----
-  {
-    id: 'gk-his-1',
-    category: 'History',
-    difficulty: 'teens',
-    question: 'In which year did India’s Chandrayaan-3 achieve the first soft landing near the Moon’s south pole?',
-    options: ['2019', '2021', '2023', '2025'],
-    correctIndex: 2,
-    didYouKnow: 'On August 23, 2023, Vikram lander touched down at Shiv Shakti Point near the lunar south pole.',
-    kidsVariant: {
-      question: 'Who was the first person to walk on the Moon?',
-      options: ['Buzz Aldrin', 'Neil Armstrong', 'Yuri Gagarin', 'Kalpana Chawla'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-his-2',
-    category: 'History',
-    difficulty: 'adults',
-    question: 'Which ancient university in Bihar was one of the world’s earliest residential universities?',
-    options: ['Takshashila', 'Nalanda', 'Vikramashila', 'Valabhi'],
-    correctIndex: 1,
-    didYouKnow: 'Founded in the 5th century CE, Nalanda hosted ~10,000 students and scholars from across Asia.',
-    kidsVariant: {
-      question: 'Which ancient creatures roamed Earth millions of years before humans?',
-      options: ['Dinosaurs', 'Robots', 'Penguins', 'Dolphins'],
+      question: 'Which famous canyon in Arizona was carved by the Colorado River?',
+      options: ['Grand Canyon', 'Yellowstone', 'Yosemite', 'Niagara Falls'],
       correctIndex: 0
     }
   },
   {
-    id: 'gk-his-3',
-    category: 'History',
+    id: 'gk-us-2',
+    category: 'History & Pioneers',
+    regions: ['us', 'global'],
     difficulty: 'teens',
-    question: 'Who invented the World Wide Web in 1989 while working at CERN?',
-    options: ['Alan Turing', 'Tim Berners-Lee', 'Vint Cerf', 'Steve Jobs'],
-    correctIndex: 1,
-    didYouKnow: 'Tim Berners-Lee gave the Web protocol away royalty-free to the world in 1993!',
-    kidsVariant: {
-      question: 'Who invented the first successful powered airplane in 1903?',
-      options: ['The Wright Brothers', 'Thomas Edison', 'Isaac Newton', 'Albert Einstein'],
-      correctIndex: 0
-    }
-  },
-  {
-    id: 'gk-his-4',
-    category: 'History',
-    difficulty: 'adults',
-    question: 'In what year did the Berlin Wall fall, paving the way for German reunification?',
-    options: ['1979', '1985', '1989', '1993'],
+    question: 'In which city was the U.S. Declaration of Independence signed in 1776?',
+    options: ['Boston', 'New York City', 'Philadelphia', 'Washington, D.C.'],
     correctIndex: 2,
-    didYouKnow: 'On November 9, 1989, crowds celebrated atop the wall after 28 years of division.',
+    hint: 'Home to Independence Hall and the Liberty Bell in Pennsylvania.',
+    didYouKnow: 'Independence Hall in Philadelphia hosted both the 1776 Declaration and the 1787 Constitutional Convention.',
     kidsVariant: {
-      question: 'Which ship famously sank in 1912 after hitting an iceberg?',
-      options: ['Mayflower', 'Titanic', 'Santa Maria', 'Voyager'],
+      question: 'Who was the very first President of the United States?',
+      options: ['Abraham Lincoln', 'George Washington', 'Thomas Jefferson', 'Theodore Roosevelt'],
       correctIndex: 1
     }
   },
   {
-    id: 'gk-his-5',
-    category: 'History',
-    difficulty: 'adults',
-    question: 'Which mathematician of ancient India formalized zero as a number and rules for computing with it in 628 CE?',
-    options: ['Brahmagupta', 'Euclid', 'Pythagoras', 'Fibonacci'],
-    correctIndex: 0,
-    didYouKnow: 'Brahmagupta’s Brahmasphutasiddhanta gave the earliest explicit rules for arithmetic with zero and negative numbers.',
-    kidsVariant: {
-      question: 'Which country gifted the Statue of Liberty to the United States?',
-      options: ['United Kingdom', 'France', 'Italy', 'Spain'],
-      correctIndex: 1
-    }
-  },
-
-  // ---- CIVICS & POLITICS (Objective, Non-Partisan) ----
-  {
-    id: 'gk-civ-1',
-    category: 'Civics & Politics',
-    difficulty: 'adults',
-    question: 'Which country has the longest written national constitution in the world?',
-    options: ['United States', 'India', 'Brazil', 'Switzerland'],
-    correctIndex: 1,
-    didYouKnow: 'Adopted on November 26, 1949, India’s Constitution originally contained 395 articles and 8 schedules.',
-    kidsVariant: {
-      question: 'What is the capital city of the United States?',
-      options: ['New York', 'Washington, D.C.', 'Los Angeles', 'Chicago'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-civ-2',
-    category: 'Civics & Politics',
+    id: 'gk-us-3',
+    category: 'Civics & Government',
+    regions: ['us', 'global'],
     difficulty: 'teens',
-    question: 'How many permanent member nations hold veto power on the UN Security Council?',
-    options: ['3', '5', '7', '10'],
+    question: 'How many total U.S. Senators serve in the United States Senate?',
+    options: ['50', '100', '270', '435'],
     correctIndex: 1,
-    didYouKnow: 'The five permanent members (P5) are China, France, Russia, the United Kingdom, and the United States.',
+    hint: 'Every one of the 50 states elects exactly two Senators.',
+    didYouKnow: 'Each of the 50 states elects 2 Senators for 6-year terms, totaling 100 Senators.',
     kidsVariant: {
       question: 'How many stars appear on the flag of the United States?',
       options: ['13', '48', '50', '52'],
@@ -1069,170 +1815,280 @@ export const VERIFIED_GK_BANK = [
     }
   },
   {
-    id: 'gk-civ-3',
-    category: 'Civics & Politics',
+    id: 'gk-us-4',
+    category: 'Geography & Landmarks',
+    regions: ['us', 'ca', 'global'],
     difficulty: 'adults',
-    question: 'What are the two houses of the Parliament of India called?',
-    options: [
-      'Senate & House',
-      'Lok Sabha & Rajya Sabha',
-      'Commons & Lords',
-      'Assembly & Council'
-    ],
+    question: 'What was the world’s first National Park, established in 1872?',
+    options: ['Yosemite', 'Yellowstone', 'Grand Teton', 'Acadia'],
     correctIndex: 1,
-    didYouKnow: 'Lok Sabha is the directly elected House of the People, while Rajya Sabha is the Council of States.',
+    hint: 'Famous for Old Faithful geyser across Wyoming, Montana, and Idaho.',
+    didYouKnow: 'Signed into law in 1872, Yellowstone sits atop one of Earth’s largest geothermal hotspots.',
     kidsVariant: {
-      question: 'What are the three branches of the U.S. government?',
-      options: [
-        'Army, Navy, Air Force',
-        'Executive, Legislative, Judicial',
-        'North, South, West',
-        'Mayor, Governor, Sheriff'
-      ],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-civ-4',
-    category: 'Civics & Politics',
-    difficulty: 'teens',
-    question: 'Which city hosts the headquarters of the International Court of Justice (ICJ)?',
-    options: ['Geneva', 'New York', 'The Hague', 'Brussels'],
-    correctIndex: 2,
-    didYouKnow: 'The ICJ sits at the Peace Palace in The Hague, Netherlands—the only main UN organ located outside New York.',
-    kidsVariant: {
-      question: 'Which international organization’s flag shows a world map framed by olive branches?',
-      options: ['FIFA', 'United Nations', 'NASA', 'Olympics'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-civ-5',
-    category: 'Civics & Politics',
-    difficulty: 'adults',
-    question: 'In 1893, which country became the first self-governing nation to grant women the right to vote?',
-    options: ['United Kingdom', 'New Zealand', 'United States', 'Sweden'],
-    correctIndex: 1,
-    didYouKnow: 'Led by suffragist Kate Sheppard, New Zealand’s Electoral Act of 1893 paved the way globally.',
-    kidsVariant: {
-      question: 'How many years is one full term for a U.S. President?',
-      options: ['2 years', '4 years', '6 years', '8 years'],
+      question: 'Which country gifted the Statue of Liberty to the United States?',
+      options: ['United Kingdom', 'France', 'Spain', 'Italy'],
       correctIndex: 1
     }
   },
 
-  // ---- SCIENCE & SPACE ----
+  // ---- GLOBAL / WORLDWIDE ----
   {
-    id: 'gk-sci-1',
-    category: 'Science & Space',
+    id: 'gk-gl-1',
+    category: 'Geography & Landmarks',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
     difficulty: 'teens',
-    question: 'Which planet in our Solar System spins backward (east to west) compared to most planets?',
-    options: ['Mars', 'Venus', 'Jupiter', 'Saturn'],
-    correctIndex: 1,
-    didYouKnow: 'On Venus, the Sun rises in the west and sets in the east—and one day is longer than its year!',
+    question: 'Which river flows through or borders the most countries in the world?',
+    options: ['Nile', 'Amazon', 'Danube', 'Mississippi'],
+    correctIndex: 2,
+    hint: 'This famous European river passes through Vienna, Budapest, and Belgrade.',
+    didYouKnow: 'The Danube flows through or borders 10 European countries—more than any other river on Earth.',
     kidsVariant: {
-      question: 'Which planet is famous for its giant bright rings?',
+      question: 'Which is the largest ocean on planet Earth?',
+      options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'],
+      correctIndex: 2
+    }
+  },
+  {
+    id: 'gk-gl-2',
+    category: 'Geography & Landmarks',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
+    difficulty: 'teens',
+    question: 'Which desert is the largest hot desert on Earth?',
+    options: ['Gobi', 'Mojave', 'Sahara', 'Kalahari'],
+    correctIndex: 2,
+    hint: 'Located across 11 countries in North Africa.',
+    didYouKnow: 'The Sahara spans ~9.2 million sq km—nearly the entire land area of the United States!',
+    kidsVariant: {
+      question: 'How many continents are there on Earth?',
+      options: ['5', '6', '7', '8'],
+      correctIndex: 2
+    }
+  },
+  {
+    id: 'gk-gl-3',
+    category: 'History & Pioneers',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
+    difficulty: 'teens',
+    question: 'Who invented the World Wide Web in 1989 while working at CERN?',
+    options: ['Alan Turing', 'Tim Berners-Lee', 'Vint Cerf', 'Bill Gates'],
+    correctIndex: 1,
+    hint: 'A British computer scientist knighted by Queen Elizabeth II.',
+    didYouKnow: 'Sir Tim Berners-Lee made Web technology royalty-free in 1993 so anyone could build websites.',
+    kidsVariant: {
+      question: 'Who made the first powered airplane flight in 1903?',
+      options: ['The Wright Brothers', 'Thomas Edison', 'Isaac Newton', 'Neil Armstrong'],
+      correctIndex: 0
+    }
+  },
+  {
+    id: 'gk-gl-4',
+    category: 'Civics & Government',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
+    difficulty: 'teens',
+    question: 'Which city hosts the headquarters of the International Court of Justice (ICJ)?',
+    options: ['Geneva', 'New York City', 'The Hague', 'Vienna'],
+    correctIndex: 2,
+    hint: 'A historic coastal city in the Netherlands.',
+    didYouKnow: 'Located at the Peace Palace in The Hague, the ICJ is the only principal UN organ outside New York.',
+    kidsVariant: {
+      question: 'Where are the main headquarters of the United Nations located?',
+      options: ['London', 'New York City', 'Tokyo', 'Sydney'],
+      correctIndex: 1
+    }
+  },
+  {
+    id: 'gk-gl-5',
+    category: 'Science & Space',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
+    difficulty: 'teens',
+    question: 'Which planet in our Solar System spins backward (east to west) compared to Earth?',
+    options: ['Mars', 'Venus', 'Jupiter', 'Mercury'],
+    correctIndex: 1,
+    hint: 'Earth’s brightest neighboring planet, second from the Sun.',
+    didYouKnow: 'On Venus, the Sun rises in the west and sets in the east—and one day lasts longer than its year!',
+    kidsVariant: {
+      question: 'Which planet is famous for its bright icy rings?',
       options: ['Mars', 'Saturn', 'Mercury', 'Venus'],
       correctIndex: 1
     }
   },
   {
-    id: 'gk-sci-2',
+    id: 'gk-gl-6',
     category: 'Science & Space',
-    difficulty: 'teens',
-    question: 'Approximately how long does sunlight take to travel from the Sun to Earth?',
-    options: ['8 seconds', '8 minutes 20 seconds', '1 hour', '24 hours'],
-    correctIndex: 1,
-    didYouKnow: 'Light travels ~300,000 km per second across 150 million km to reach your eyes!',
-    kidsVariant: {
-      question: 'What gas do plants absorb from the air to make food?',
-      options: ['Oxygen', 'Carbon Dioxide', 'Helium', 'Neon'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-sci-3',
-    category: 'Science & Space',
-    difficulty: 'adults',
-    question: 'Which chemical element has the symbol "Au" on the periodic table?',
-    options: ['Silver', 'Gold', 'Aluminum', 'Argon'],
-    correctIndex: 1,
-    didYouKnow: 'Au comes from the Latin word "aurum," meaning shining dawn.',
-    kidsVariant: {
-      question: 'Water freezes into ice at what temperature in Celsius?',
-      options: ['0°C', '32°C', '50°C', '100°C'],
-      correctIndex: 0
-    }
-  },
-  {
-    id: 'gk-sci-4',
-    category: 'Science & Space',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
     difficulty: 'teens',
     question: 'How many hearts does an octopus have?',
     options: ['1', '2', '3', '5'],
     correctIndex: 2,
-    didYouKnow: 'An octopus has 3 hearts, 9 brains (one central + one in each arm), and blue copper-based blood!',
+    hint: 'Two pump blood to the gills, and one pumps blood to the rest of the body.',
+    didYouKnow: 'An octopus has 3 hearts, 9 brains, and copper-rich blue blood!',
     kidsVariant: {
       question: 'How many legs does a spider have?',
       options: ['6', '8', '10', '12'],
       correctIndex: 1
     }
   },
-
-  // ---- POP CULTURE & SPORTS (Teens + Families!) ----
   {
-    id: 'gk-pop-1',
-    category: 'Pop Culture & Sports',
-    difficulty: 'teens',
-    question: 'Which cricketer holds the record for the most international centuries (100) in history?',
-    options: ['Virat Kohli', 'Sachin Tendulkar', 'Ricky Ponting', 'Brian Lara'],
+    id: 'gk-gl-7',
+    category: 'Science & Space',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
+    difficulty: 'adults',
+    question: 'Which chemical element has the symbol "Au" on the periodic table?',
+    options: ['Silver', 'Gold', 'Aluminum', 'Argon'],
     correctIndex: 1,
-    didYouKnow: 'Sachin Tendulkar scored 51 Test centuries and 49 ODI centuries across his 24-year career.',
+    hint: 'Comes from the Latin word "aurum" for shining metal.',
+    didYouKnow: 'Nearly all the gold on Earth arrived from ancient meteorite bombardments billions of years ago!',
     kidsVariant: {
-      question: 'How many players are on the field for one cricket team at a time?',
-      options: ['7', '9', '11', '15'],
-      correctIndex: 2
+      question: 'At what Celsius temperature does pure water freeze into ice?',
+      options: ['0°C', '32°C', '50°C', '100°C'],
+      correctIndex: 0
     }
   },
   {
-    id: 'gk-pop-2',
-    category: 'Pop Culture & Sports',
+    id: 'gk-gl-8',
+    category: 'Sports & Pop Culture',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
     difficulty: 'teens',
-    question: 'Which best-selling video game of all time lets players mine blocks and build entire worlds?',
+    question: 'Which best-selling video game of all time lets players mine blocks and build worlds?',
     options: ['Fortnite', 'Minecraft', 'Tetris', 'Roblox'],
     correctIndex: 1,
-    didYouKnow: 'Minecraft has sold over 300 million copies worldwide since launching in 2011!',
+    hint: 'Features Creepers, Endermen, and Redstone circuits.',
+    didYouKnow: 'Minecraft has sold over 300 million copies globally across consoles, PCs, and phones!',
     kidsVariant: {
-      question: 'In Mario games, what color hat does Luigi wear?',
+      question: 'In Super Mario games, what color cap does Mario’s brother Luigi wear?',
       options: ['Red', 'Green', 'Blue', 'Yellow'],
       correctIndex: 1
     }
   },
   {
-    id: 'gk-pop-3',
-    category: 'Pop Culture & Sports',
+    id: 'gk-gl-9',
+    category: 'Sports & Pop Culture',
+    regions: ['global', 'us', 'uk_eu', 'ca', 'au', 'in'],
     difficulty: 'teens',
-    question: 'How many rings appear on the Olympic flag?',
+    question: 'How many interlocking rings appear on the official Olympic flag?',
     options: ['4', '5', '6', '7'],
     correctIndex: 1,
-    didYouKnow: 'The 5 interlocking rings represent the union of the five inhabited continents of the world.',
+    hint: 'Blue, yellow, black, green, and red rings on a white background.',
+    didYouKnow: 'Designed in 1913, the 5 rings symbolize the union of the five inhabited continents.',
     kidsVariant: {
-      question: 'In soccer (football), which player is allowed to use their hands inside the penalty box?',
-      options: ['Striker', 'Goalkeeper', 'Captain', 'Referee'],
+      question: 'In soccer (football), who is the only player allowed to use hands in the penalty box?',
+      options: ['Striker', 'Goalkeeper', 'Midfielder', 'Coach'],
+      correctIndex: 1
+    }
+  },
+
+  // ---- UK, EUROPE, CANADA, AUSTRALIA ----
+  {
+    id: 'gk-eu-1',
+    category: 'Geography & Landmarks',
+    regions: ['uk_eu', 'global'],
+    difficulty: 'adults',
+    question: 'Which country spans the most time zones when including its overseas territories?',
+    options: ['Russia', 'United States', 'France', 'United Kingdom'],
+    correctIndex: 2,
+    hint: 'Its territories stretch across the Caribbean, Pacific, and Indian Oceans.',
+    didYouKnow: 'France spans 12 distinct time zones across the globe—more than Russia or the US!',
+    kidsVariant: {
+      question: 'Which famous leaning tower stands in Italy?',
+      options: ['Eiffel Tower', 'Leaning Tower of Pisa', 'Big Ben', 'Space Needle'],
       correctIndex: 1
     }
   },
   {
-    id: 'gk-pop-4',
-    category: 'Pop Culture & Sports',
+    id: 'gk-ca-1',
+    category: 'Geography & Landmarks',
+    regions: ['ca', 'us', 'global'],
     difficulty: 'teens',
-    question: 'Which Indian song won the Academy Award (Oscar) for Best Original Song in 2023?',
-    options: ['Jai Ho', 'Naatu Naatu', 'Kesariya', 'Chaiyya Chaiyya'],
-    correctIndex: 1,
-    didYouKnow: 'Composed by M. M. Keeravani with lyrics by Chandrabose, "Naatu Naatu" from RRR brought the house down at the Oscars!',
+    question: 'What is the capital city of Canada?',
+    options: ['Toronto', 'Vancouver', 'Ottawa', 'Montreal'],
+    correctIndex: 2,
+    hint: 'Located in Ontario along the Ottawa River, famous for Parliament Hill.',
+    didYouKnow: 'Queen Victoria chose Ottawa as Canada’s capital in 1857 because it sat right between Toronto and Montreal.',
     kidsVariant: {
-      question: 'Which musical instrument has 88 black and white keys?',
-      options: ['Guitar', 'Piano', 'Drums', 'Flute'],
+      question: 'Which tree leaf appears in the center of Canada’s red-and-white flag?',
+      options: ['Oak Leaf', 'Maple Leaf', 'Pine Needle', 'Palm Leaf'],
+      correctIndex: 1
+    }
+  },
+  {
+    id: 'gk-au-1',
+    category: 'Geography & Landmarks',
+    regions: ['au', 'global'],
+    difficulty: 'teens',
+    question: 'What is the capital city of Australia?',
+    options: ['Sydney', 'Melbourne', 'Canberra', 'Brisbane'],
+    correctIndex: 2,
+    hint: 'A planned inland capital city located between Sydney and Melbourne.',
+    didYouKnow: 'Canberra was purpose-built in 1913 after Sydney and Melbourne both vied to be the national capital.',
+    kidsVariant: {
+      question: 'Which giant coral reef system lies off the coast of Australia?',
+      options: ['Great Barrier Reef', 'Red Sea Reef', 'Amazon Reef', 'Arctic Reef'],
+      correctIndex: 0
+    }
+  },
+  {
+    id: 'gk-nz-1',
+    category: 'Civics & Government',
+    regions: ['au', 'uk_eu', 'global', 'us'],
+    difficulty: 'adults',
+    question: 'In 1893, which country became the first self-governing nation to grant women the right to vote?',
+    options: ['United Kingdom', 'New Zealand', 'United States', 'Sweden'],
+    correctIndex: 1,
+    hint: 'A Pacific island nation famous for Kiwis and Wellington.',
+    didYouKnow: 'Led by Kate Sheppard, New Zealand’s Electoral Act of 1893 led the global suffrage movement.',
+    kidsVariant: {
+      question: 'How many years is one U.S. Presidential term?',
+      options: ['2 years', '4 years', '6 years', '8 years'],
+      correctIndex: 1
+    }
+  },
+
+  // ---- INDIA & SOUTH ASIA (Prioritized when Location === 'in') ----
+  {
+    id: 'gk-in-1',
+    category: 'History & Pioneers',
+    regions: ['in'],
+    difficulty: 'adults',
+    question: 'Which ancient dynasty built the UNESCO-listed Brihadeeswarar Temple at Thanjavur?',
+    options: ['Maurya Empire', 'Chola Dynasty', 'Gupta Empire', 'Vijayanagara Empire'],
+    correctIndex: 1,
+    hint: 'Completed in 1010 CE under Emperor Raja Raja I in Tamil Nadu.',
+    didYouKnow: 'Completed in 1010 CE, its 66-meter granite vimana tower is one of South Asia’s greatest architectural wonders.',
+    kidsVariant: {
+      question: 'In which city is the famous white marble Taj Mahal located?',
+      options: ['Mumbai', 'Agra', 'Jaipur', 'Bengaluru'],
+      correctIndex: 1
+    }
+  },
+  {
+    id: 'gk-in-2',
+    category: 'Science & Space',
+    regions: ['in', 'global'],
+    difficulty: 'teens',
+    question: 'In what year did Chandrayaan-3 achieve the first soft landing near the Moon’s south pole?',
+    options: ['2019', '2021', '2023', '2025'],
+    correctIndex: 2,
+    hint: 'The Vikram lander touched down in August of that year.',
+    didYouKnow: 'On August 23, 2023, Chandrayaan-3 made India the first country to land near the lunar south pole.',
+    kidsVariant: {
+      question: 'Who was the first person to walk on the Moon?',
+      options: ['Buzz Aldrin', 'Neil Armstrong', 'Yuri Gagarin', 'Michael Collins'],
+      correctIndex: 1
+    }
+  },
+  {
+    id: 'gk-in-3',
+    category: 'Geography & Landmarks',
+    regions: ['in'],
+    difficulty: 'teens',
+    question: 'Which Indian state has the longest mainland coastline?',
+    options: ['Maharashtra', 'Tamil Nadu', 'Gujarat', 'Kerala'],
+    correctIndex: 2,
+    hint: 'Located on the western coast along the Arabian Sea.',
+    didYouKnow: 'Gujarat’s coastline stretches roughly 1,600 km along the Arabian Sea.',
+    kidsVariant: {
+      question: 'What is the capital city of India?',
+      options: ['Mumbai', 'New Delhi', 'Chennai', 'Kolkata'],
       correctIndex: 1
     }
   }
@@ -1270,7 +2126,8 @@ export function generateDeterministicMathQuestion(seedIndex) {
       question: `Speed Multiplication: What is ${a} × ${b}?`,
       options: opts.map(String),
       correctIndex: opts.indexOf(ans),
-      didYouKnow: `Mental trick: (${Math.floor(a / 10) * 10} × ${b}) + (${a % 10} × ${b}) = ${ans}!`,
+      hint: `Split it: (${Math.floor(a / 10) * 10} × ${b}) + (${a % 10} × ${b})`,
+      didYouKnow: `Mental breakdown: (${Math.floor(a / 10) * 10} × ${b}) + (${a % 10} × ${b}) = ${ans}!`,
       kidsVariant: {
         question: `Kids Math Star: What is ${ka} × ${kb}?`,
         options: kopts.map(String),
@@ -1295,6 +2152,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
       question: `Algebra Blitz: If ${m}x + ${c} = ${rhs}, what is x?`,
       options: opts.map(String),
       correctIndex: opts.indexOf(x),
+      hint: `First subtract ${c} from ${rhs}, then divide by ${m}.`,
       didYouKnow: `Subtract ${c} from ${rhs} to get ${rhs - c}, then divide by ${m} → x = ${x}.`,
       kidsVariant: {
         question: `Kids Math Star: What is ${ka} + ${kb}?`,
@@ -1318,6 +2176,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
       question: `Percentage Sprint: What is ${pct}% of ${base}?`,
       options: opts.map(String),
       correctIndex: opts.indexOf(ans),
+      hint: `10% of ${base} is ${base / 10} — scale from there!`,
       didYouKnow: `10% of ${base} is ${base / 10}, so ${pct}% scales cleanly to ${ans}.`,
       kidsVariant: {
         question: `Kids Math Star: What is HALF of ${ka}?`,
@@ -1327,7 +2186,6 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 3) {
-    // Pattern / Number Sequence Cracker
     const start = 3 + (s % 7);
     const step = 4 + (s % 6);
     const seq = [start, start + step, start + step * 2, start + step * 3];
@@ -1345,6 +2203,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
       question: `Sequence Cracker: ${seq.join(', ')}, ?`,
       options: opts.map(String),
       correctIndex: opts.indexOf(ans),
+      hint: `Check the constant difference between consecutive numbers.`,
       didYouKnow: `Each term increases by +${step}, so ${seq[3]} + ${step} = ${ans}!`,
       kidsVariant: {
         question: `What comes next? ${kseq.join(', ')}, ?`,
@@ -1354,7 +2213,6 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 4) {
-    // Squares & Roots
     const n = 9 + (s % 11);
     const ans = n * n;
     const opts = shuffleFixed([ans, ans + n, ans - n, ans + 12], s);
@@ -1368,7 +2226,8 @@ export function generateDeterministicMathQuestion(seedIndex) {
       question: `Power Square: What is ${n}² (${n} × ${n})?`,
       options: opts.map(String),
       correctIndex: opts.indexOf(ans),
-      didYouKnow: `Knowing squares up to 20² = 400 makes mental estimation super fast!`,
+      hint: `Ends in the last digit of ${n % 10} × ${n % 10}.`,
+      didYouKnow: `Memorizing squares up to 20² = 400 makes mental estimation effortless!`,
       kidsVariant: {
         question: `Kids Math Star: What is ${kn} × ${kn}?`,
         options: kopts.map(String),
@@ -1376,7 +2235,6 @@ export function generateDeterministicMathQuestion(seedIndex) {
       }
     };
   }
-  // Variant 5: Time / Clock / Word Problem
   const mins = 45 + (s % 4) * 15;
   const hrs = 2 + (s % 3);
   const ans = hrs * 60 + mins;
@@ -1391,6 +2249,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
     question: `Time Blitz: How many minutes are in ${hrs} hours and ${mins} minutes?`,
     options: opts.map(String),
     correctIndex: opts.indexOf(ans),
+    hint: `Multiply ${hrs} by 60 minutes, then add ${mins}.`,
     didYouKnow: `${hrs} × 60 = ${hrs * 60}, plus ${mins} = ${ans} minutes!`,
     kidsVariant: {
       question: `How many minutes are in 1 hour and ${kmins} minutes?`,
@@ -1401,17 +2260,15 @@ export function generateDeterministicMathQuestion(seedIndex) {
 }
 
 // ============================================================
-// 4. EXPANDED WORD RUSH RACKS + INFINITE RANDOM RACK GENERATOR
+// 4. WORD RUSH & VAULT BREAKERS GENERATORS
 // ============================================================
 export const WORD_RUSH_ROUNDS = [
-  { letters: ['P', 'A', 'R', 'T', 'Y', 'S', 'M', 'O', 'E'], themeHint: 'Celebration & Snacks (PARTY, SAMOSA, ROAST, TEAM, STAR...)' },
-  { letters: ['L', 'I', 'G', 'H', 'T', 'S', 'D', 'A', 'N'], themeHint: 'Festival of Lights (LIGHTS, NIGHT, STAND, LAND, HAND...)' },
-  { letters: ['W', 'I', 'N', 'T', 'E', 'R', 'S', 'O', 'A'], themeHint: 'Winter & Holiday Cheer (WINTER, SNOW, STAR, TONE, RAIN...)' },
-  { letters: ['F', 'A', 'M', 'I', 'L', 'Y', 'S', 'O', 'N'], themeHint: 'Family Gathering (FAMILY, SMILE, LION, NAIL, FILM...)' },
-  { letters: ['S', 'P', 'A', 'C', 'E', 'R', 'O', 'T', 'N'], themeHint: 'Space Explorers (SPACE, PLANET, CRATE, STORE, STAR...)' },
-  { letters: ['M', 'U', 'S', 'I', 'C', 'D', 'A', 'N', 'E'], themeHint: 'Music & Dance Night (MUSIC, DANCE, MINE, SAND, IDEA...)' },
-  { letters: ['B', 'R', 'A', 'I', 'N', 'G', 'A', 'M', 'E'], themeHint: 'Brainiac Arena (BRAIN, GAME, RING, RAIN, MAIN...)' },
-  { letters: ['T', 'R', 'E', 'A', 'S', 'U', 'R', 'E', 'D'], themeHint: 'Treasure Quest (TREASURE, TRADE, REST, STAR, READ...)' }
+  { letters: ['P', 'A', 'R', 'T', 'Y', 'S', 'M', 'O', 'E'], themeHint: 'Sample words: PARTY, ROAST, TEAM, STAR, MORE' },
+  { letters: ['W', 'I', 'N', 'T', 'E', 'R', 'S', 'O', 'A'], themeHint: 'Sample words: WINTER, SNOW, STAR, TONE, RAIN' },
+  { letters: ['F', 'A', 'M', 'I', 'L', 'Y', 'S', 'O', 'N'], themeHint: 'Sample words: FAMILY, LION, NAIL, FILM, SOIL' },
+  { letters: ['S', 'P', 'A', 'C', 'E', 'R', 'O', 'T', 'N'], themeHint: 'Sample words: SPACE, CRATE, STORE, STAR, NOTE' },
+  { letters: ['M', 'U', 'S', 'I', 'C', 'D', 'A', 'N', 'E'], themeHint: 'Sample words: MUSIC, DANCE, MINE, SAND, IDEA' },
+  { letters: ['T', 'R', 'E', 'A', 'S', 'U', 'R', 'E', 'D'], themeHint: 'Sample words: TREASURE, TRADE, REST, STAR, READ' }
 ];
 
 export function generateDynamicWordRack(customTopic = '') {
@@ -1420,7 +2277,6 @@ export function generateDynamicWordRack(customTopic = '') {
   const chosen = [];
   for (let i = 0; i < 3; i++) chosen.push(vowels[crypto.randomInt(0, vowels.length)]);
   for (let i = 0; i < 6; i++) chosen.push(commonCons[crypto.randomInt(0, commonCons.length)]);
-  // Shuffle
   for (let i = chosen.length - 1; i > 0; i--) {
     const j = crypto.randomInt(0, i + 1);
     [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
@@ -1428,15 +2284,12 @@ export function generateDynamicWordRack(customTopic = '') {
   return {
     letters: chosen,
     themeHint: customTopic
-      ? `Dynamic Rack inspired by "${customTopic}" — build any 3+ letter words!`
-      : 'AI Dynamic Vowel-Balanced Rack — build as many 3+ letter words as you can!'
+      ? `Custom Rack inspired by "${customTopic}"`
+      : 'Vowel-balanced letter rack — craft any 3+ letter words!'
   };
 }
 
-// ============================================================
-// 5. PROCEDURAL VAULT BREAKERS GENERATOR (Infinite Fresh Codes!)
-// ============================================================
-export function generateDynamicVaultMission(themeId = 'new_year', customPrompt = '') {
+export function generateDynamicVaultMission(themeId = 'studio', customPrompt = '') {
   const d0 = crypto.randomInt(1, 9);
   const d1 = crypto.randomInt(0, 9);
   const d2 = crypto.randomInt(1, 9);
@@ -1444,12 +2297,13 @@ export function generateDynamicVaultMission(themeId = 'new_year', customPrompt =
   const code = `${d0}${d1}${d2}${d3}`;
 
   const themeNames = {
+    studio: 'Studio Championship Vault',
     new_year: 'Midnight Countdown Vault',
-    diwali: 'Golden Diya Treasure Chest',
-    christmas: "Santa's Secret Sleigh Lock",
-    halloween: 'Haunted Mansion Crypt',
-    valentine: "Cupid's Golden Heart Vault",
-    thanksgiving: 'Harvest Feast Pantry Vault'
+    christmas: "Santa's Sleigh Lock",
+    thanksgiving: 'Harvest Pantry Safe',
+    valentine: 'Golden Heart Lockbox',
+    halloween: 'Pumpkin Carnival Chest',
+    diwali: 'Golden Lantern Treasure Box'
   };
 
   const title = customPrompt
@@ -1457,42 +2311,33 @@ export function generateDynamicVaultMission(themeId = 'new_year', customPrompt =
     : `${themeNames[themeId] || 'Mystery Family Vault'} #${crypto.randomInt(10, 99)}`;
 
   const clues = [
-    {
-      dialIndex: 0,
-      label: 'Dial 1 Secret',
-      clue: `Dial 1 equals ${d0 + 3} minus 3 (Hint: ${d0}).`
-    },
+    { dialIndex: 0, label: 'Dial 1 Secret', clue: `Dial 1 equals ${d0 + 4} minus 4.` },
     {
       dialIndex: 1,
       label: 'Dial 2 Secret',
       clue:
         d1 === 0
-          ? 'Dial 2 is shaped like a sparkling zero (0)!'
-          : `Dial 1 + Dial 2 together add up to ${d0 + d1}! Ask whoever has Dial 1!`
+          ? 'Dial 2 is a round ZERO (0).'
+          : `Dial 1 + Dial 2 together add up to ${d0 + d1} — ask whoever has Dial 1!`
     },
-    {
-      dialIndex: 2,
-      label: 'Dial 3 Secret',
-      clue: `Dial 3 multiplied by 2 equals ${d2 * 2}!`
-    },
+    { dialIndex: 2, label: 'Dial 3 Secret', clue: `Dial 3 multiplied by 2 equals ${d2 * 2}.` },
     {
       dialIndex: 3,
       label: 'Dial 4 Secret',
-      clue: `All 4 dials added together equal ${d0 + d1 + d2 + d3}! Combine Dials 1, 2 & 3 to unlock Dial 4!`
+      clue: `All 4 dials added together equal ${d0 + d1 + d2 + d3}! Combine Dials 1–3 to solve Dial 4.`
     }
   ];
 
   return {
     title,
-    story:
-      'Every phone holds a different private clue — talk across the room and spin the 4 dials together to crack this brand-new code!',
+    story: 'Each phone holds a different private clue — talk together to spin the 4 dials and unlock the vault!',
     code,
     clues
   };
 }
 
 // ============================================================
-// 6. HYBRID AI / SMART COMPOSER (Live Gemini API OR Smart Built-In Engine)
+// 5. LOCATION-AWARE DECK SELECTORS & AI DYNAMIC GENERATOR
 // ============================================================
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -1503,148 +2348,193 @@ function shuffleArray(arr) {
   return copy;
 }
 
-export function getAvailableEmojiDeck(packId = 'all', shuffle = false) {
-  const base =
-    packId && packId !== 'all'
-      ? EMOJI_WORD_BANK.filter((item) => item.pack === packId)
-      : EMOJI_WORD_BANK;
-  const result = base.length > 0 ? [...base] : [...EMOJI_WORD_BANK];
-  return shuffle ? shuffleArray(result) : result;
+function filterByLocation(bank, locationId = 'us') {
+  return bank.filter((item) => {
+    if (!Array.isArray(item.regions) || item.regions.length === 0) return true;
+    return item.regions.includes(locationId);
+  });
 }
 
-export function getAvailableGkDeck(category = 'All Topics', shuffle = false) {
-  const base =
-    category && category !== 'All Topics'
-      ? VERIFIED_GK_BANK.filter((q) => q.category === category)
-      : VERIFIED_GK_BANK;
-  const result = base.length > 0 ? [...base] : [...VERIFIED_GK_BANK];
-  return shuffle ? shuffleArray(result) : result;
+function clampRoundCount(count, fallback = 10) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.max(3, Math.min(30, Math.round(n)));
 }
 
-/**
- * Generates dynamic decks for Guess the Word & Emoji OR GK & Math OR Treasure Hunt.
- * Uses Live Gemini API (gemini-2.5-flash) if apiKey is provided (env GEMINI_API_KEY or optional session header),
- * and otherwise falls back cleanly to a smart theme/age/keyword-aware composer so it ALWAYS works seamlessly!
- */
+function selectDeckWithCount(primary, fallbackPool, count, shuffle) {
+  const orderedPrimary = shuffle ? shuffleArray(primary) : [...primary];
+  if (!count) return orderedPrimary;
+  const target = clampRoundCount(count, 10);
+  if (orderedPrimary.length >= target) {
+    return orderedPrimary.slice(0, target);
+  }
+  // Top up from fallback pool without duplicates if host asked for more cards than this single pack holds
+  const usedIds = new Set(orderedPrimary.map((x) => x.id));
+  const extra = (shuffle ? shuffleArray(fallbackPool) : [...fallbackPool]).filter((x) => !usedIds.has(x.id));
+  return [...orderedPrimary, ...extra].slice(0, target);
+}
+
+export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
+  const regionalPool = filterByLocation(ICON_PUZZLE_BANK, locationId);
+  let base;
+  if (!packId || packId === 'all') {
+    base = ICON_PUZZLE_BANK;
+  } else if (packId === 'regional') {
+    const exact = regionalPool.filter((it) => it.pack === 'regional' || it.regions?.[0] === locationId);
+    base = exact.length >= 6 ? exact : regionalPool;
+  } else {
+    // Specific cinema/actor/character/kids/holidays/rebus pack works globally regardless of location
+    base = ICON_PUZZLE_BANK.filter((it) => it.pack === packId);
+  }
+  const primary = base.length > 0 ? base : regionalPool;
+  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : ICON_PUZZLE_BANK, count, shuffle);
+}
+
+export function getAvailableWordScrambleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
+  const regionalPool = filterByLocation(WORD_SCRAMBLE_BANK, locationId);
+  let base;
+  if (!packId || packId === 'all') {
+    base = WORD_SCRAMBLE_BANK;
+  } else if (packId === 'regional') {
+    const exact = regionalPool.filter((it) => it.pack === 'regional' || it.regions?.[0] === locationId);
+    base = exact.length >= 6 ? exact : regionalPool;
+  } else {
+    base = WORD_SCRAMBLE_BANK.filter((it) => it.pack === packId);
+  }
+  const primary = base.length > 0 ? base : regionalPool;
+  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : WORD_SCRAMBLE_BANK, count, shuffle);
+}
+
+export function getAvailableGkDeck(category = 'Location & World Mix', locationId = 'us', shuffle = false, count = 0) {
+  const regionalPool = filterByLocation(VERIFIED_GK_BANK, locationId);
+  let base;
+  if (!category || category === 'Location & World Mix' || category === 'All Topics') {
+    const exact = regionalPool.filter((q) => q.regions?.[0] === locationId);
+    const rest = regionalPool.filter((q) => q.regions?.[0] !== locationId);
+    base = [...exact, ...rest];
+  } else {
+    base = regionalPool.filter((q) => q.category === category);
+  }
+  const result = base.length > 0 ? [...base] : [...regionalPool];
+  const ordered = shuffle ? shuffleArray(result) : result;
+  return count ? ordered.slice(0, clampRoundCount(count, 10)) : ordered;
+}
+
+const PACK_LABEL_MAP = {
+  regional: 'Location Favorites',
+  hollywood: 'Hollywood Movies',
+  disney: 'Disney & Pixar',
+  bollywood: 'Indian / Bollywood Movies',
+  telugu: 'Telugu Movies',
+  tamil: 'Tamil Movies',
+  actors: 'Actors & Celebrities',
+  characters: 'Famous Characters',
+  kids: 'Kids & Animals',
+  party: 'Party & Food',
+  holidays: 'Holidays & Seasons',
+  rebus: 'Visual Wordplay (Rebus)',
+  all: 'All Categories Mix'
+};
+
 export async function generateDynamicDeck({
-  gameType,
-  mode, // 'dynamic_ai' | 'custom_prompt'
+  gameType, // 'icon_puzzle' | 'word_scramble' | 'gk_math' | 'treasure' | 'vault' | 'word_rush'
+  mode,
+  packOrCategory = '',
   promptText = '',
-  themeId = 'new_year',
+  count = 10,
+  themeId = 'studio',
+  locationId = 'us',
   ageGroups = ['kids', 'teens', 'adults'],
   apiKey = ''
 }) {
   const effectiveKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
   const cleanPrompt = String(promptText || '').trim().slice(0, 240);
+  const desiredCount = clampRoundCount(count, 10);
+  const categoryLabel = PACK_LABEL_MAP[packOrCategory] || packOrCategory || '';
 
-  // Attempt Live Gemini API if a key is available
   if (effectiveKey) {
     try {
-      const liveResult = await callGeminiStructured({
+      const live = await callGeminiStructured({
         apiKey: effectiveKey,
         gameType,
-        promptText: cleanPrompt,
+        promptText: cleanPrompt || (categoryLabel ? `Category: ${categoryLabel}` : ''),
+        count: desiredCount,
         themeId,
+        locationId,
         ageGroups
       });
-      if (liveResult) {
-        return { source: 'gemini_live', ...liveResult };
-      }
+      if (live) return { source: 'gemini_live', ...live };
     } catch (err) {
-      console.warn('Gemini live call fell back to smart composer:', err?.message || err);
+      console.warn('Gemini live fallback to smart composer:', err?.message || err);
     }
   }
 
-  // Built-in Smart Dynamic Composer (Zero-config, instant, reliable!)
-  const query = `${cleanPrompt} ${themeId} ${ageGroups.join(' ')}`.toLowerCase();
+  const query = `${cleanPrompt} ${packOrCategory} ${categoryLabel} ${themeId} ${locationId} ${ageGroups.join(' ')}`.toLowerCase();
 
-  if (gameType === 'emoji_word') {
-    const scored = EMOJI_WORD_BANK.map((item) => {
-      let weight = Math.random() * 2;
-      const hay = `${item.pack} ${item.roundTitle} ${item.hint} ${item.answer}`.toLowerCase();
-      if (query.includes('diwali') || query.includes('india') || query.includes('bollywood') || query.includes('desi')) {
-        if (item.pack === 'diwali' || item.pack === 'movies') weight += 6;
+  const scoreItem = (item) => {
+    let weight = Math.random() * 2.5;
+    const hay = `${item.pack} ${item.roundTitle} ${item.hint} ${item.answer}`.toLowerCase();
+    if (packOrCategory && item.pack === packOrCategory) weight += 18;
+    if (cleanPrompt) {
+      for (const w of cleanPrompt.toLowerCase().split(/\W+/).filter((x) => x.length >= 2)) {
+        if (hay.includes(w)) weight += 9;
       }
-      if (query.includes('movie') || query.includes('cinema') || query.includes('teen')) {
-        if (item.pack === 'movies') weight += 6;
-      }
-      if (query.includes('kid') || query.includes('animal') || query.includes('little')) {
-        if (item.pack === 'kids') weight += 5;
-      }
-      if (query.includes('rebus') || query.includes('visual') || query.includes('brain') || query.includes('hard')) {
-        if (item.pack === 'rebus') weight += 7;
-      }
-      if (query.includes('christmas') || query.includes('halloween') || query.includes('valentine') || query.includes('thanksgiving')) {
-        if (item.pack === 'holidays') weight += 6;
-      }
-      if (cleanPrompt) {
-        for (const word of cleanPrompt.toLowerCase().split(/\W+/).filter((w) => w.length >= 3)) {
-          if (hay.includes(word)) weight += 8;
-        }
-      }
-      return { item, weight };
-    }).sort((a, b) => b.weight - a.weight);
+    }
+    if (query.includes('hollywood') && item.pack === 'hollywood') weight += 12;
+    if ((query.includes('disney') || query.includes('pixar')) && item.pack === 'disney') weight += 12;
+    if ((query.includes('bollywood') || query.includes('hindi') || query.includes('indian')) && item.pack === 'bollywood') weight += 12;
+    if ((query.includes('telugu') || query.includes('tollywood')) && item.pack === 'telugu') weight += 14;
+    if ((query.includes('tamil') || query.includes('kollywood')) && item.pack === 'tamil') weight += 14;
+    if ((query.includes('actor') || query.includes('star') || query.includes('celeb')) && item.pack === 'actors') weight += 12;
+    if ((query.includes('character') || query.includes('hero') || query.includes('cartoon')) && item.pack === 'characters') weight += 12;
+    if (query.includes('kid') && item.pack === 'kids') weight += 6;
+    if (query.includes('holiday') && item.pack === 'holidays') weight += 6;
+    if (query.includes('rebus') && item.pack === 'rebus') weight += 8;
+    return { item, weight };
+  };
 
-    const items = scored.slice(0, 12).map((x, idx) => ({
+  if (gameType === 'icon_puzzle') {
+    const scored = ICON_PUZZLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
+    const items = scored.slice(0, desiredCount).map((x, idx) => ({
       ...x.item,
-      id: `dyn-ew-${Date.now()}-${idx}`,
-      roundTitle:
-        mode === 'custom_prompt' && cleanPrompt
-          ? `Custom Mix ("${cleanPrompt.slice(0, 28)}") · ${x.item.kind.replace('_', ' ')}`
-          : `Dynamic AI Mix · ${x.item.roundTitle}`
+      id: `dyn-ic-${Date.now()}-${idx}`
     }));
+    const label = cleanPrompt
+      ? `Custom: ${cleanPrompt}`
+      : categoryLabel && packOrCategory !== 'all'
+        ? `AI Dynamic · ${categoryLabel}`
+        : `AI Dynamic Icons (${locationId.toUpperCase()})`;
+    return { source: 'smart_composer', label, items };
+  }
 
-    return {
-      source: 'smart_composer',
-      label: cleanPrompt ? `Custom: ${cleanPrompt}` : `Dynamic ${themeId.replace('_', ' ')} Mix`,
-      items
-    };
+  if (gameType === 'word_scramble') {
+    const scored = WORD_SCRAMBLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
+    const items = scored.slice(0, desiredCount).map((x, idx) => ({
+      ...x.item,
+      id: `dyn-ws-${Date.now()}-${idx}`
+    }));
+    const label = cleanPrompt
+      ? `Custom: ${cleanPrompt}`
+      : categoryLabel && packOrCategory !== 'all'
+        ? `AI Dynamic · ${categoryLabel}`
+        : `AI Dynamic Scrambles (${locationId.toUpperCase()})`;
+    return { source: 'smart_composer', label, items };
   }
 
   if (gameType === 'gk_math') {
-    const scored = VERIFIED_GK_BANK.map((q) => {
-      let weight = Math.random() * 2;
-      const hay = `${q.category} ${q.question} ${q.didYouKnow}`.toLowerCase();
-      if (query.includes('india') || query.includes('diwali') || query.includes('regional')) {
-        if (q.category === 'Regional India') weight += 6;
-      }
-      if (query.includes('geo') || query.includes('map') || query.includes('river') || query.includes('world')) {
-        if (q.category === 'World Geography') weight += 6;
-      }
-      if (query.includes('hist') || query.includes('ancient') || query.includes('empire')) {
-        if (q.category === 'History') weight += 6;
-      }
-      if (query.includes('politic') || query.includes('civic') || query.includes('constit') || query.includes('gov')) {
-        if (q.category === 'Civics & Politics') weight += 6;
-      }
-      if (query.includes('sci') || query.includes('space') || query.includes('planet')) {
-        if (q.category === 'Science & Space') weight += 6;
-      }
-      if (query.includes('sport') || query.includes('teen') || query.includes('movie') || query.includes('cricket') || query.includes('game')) {
-        if (q.category === 'Pop Culture & Sports') weight += 6;
-      }
-      if (cleanPrompt) {
-        for (const word of cleanPrompt.toLowerCase().split(/\W+/).filter((w) => w.length >= 3)) {
-          if (hay.includes(word)) weight += 8;
-        }
-      }
-      return { q, weight };
-    }).sort((a, b) => b.weight - a.weight);
-
-    const includeMath = query.includes('math') || !cleanPrompt;
+    const pool = getAvailableGkDeck(packOrCategory || 'Location & World Mix', locationId, true);
     const baseSeed = crypto.randomInt(10, 900);
     const selected = [];
-    for (let i = 0; i < 10; i++) {
-      if (includeMath && (query.includes('math') ? i % 2 === 0 : i % 3 === 2)) {
+    for (let i = 0; i < desiredCount; i++) {
+      if (i % 3 === 2) {
         selected.push(generateDeterministicMathQuestion(baseSeed + i));
-      } else if (scored[i]) {
-        selected.push(scored[i].q);
+      } else if (pool[i % Math.max(1, pool.length)]) {
+        selected.push(pool[i % pool.length]);
       }
     }
-
     return {
       source: 'smart_composer',
-      label: cleanPrompt ? `Custom GK: ${cleanPrompt}` : `Dynamic Multi-Age GK + Math Mix`,
+      label: cleanPrompt ? `Custom GK: ${cleanPrompt}` : `Dynamic ${locationId.toUpperCase()} GK + Math`,
       questions: selected
     };
   }
@@ -1666,21 +2556,40 @@ export async function generateDynamicDeck({
   return { source: 'smart_composer' };
 }
 
-async function callGeminiStructured({ apiKey, gameType, promptText, themeId, ageGroups }) {
-  const audienceDesc = `Theme: ${themeId}. Age groups in room: ${ageGroups.join(', ')}. ${
-    promptText ? `Host custom prompt: "${promptText}".` : 'Generate a fresh, fun, family-safe party round!'
+function scrambleWordLetters(word) {
+  const clean = word.replace(/[^A-Z]/g, '').split('');
+  if (clean.length <= 1) return word;
+  for (let i = clean.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [clean[i], clean[j]] = [clean[j], clean[i]];
+  }
+  return clean.join('  ');
+}
+
+async function callGeminiStructured({ apiKey, gameType, promptText, count = 10, themeId, locationId, ageGroups }) {
+  const regionNames = {
+    us: 'United States',
+    global: 'Global / International',
+    uk_eu: 'United Kingdom & Europe',
+    ca: 'Canada',
+    au: 'Australia',
+    in: 'India'
+  };
+  const desiredCount = clampRoundCount(count, 10);
+  const contextLine = `Audience Location: ${regionNames[locationId] || 'United States'}. Theme: ${themeId}. Ages: ${ageGroups.join(', ')}. ${
+    promptText ? `Category / Prompt: "${promptText}".` : 'Generate a fresh, family-friendly round!'
   }`;
 
-  let systemInstruction = '';
-  if (gameType === 'emoji_word') {
-    systemInstruction =
-      'Return valid JSON: {"items":[{"kind":"emoji_clue"|"scramble","roundTitle":"string","prompt":"string","hint":"string","kidsHint":"string","answer":"UPPERCASE","acceptedAnswers":["lowercase"]}]}. Generate 8 super fun, family-safe emoji clues and word scrambles matching the theme/prompt.';
+  let spec = '';
+  if (gameType === 'icon_puzzle') {
+    spec = `Return valid JSON: {"items":[{"roundTitle":"string","prompt":"2 to 4 emojis joined with + (NO full answer words)","hint":"helpful clue","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase"]}]}. Generate exactly ${desiredCount} clever emoji/icon picture puzzles.`;
+  } else if (gameType === 'word_scramble') {
+    spec = `Return valid JSON: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles.`;
   } else if (gameType === 'gk_math') {
-    systemInstruction =
-      'Return valid JSON: {"questions":[{"category":"Regional India"|"World Geography"|"History"|"Civics & Politics"|"Science & Space"|"Pop Culture & Sports","difficulty":"kids"|"teens"|"adults","question":"string","options":["a","b","c","d"],"correctIndex":0,"didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"simpler kids question","options":["a","b","c","d"],"correctIndex":0}}]}. Generate 8 factually verified, politically neutral questions matching the prompt.';
+    spec = `Return valid JSON: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified trivia questions.`;
   } else if (gameType === 'treasure') {
-    systemInstruction =
-      'Return valid JSON: {"title":"string","clues":[{"step":1,"hidingSpot":"safe indoor/outdoor spot","hint":"fun rhyming or emoji clue","kidsHint":"easier hint for kids","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 clever real-world hiding spots and clues matching the prompt.';
+    spec =
+      'Return valid JSON: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 treasure hunt stops.';
   } else {
     return null;
   }
@@ -1690,8 +2599,8 @@ async function callGeminiStructured({ apiKey, gameType, promptText, themeId, age
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${systemInstruction}\n\n${audienceDesc}` }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.85 }
+      contents: [{ role: 'user', parts: [{ text: `${spec}\n\n${contextLine}` }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
     })
   });
   if (!resp.ok) return null;
@@ -1700,31 +2609,46 @@ async function callGeminiStructured({ apiKey, gameType, promptText, themeId, age
   if (!rawText) return null;
   const parsed = JSON.parse(rawText);
 
-  if (gameType === 'emoji_word' && Array.isArray(parsed.items) && parsed.items.length > 0) {
-    const items = parsed.items.slice(0, 12).map((it, idx) => ({
-      id: `gem-ew-${Date.now()}-${idx}`,
-      pack: 'custom',
-      kind: it.kind === 'scramble' ? 'scramble' : 'emoji_clue',
-      roundTitle: String(it.roundTitle || 'AI Generated Round').slice(0, 80),
-      prompt: String(it.prompt || '✨ + 🎉').slice(0, 80),
-      hint: String(it.hint || '').slice(0, 120),
-      kidsHint: String(it.kidsHint || '').slice(0, 120),
-      answer: String(it.answer || 'PARTY').toUpperCase().slice(0, 60),
+  if (gameType === 'icon_puzzle' && Array.isArray(parsed.items) && parsed.items.length > 0) {
+    const items = parsed.items.slice(0, desiredCount).map((it, idx) => ({
+      id: `gem-ic-${Date.now()}-${idx}`,
+      kind: 'emoji_clue',
+      roundTitle: String(it.roundTitle || 'AI Icon Puzzle').slice(0, 70),
+      prompt: String(it.prompt || '☀️ + 🌻').slice(0, 80),
+      hint: String(it.hint || '').slice(0, 140),
+      answer: String(it.answer || 'SUNFLOWER').toUpperCase().slice(0, 60),
       acceptedAnswers: Array.isArray(it.acceptedAnswers)
-        ? it.acceptedAnswers.map((a) => String(a).toLowerCase().slice(0, 60))
-        : [String(it.answer || 'party').toLowerCase()]
+        ? it.acceptedAnswers.map((a) => String(a).toLowerCase())
+        : [String(it.answer || '').toLowerCase()]
     }));
-    return { label: promptText || `Gemini Live (${themeId})`, items };
+    return { label: promptText || 'Gemini Live Icons', items };
+  }
+
+  if (gameType === 'word_scramble' && Array.isArray(parsed.items) && parsed.items.length > 0) {
+    const items = parsed.items.slice(0, desiredCount).map((it, idx) => {
+      const ans = String(it.answer || 'PARTY').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 14) || 'PARTY';
+      return {
+        id: `gem-ws-${Date.now()}-${idx}`,
+        kind: 'scramble',
+        roundTitle: String(it.roundTitle || 'AI Word Scramble').slice(0, 70),
+        prompt: scrambleWordLetters(ans),
+        hint: String(it.hint || '').slice(0, 140),
+        answer: ans,
+        acceptedAnswers: [ans.toLowerCase()]
+      };
+    });
+    return { label: promptText || 'Gemini Live Scrambles', items };
   }
 
   if (gameType === 'gk_math' && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-    const questions = parsed.questions.slice(0, 12).map((q, idx) => ({
+    const questions = parsed.questions.slice(0, desiredCount).map((q, idx) => ({
       id: `gem-gk-${Date.now()}-${idx}`,
-      category: String(q.category || 'Science & Space').slice(0, 40),
+      category: String(q.category || 'Trivia').slice(0, 40),
       difficulty: ['kids', 'teens', 'adults'].includes(q.difficulty) ? q.difficulty : 'teens',
       question: String(q.question || '').slice(0, 220),
       options: Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => String(o).slice(0, 100)) : ['A', 'B', 'C', 'D'],
       correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
+      hint: String(q.hint || '').slice(0, 140),
       didYouKnow: String(q.didYouKnow || '').slice(0, 240),
       kidsVariant:
         q.kidsVariant && Array.isArray(q.kidsVariant.options)
@@ -1735,7 +2659,7 @@ async function callGeminiStructured({ apiKey, gameType, promptText, themeId, age
             }
           : undefined
     }));
-    return { label: promptText || `Gemini Live GK (${themeId})`, questions };
+    return { label: promptText || 'Gemini Live GK', questions };
   }
 
   if (gameType === 'treasure' && Array.isArray(parsed.clues) && parsed.clues.length > 0) {
@@ -1747,7 +2671,7 @@ async function callGeminiStructured({ apiKey, gameType, promptText, themeId, age
       hintStyle: c.hintStyle === 'Emoji' ? 'Emoji' : 'Rhyme',
       unlockCode: String(c.unlockCode || 100 + idx * 111).slice(0, 8)
     }));
-    return { title: String(parsed.title || 'AI Custom Treasure Hunt').slice(0, 100), clues };
+    return { title: String(parsed.title || 'AI Treasure Hunt').slice(0, 100), clues };
   }
 
   return null;
