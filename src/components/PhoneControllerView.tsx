@@ -3,6 +3,8 @@ import { CheckCircle2, KeyRound, Send, Sparkles, Volume2, Wifi, Zap } from 'luci
 import type { AgeGroup, BuzzerSoundId, RoomState } from '../types';
 import { AGE_GROUPS, AVATARS, BUZZER_SOUNDS, FUN_TEAM_NAMES, THEMES } from '../data/themes';
 import { playBuzzerSound, playErrorBuzz, playSuccessChime, vibratePhone } from '../utils/sound';
+import { ArcadeBuzzer3D, type Buzzer3DVariant } from './ArcadeBuzzer3D';
+import { RebusRenderer } from './RebusRenderer';
 
 interface Props {
   initialRoomCode: string;
@@ -55,7 +57,6 @@ export function PhoneControllerView({
     }
   }, [earlyLockoutUntil]);
 
-  // Reset per-round phone inputs on round changes
   useEffect(() => {
     setMemoryPicked([]);
   }, [roomState?.memory.round]);
@@ -116,7 +117,7 @@ export function PhoneControllerView({
 
   const handleBuzz = () => {
     const correctedTs = getCorrectedNow();
-    vibratePhone(50);
+    vibratePhone(55);
     if (roomState?.buzzer.status === 'armed' || roomState?.buzzer.status === 'arbitrating') {
       playBuzzerSound(me?.buzzerSound || buzzerSound);
     }
@@ -128,22 +129,21 @@ export function PhoneControllerView({
     return (
       <div className="phone-shell">
         <div className="glass-card" style={{ background: theme.cardBg }}>
-          <div style={{ textAlign: 'center', marginBottom: 16 }}>
-            <span className="tag" style={{ color: theme.accent }}>
-              📱 Zero-Install Phone Controller
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: '8px 0 4px' }}>
+          <div style={{ textAlign: 'center', marginBottom: 18 }}>
+            <div style={{ fontSize: '2.2rem', marginBottom: 4 }}>{theme.emoji}</div>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', margin: '0 0 6px' }}>
               Join the Party Room
             </h2>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
-              Play solo or as a mixed-generation couch team — no account needed!
+            <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--muted)' }}>
+              Zero install · Play solo or as a mixed-generation couch team
             </p>
           </div>
 
-          <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
             <div>
-              <label className="label">Room Code</label>
+              <label className="label" htmlFor="join-room-code">Room Code</label>
               <input
+                id="join-room-code"
                 className="input"
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
@@ -153,7 +153,7 @@ export function PhoneControllerView({
             </div>
 
             <div>
-              <label className="label">Joining As</label>
+              <span className="label">Joining As</span>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <button
                   type="button"
@@ -177,12 +177,14 @@ export function PhoneControllerView({
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="label">{isTeam ? 'Team Name' : 'Your Nickname'}</label>
+                <label className="label" htmlFor="join-player-name">
+                  {isTeam ? 'Team Name' : 'Your Nickname'}
+                </label>
                 {isTeam && (
                   <button
                     type="button"
                     className="btn"
-                    style={{ padding: '2px 8px', fontSize: '0.72rem', marginBottom: 5 }}
+                    style={{ padding: '3px 9px', fontSize: '0.73rem', marginBottom: 6 }}
                     onClick={() =>
                       setName(FUN_TEAM_NAMES[Math.floor(Math.random() * FUN_TEAM_NAMES.length)])
                     }
@@ -192,6 +194,7 @@ export function PhoneControllerView({
                 )}
               </div>
               <input
+                id="join-player-name"
                 className="input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -203,8 +206,11 @@ export function PhoneControllerView({
 
             {isTeam && (
               <div>
-                <label className="label">Teammate Names (Optional, comma separated)</label>
+                <label className="label" htmlFor="join-teammates">
+                  Teammate Names (Optional, comma separated)
+                </label>
                 <input
+                  id="join-teammates"
                   className="input"
                   value={membersText}
                   onChange={(e) => setMembersText(e.target.value)}
@@ -214,11 +220,11 @@ export function PhoneControllerView({
             )}
 
             <div>
-              <label className="label">
+              <span className="label">
                 {isTeam
                   ? 'Age Groups on Your Team (Select ALL that apply)'
                   : 'Your Age Group (For Smart Leveling)'}
-              </label>
+              </span>
               <div className="pill-select">
                 {AGE_GROUPS.map((ag) => (
                   <button
@@ -234,7 +240,7 @@ export function PhoneControllerView({
             </div>
 
             <div>
-              <label className="label">Pick Avatar</label>
+              <span className="label">Pick Avatar</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {AVATARS.map((av) => (
                   <button
@@ -251,7 +257,7 @@ export function PhoneControllerView({
             </div>
 
             <div>
-              <label className="label">Custom Buzzer Sound (Tap to Preview)</label>
+              <span className="label">Custom Buzzer Sound (Tap to Preview)</span>
               <div className="pill-select">
                 {BUZZER_SOUNDS.map((s) => (
                   <button
@@ -269,9 +275,14 @@ export function PhoneControllerView({
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary btn-lg" disabled={!connected}>
+            <button
+              id="join-room-submit"
+              type="submit"
+              className="btn btn-primary btn-lg"
+              disabled={!connected}
+            >
               <Zap size={18} />
-              {connected ? 'Join Game Room!' : 'Connecting...'}
+              {connected ? 'Enter Live Game Room' : 'Connecting...'}
             </button>
           </form>
         </div>
@@ -283,171 +294,321 @@ export function PhoneControllerView({
   const isPenalized = earlyLockoutUntil > nowTs;
   const myBuzzIndex = roomState.buzzer.entries.findIndex((e) => e.playerId === me.id);
   const myBuzzEntry = myBuzzIndex >= 0 ? roomState.buzzer.entries[myBuzzIndex] : null;
+  const isMyTurnResponder =
+    myBuzzIndex >= 0 && myBuzzIndex === roomState.buzzer.activeResponderIndex;
+
   const calledSet = new Set(roomState.tambola.calledNumbers);
   const activeMarkedSet = autoMarkTambola
     ? calledSet
     : new Set(manualMarked.filter((n) => calledSet.has(n)));
 
-  const buzzerVisualClass = isPenalized
+  const buzzerVariant: Buzzer3DVariant = isPenalized
     ? 'penalty'
-    : myBuzzIndex === 0 && roomState.buzzer.status === 'resolved'
+    : (myBuzzIndex === 0 && roomState.buzzer.status === 'resolved') || isMyTurnResponder
       ? 'winner'
-      : roomState.buzzer.status === 'armed' || roomState.buzzer.status === 'arbitrating'
-        ? 'armed'
-        : 'locked';
+      : myBuzzIndex > 0
+        ? 'runnerup'
+        : roomState.buzzer.status === 'armed' || roomState.buzzer.status === 'arbitrating'
+          ? 'armed'
+          : 'locked';
+
+  const buzzerHeadline = isPenalized
+    ? 'LOCKED!'
+    : buzzerVariant === 'winner'
+      ? isMyTurnResponder && myBuzzIndex > 0
+        ? 'YOUR TURN!'
+        : 'YOU’RE #1!'
+      : myBuzzEntry
+        ? `RANK #${myBuzzIndex + 1}`
+        : buzzerVariant === 'armed'
+          ? 'BUZZ!'
+          : 'HOLD';
+
+  const buzzerSublabel = isPenalized
+    ? 'Early Tap Penalty'
+    : buzzerVariant === 'winner'
+      ? '0 ms · Speak Up!'
+      : myBuzzEntry
+        ? `+${myBuzzEntry.deltaMs} ms behind #1`
+        : buzzerVariant === 'armed'
+          ? 'Tap Dome Fast'
+          : 'Waiting for Host';
+
+  const buzzerLedText = isPenalized
+    ? 'PENALTY · 1.5S LOCKOUT'
+    : buzzerVariant === 'winner'
+      ? 'FASTEST THUMB · #1 ON TV'
+      : myBuzzEntry
+        ? `BUZZED #${myBuzzIndex + 1} · +${myBuzzEntry.deltaMs} MS`
+        : buzzerVariant === 'armed'
+          ? `LIVE · SYNCED ${rttMs}MS RTT`
+          : `STANDBY · ROOM ${roomState.code}`;
 
   return (
     <div className="phone-shell">
-      {/* Player Status Bar */}
+      {/* Player Identity & Millisecond Sync Header */}
       <div
         className="glass-card"
         style={{
-          padding: '12px 16px',
+          padding: '13px 16px',
           marginBottom: 14,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderLeft: `6px solid ${me.color}`,
           background: theme.cardBg
         }}
       >
-        <div>
-          <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>
-            {me.avatar} {me.name} {me.isTeam && <span className="age-chip">TEAM</span>}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Wifi size={12} color="#4ade80" />
-            Synced · RTT {rttMs}ms · Offset {clockOffsetMs >= 0 ? `+${clockOffsetMs}` : clockOffsetMs}ms
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            className="player-color-dot"
+            style={{ width: 12, height: 12, background: me.color, boxShadow: `0 0 10px ${me.color}` }}
+          />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>{me.avatar}</span>
+              <span>{me.name}</span>
+              {me.isTeam && <span className="age-chip">TEAM</span>}
+            </div>
+            <div style={{ fontSize: '0.73rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Wifi size={11} color="#4ade80" />
+              <span>
+                RTT {rttMs}ms · Offset {clockOffsetMs >= 0 ? `+${clockOffsetMs}` : clockOffsetMs}ms
+              </span>
+            </div>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', color: theme.accent }}>
             {me.score} pts
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Room {roomState.code}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{roomState.code}</div>
         </div>
       </div>
 
-      {/* GAME: LOBBY WAITING */}
+      {/* GAME: LOBBY WAITING (WITH INTERACTIVE 3D TEST BUZZER!) */}
       {roomState.activeGame === 'lobby' && (
         <div className="glass-card" style={{ textAlign: 'center', background: theme.cardBg }}>
-          <div style={{ fontSize: '3.2rem', marginBottom: 8 }}>{theme.emoji}</div>
-          <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 8px' }}>You’re In! Watch the TV</h2>
-          <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-            Your phone is calibrated to the millisecond clock. As soon as the Host starts a game, your controller switches automatically!
-          </p>
+          <div className="live-question-card" style={{ marginBottom: 14 }}>
+            <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+              <span>{theme.emoji} Connected to {roomState.code}</span>
+            </div>
+            <h2 className="live-question-title">Warm Up Your 3D Buzzer!</h2>
+            <p style={{ margin: '6px 0 0', color: 'var(--muted)', fontSize: '0.86rem' }}>
+              Your phone is synced to the millisecond clock. Test your buzzer below while the Host picks a game!
+            </p>
+          </div>
+
+          <ArcadeBuzzer3D
+            id="lobby-warmup-buzzer"
+            variant="armed"
+            headline="TEST"
+            sublabel="Tap for Sound"
+            ledReadout={`READY · ${me.buzzerSound.toUpperCase()} SFX`}
+            size="compact"
+            onPress={() => {
+              playBuzzerSound(me.buzzerSound);
+              vibratePhone(45);
+            }}
+          />
+
           <button
+            type="button"
             className="btn"
-            style={{ marginTop: 10 }}
             onClick={() => {
               playBuzzerSound(me.buzzerSound);
               vibratePhone(40);
             }}
           >
-            <Volume2 size={16} /> Test My Buzzer Sound
+            <Volume2 size={15} /> Preview My Buzzer Audio
           </button>
         </div>
       )}
 
-      {/* GAME: UNIVERSAL MILLISECOND BUZZER */}
+      {/* GAME 1: UNIVERSAL MILLISECOND BUZZER + LIVE QUESTION ON PHONE */}
       {roomState.activeGame === 'buzzer' && (
-        <div className="glass-card" style={{ textAlign: 'center', background: theme.cardBg }}>
-          <p style={{ margin: '0 0 14px', fontWeight: 700, color: 'var(--muted)' }}>
-            {roomState.buzzer.questionLabel}
-          </p>
-          <button
-            className={`giant-buzzer ${buzzerVisualClass}`}
-            disabled={isPenalized}
-            onPointerDown={handleBuzz}
-          >
-            <span style={{ fontSize: '3rem' }}>
-              {isPenalized
-                ? '⛔'
-                : buzzerVisualClass === 'winner'
-                  ? '🏆'
-                  : buzzerVisualClass === 'armed'
-                    ? '🚨'
-                    : '🔒'}
-            </span>
-            <span>
-              {isPenalized
-                ? 'LOCKED OUT!'
-                : buzzerVisualClass === 'winner'
-                  ? 'YOU ARE #1!'
-                  : myBuzzEntry
-                    ? `#${myBuzzIndex + 1} (+${myBuzzEntry.deltaMs} ms)`
-                    : buzzerVisualClass === 'armed'
-                      ? 'BUZZ NOW!'
-                      : 'WAIT FOR GREEN'}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* GAME: GUESS THE WORD & EMOJI */}
-      {roomState.activeGame === 'emoji_word' && roomState.emojiWord.currentItem && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
-          <span className="tag" style={{ color: theme.accent }}>
-            {roomState.emojiWord.currentItem.roundTitle}
-          </span>
-          <p style={{ color: 'var(--muted)', fontSize: '0.88rem', margin: '8px 0 14px' }}>
-            Buzz in fast to shout aloud, OR type the answer directly below for +100 pts!
-          </p>
+          <div className="live-question-card" style={{ textAlign: 'center' }}>
+            <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+              <span>🚨 Live Round Prompt</span>
+            </div>
+            <h2 className="live-question-title">{roomState.buzzer.questionLabel}</h2>
+          </div>
 
-          <button
-            className={`giant-buzzer ${buzzerVisualClass}`}
-            style={{ minHeight: 145, fontSize: '1.6rem', marginBottom: 14 }}
+          <ArcadeBuzzer3D
+            id="universal-3d-buzzer"
+            variant={buzzerVariant}
+            headline={buzzerHeadline}
+            sublabel={buzzerSublabel}
+            ledReadout={buzzerLedText}
             disabled={isPenalized}
-            onPointerDown={handleBuzz}
-          >
-            <span>
-              {buzzerVisualClass === 'winner'
-                ? '🏆 YOU BUZZED #1!'
-                : myBuzzEntry
-                  ? `#${myBuzzIndex + 1} (+${myBuzzEntry.deltaMs} ms)`
-                  : '🚨 BUZZ IN TO SHOUT'}
-            </span>
-          </button>
+            onPress={handleBuzz}
+          />
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!emojiGuess.trim()) return;
-              send({ type: 'emoji_guess', guess: emojiGuess.trim() });
-              setEmojiGuess('');
-            }}
-            style={{ display: 'flex', gap: 8 }}
-          >
-            <input
-              className="input"
-              value={emojiGuess}
-              onChange={(e) => setEmojiGuess(e.target.value)}
-              placeholder="Or type the answer here..."
-            />
-            <button type="submit" className="btn btn-primary">
-              <Send size={16} />
-            </button>
-          </form>
-
-          {roomState.emojiWord.showKidsHint && roomState.emojiWord.currentItem.kidsHint && (
-            <div style={{ marginTop: 12, color: '#7dd3fc', fontWeight: 700, fontSize: '0.88rem' }}>
-              🚀 Kids Hint: {roomState.emojiWord.currentItem.kidsHint}
+          {roomState.buzzer.entries.length > 0 && (
+            <div className="podium-list">
+              {roomState.buzzer.entries.slice(0, 4).map((entry, idx) => (
+                <div
+                  key={entry.playerId}
+                  className={`podium-item ${idx === roomState.buzzer.activeResponderIndex ? 'first' : ''}`}
+                  style={{ padding: '10px 14px' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800 }}>
+                    <span className="player-color-dot" style={{ background: entry.color }} />
+                    <span>
+                      #{idx + 1} {entry.avatar} {entry.playerName}
+                    </span>
+                  </div>
+                  <span className="ms-badge" style={{ fontSize: '0.8rem' }}>
+                    {idx === 0 ? '0 ms · 1ST' : `+${entry.deltaMs} ms`}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>
       )}
 
-      {/* GAME: TAMBOLA / HOUSIE TICKET */}
+      {/* GAME 2: GUESS THE WORD & EMOJI — LIVE PUZZLE ON PHONE + 3D BUZZER! */}
+      {roomState.activeGame === 'emoji_word' && roomState.emojiWord.currentItem && (
+        <div className="glass-card" style={{ background: theme.cardBg }}>
+          <div className="live-question-card">
+            <div className="live-question-eyebrow">
+              <span>{roomState.emojiWord.currentItem.roundTitle}</span>
+              <span>
+                #{roomState.emojiWord.index + 1}/{roomState.emojiWord.totalItems}
+              </span>
+            </div>
+
+            {/* Renders the exact Emoji Clue, Scrambled Tiles, or Visual Rebus right on the phone! */}
+            <RebusRenderer
+              item={roomState.emojiWord.currentItem}
+              accent={theme.accent}
+              compact
+            />
+
+            {roomState.emojiWord.showKidsHint && roomState.emojiWord.currentItem.kidsHint && (
+              <div
+                style={{
+                  marginTop: 10,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(56, 189, 248, 0.16)',
+                  border: '1px solid rgba(56, 189, 248, 0.4)',
+                  color: '#bae6fd',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  textAlign: 'center'
+                }}
+              >
+                🚀 Kids Hint: {roomState.emojiWord.currentItem.kidsHint}
+              </div>
+            )}
+
+            {roomState.emojiWord.revealed && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '12px 14px',
+                  borderRadius: 14,
+                  background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(251, 191, 36, 0.2))',
+                  border: '1px solid rgba(74, 222, 128, 0.6)',
+                  textAlign: 'center'
+                }}
+              >
+                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#bbf7d0' }}>
+                  {roomState.emojiWord.solvedBy
+                    ? `🎉 SOLVED BY ${roomState.emojiWord.solvedBy.toUpperCase()}!`
+                    : 'ANSWER REVEALED'}
+                </div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', marginTop: 2 }}>
+                  {roomState.emojiWord.currentItem.answer}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <ArcadeBuzzer3D
+            id="emoji-3d-buzzer"
+            variant={buzzerVariant}
+            headline={buzzerHeadline}
+            sublabel={buzzerSublabel}
+            ledReadout={buzzerLedText}
+            size="compact"
+            disabled={isPenalized || roomState.emojiWord.revealed}
+            onPress={handleBuzz}
+          />
+
+          {!roomState.emojiWord.revealed && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!emojiGuess.trim()) return;
+                send({ type: 'emoji_guess', guess: emojiGuess.trim() });
+                setEmojiGuess('');
+              }}
+              style={{ display: 'flex', gap: 8, marginTop: 4 }}
+            >
+              <input
+                className="input"
+                value={emojiGuess}
+                onChange={(e) => setEmojiGuess(e.target.value)}
+                placeholder="Or type exact answer for instant +100 pts..."
+              />
+              <button type="submit" className="btn btn-primary" aria-label="Submit Answer">
+                <Send size={16} />
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* GAME 3: TAMBOLA / HOUSIE TICKET + LIVE CALL CARD */}
       {roomState.activeGame === 'tambola' && me.tambolaTicket && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <div
+            className="live-question-card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '14px 16px'
+            }}
+          >
             <div>
-              <strong>🎟️ Your Tambola Ticket</strong>
-              <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                Current Ball: <strong style={{ color: theme.accent }}>{roomState.tambola.currentNumber ?? '--'}</strong>
+              <div className="live-question-eyebrow" style={{ marginBottom: 4 }}>
+                <span>🎱 Live Caller Ball ({roomState.tambola.calledNumbers.length}/90)</span>
+              </div>
+              <div style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
+                Last 5:{' '}
+                <strong style={{ color: '#fff' }}>
+                  {roomState.tambola.calledNumbers.slice(-5).reverse().join(' · ') || 'Waiting'}
+                </strong>
               </div>
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700 }}>
+            <div
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                background: `linear-gradient(145deg, ${theme.accent}, ${theme.accentSecondary})`,
+                color: '#0f172a',
+                display: 'grid',
+                placeItems: 'center',
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.65rem',
+                fontWeight: 800,
+                boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
+                flexShrink: 0
+              }}
+            >
+              {roomState.tambola.currentNumber ?? '--'}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <strong style={{ fontSize: '0.92rem' }}>🎟️ Your Tambola Ticket</strong>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={autoMarkTambola}
@@ -484,7 +645,7 @@ export function PhoneControllerView({
           </div>
 
           <div style={{ marginTop: 14 }}>
-            <div className="label">Tap to Claim (Auto-Verified!)</div>
+            <span className="label">Tap to Claim Prize (Server Verified)</span>
             <div className="pill-select">
               {[
                 { key: 'early5', label: 'Early 5' },
@@ -499,6 +660,7 @@ export function PhoneControllerView({
                 return (
                   <button
                     key={c.key}
+                    type="button"
                     className={`btn ${claimedBy ? '' : 'btn-primary'}`}
                     disabled={Boolean(claimedBy)}
                     onClick={() => send({ type: 'tambola_claim', claimType: c.key })}
@@ -512,7 +674,7 @@ export function PhoneControllerView({
         </div>
       )}
 
-      {/* GAME: AGE-ADAPTIVE GK & MATH QUIZ */}
+      {/* GAME 4: AGE-ADAPTIVE GK & MATH — LIVE QUESTION + 3D BUZZER + OPTIONS! */}
       {roomState.activeGame === 'gk_math' && roomState.gkMath.question && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
           {(() => {
@@ -521,24 +683,36 @@ export function PhoneControllerView({
             const myAnswer = roomState.gkMath.answers[me.id];
             return (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <span className="tag" style={{ color: theme.accent }}>
-                    {useKidsQuiz ? '🚀 Kids Smart Level' : q.category}
-                  </span>
-                  {q.kidsVariant && (
-                    <button
-                      className="btn"
-                      style={{ padding: '4px 9px', fontSize: '0.75rem' }}
-                      onClick={() => setUseKidsQuiz((k) => !k)}
-                    >
-                      Switch to {useKidsQuiz ? 'Standard' : 'Kids Level'}
-                    </button>
-                  )}
+                <div className="live-question-card">
+                  <div className="live-question-eyebrow">
+                    <span>{useKidsQuiz ? '🚀 Kids Smart Level' : q.category}</span>
+                    {q.kidsVariant && (
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '3px 9px', fontSize: '0.72rem' }}
+                        onClick={() => setUseKidsQuiz((k) => !k)}
+                      >
+                        Switch to {useKidsQuiz ? 'Standard' : 'Kids Level'}
+                      </button>
+                    )}
+                  </div>
+                  <h2 className="live-question-title">{activeQ.question}</h2>
                 </div>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', margin: '0 0 12px' }}>
-                  {activeQ.question}
-                </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+
+                {/* Compact 3D Buzzer right under the question for fastest-finger buzz-in! */}
+                <ArcadeBuzzer3D
+                  id="gk-3d-buzzer"
+                  variant={buzzerVariant}
+                  headline={buzzerHeadline}
+                  sublabel={buzzerSublabel}
+                  ledReadout={buzzerLedText}
+                  size="compact"
+                  disabled={isPenalized || roomState.gkMath.revealed}
+                  onPress={handleBuzz}
+                />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
                   {activeQ.options.map((opt, idx) => {
                     const selected = myAnswer?.optionIndex === idx;
                     const showResult = roomState.gkMath.revealed;
@@ -546,6 +720,7 @@ export function PhoneControllerView({
                     return (
                       <button
                         key={idx}
+                        type="button"
                         className={`quiz-option ${
                           showResult
                             ? isCorrect
@@ -563,18 +738,35 @@ export function PhoneControllerView({
                           send({ type: 'gk_answer', optionIndex: idx, usesKidsVariant: useKidsQuiz });
                         }}
                       >
-                        <strong style={{ color: theme.accent, marginRight: 8 }}>
-                          {['A', 'B', 'C', 'D'][idx]}.
-                        </strong>
-                        {opt}
+                        <span className="quiz-option-letter" style={{ color: theme.accent }}>
+                          {['A', 'B', 'C', 'D'][idx]}
+                        </span>
+                        <span>{opt}</span>
                       </button>
                     );
                   })}
                 </div>
+
                 {myAnswer && !roomState.gkMath.revealed && (
-                  <p style={{ textAlign: 'center', color: '#7dd3fc', fontWeight: 700, marginBottom: 0 }}>
-                    ✅ Locked in! Watch the TV for the reveal.
+                  <p style={{ textAlign: 'center', color: '#7dd3fc', fontWeight: 700, margin: '12px 0 0' }}>
+                    ✅ Answer locked in! Waiting for reveal...
                   </p>
+                )}
+
+                {roomState.gkMath.revealed && (
+                  <div
+                    style={{
+                      marginTop: 14,
+                      padding: '12px 14px',
+                      borderRadius: 14,
+                      background: 'rgba(251, 191, 36, 0.14)',
+                      border: '1px solid rgba(251, 191, 36, 0.4)',
+                      fontSize: '0.86rem',
+                      lineHeight: 1.45
+                    }}
+                  >
+                    <strong>💡 Did You Know?</strong> {q.didYouKnow}
+                  </div>
                 )}
               </div>
             );
@@ -582,17 +774,21 @@ export function PhoneControllerView({
         </div>
       )}
 
-      {/* GAME: MEMORY & PATTERN CLASH */}
+      {/* GAME 5: MEMORY & PATTERN CLASH */}
       {roomState.activeGame === 'memory' && (
         <div className="glass-card" style={{ textAlign: 'center', background: theme.cardBg }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px' }}>🧠 Memory Pattern</h3>
-          <p style={{ margin: '0 0 10px', fontSize: '0.86rem', color: 'var(--muted)' }}>
-            {roomState.memory.phase === 'memorize'
-              ? '👀 Look up at the TV and memorize the glowing tiles!'
-              : roomState.memory.submissions[me.id]
-                ? '✅ Pattern submitted! Check the TV leaderboard.'
-                : `Tap ${roomState.memory.pattern.length} tiles that glowed on TV!`}
-          </p>
+          <div className="live-question-card">
+            <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+              <span>🧠 Round #{roomState.memory.round} · {roomState.memory.gridSize}×{roomState.memory.gridSize} Grid</span>
+            </div>
+            <h2 className="live-question-title">
+              {roomState.memory.phase === 'memorize'
+                ? '👀 Watch TV & Memorize Tiles!'
+                : roomState.memory.submissions[me.id]
+                  ? '✅ Pattern Locked In!'
+                  : `Tap the ${roomState.memory.pattern.length} Glowing Tiles!`}
+            </h2>
+          </div>
 
           <div
             className="memory-grid"
@@ -600,11 +796,13 @@ export function PhoneControllerView({
           >
             {Array.from({ length: roomState.memory.gridSize * roomState.memory.gridSize }, (_, idx) => {
               const isPicked = memoryPicked.includes(idx);
+              const isRevealedLit =
+                roomState.memory.phase === 'reveal' && roomState.memory.pattern.includes(idx);
               return (
                 <button
                   key={idx}
                   type="button"
-                  className={`memory-cell ${isPicked ? 'picked' : ''}`}
+                  className={`memory-cell ${isRevealedLit ? 'lit' : isPicked ? 'picked' : ''}`}
                   disabled={roomState.memory.phase !== 'recall' || Boolean(roomState.memory.submissions[me.id])}
                   onClick={() => {
                     vibratePhone(20);
@@ -619,6 +817,7 @@ export function PhoneControllerView({
 
           {roomState.memory.phase === 'recall' && !roomState.memory.submissions[me.id] && (
             <button
+              type="button"
               className="btn btn-primary btn-lg"
               style={{ width: '100%' }}
               onClick={() => {
@@ -632,20 +831,29 @@ export function PhoneControllerView({
         </div>
       )}
 
-      {/* GAME: WORD RUSH */}
+      {/* GAME 6: WORD RUSH */}
       {roomState.activeGame === 'word_rush' && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', margin: '0 0 8px', textAlign: 'center' }}>
-            🔤 Tap Letters or Type Words!
-          </h3>
+          <div className="live-question-card" style={{ textAlign: 'center' }}>
+            <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+              <span>🔤 45-Second Word Sprint</span>
+            </div>
+            <h2 className="live-question-title" style={{ fontSize: '1.15rem' }}>
+              {roomState.wordRush.themeHint}
+            </h2>
+          </div>
+
           <div className="scramble-tiles" style={{ marginBottom: 14 }}>
             {roomState.wordRush.letters.map((l, idx) => (
               <button
                 key={`${l}-${idx}`}
                 type="button"
                 className="scramble-tile"
-                style={{ width: 48, height: 54, fontSize: '1.4rem', cursor: 'pointer' }}
-                onClick={() => setWordDraft((w) => w + l)}
+                style={{ width: 46, height: 52, fontSize: '1.35rem', cursor: 'pointer' }}
+                onClick={() => {
+                  vibratePhone(15);
+                  setWordDraft((w) => w + l);
+                }}
               >
                 {l}
               </button>
@@ -664,59 +872,58 @@ export function PhoneControllerView({
               className="input"
               value={wordDraft}
               onChange={(e) => setWordDraft(e.target.value.toUpperCase())}
-              placeholder="Build 3+ letter words..."
+              placeholder="Tap tiles or type 3+ letter words..."
               disabled={!roomState.wordRush.active}
             />
             <button type="submit" className="btn btn-primary" disabled={!roomState.wordRush.active}>
               Submit
             </button>
           </form>
+          {(roomState.wordRush.submissions[me.id] || []).length > 0 && (
+            <div style={{ marginTop: 12, fontSize: '0.82rem', color: '#a7f3d0' }}>
+              Your words: <strong>{(roomState.wordRush.submissions[me.id] || []).join(' · ')}</strong>
+            </div>
+          )}
           {!roomState.wordRush.active && (
-            <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: '0.84rem' }}>
-              Waiting for Host to press Start 45s Word Sprint on TV!
+            <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: '0.84rem', marginBottom: 0 }}>
+              Waiting for Host to press Start 45s Word Sprint!
             </p>
           )}
         </div>
       )}
 
-      {/* GAME: VAULT BREAKERS PRIVATE CLUE */}
+      {/* GAME 7: VAULT BREAKERS PRIVATE CLUE */}
       {roomState.activeGame === 'vault' && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
-          <span className="tag" style={{ color: theme.accent }}>
-            🤫 YOUR PRIVATE SECRET CLUE (READ ALOUD!)
-          </span>
-          <div
-            style={{
-              margin: '12px 0 18px',
-              padding: 16,
-              borderRadius: 16,
-              background: 'rgba(251, 191, 36, 0.14)',
-              border: '2px solid #fbbf24',
-              fontSize: '1.05rem',
-              fontWeight: 700
-            }}
-          >
-            {roomState.vault.cluesByPlayer[me.id]?.clue ||
-              'Talk with your teammates to combine all 4 dial clues!'}
+          <div className="live-question-card">
+            <div className="live-question-eyebrow">
+              <span>🔐 {roomState.vault.missionTitle}</span>
+            </div>
+            <h2 className="live-question-title" style={{ fontSize: '1.15rem' }}>
+              {roomState.vault.cluesByPlayer[me.id]?.clue ||
+                'Talk with your teammates to combine all 4 dial clues!'}
+            </h2>
           </div>
 
-          <div className="label" style={{ textAlign: 'center' }}>
-            Spin Any Vault Dial Together (Updates Live on TV!)
-          </div>
+          <span className="label" style={{ textAlign: 'center' }}>
+            Spin Any Vault Dial Together (Updates Live on TV)
+          </span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             {roomState.vault.dials.map((d, idx) => (
               <div key={idx} style={{ textAlign: 'center' }}>
                 <button
+                  type="button"
                   className="btn"
                   style={{ width: '100%' }}
                   onClick={() => send({ type: 'vault_dial', dialIndex: idx, digit: (d + 1) % 10 })}
                 >
                   ▲
                 </button>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', margin: '6px 0', color: theme.accent }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', margin: '8px 0', color: theme.accent }}>
                   {d}
                 </div>
                 <button
+                  type="button"
                   className="btn"
                   style={{ width: '100%' }}
                   onClick={() => send({ type: 'vault_dial', dialIndex: idx, digit: (d + 9) % 10 })}
@@ -729,36 +936,84 @@ export function PhoneControllerView({
         </div>
       )}
 
-      {/* GAME: MILLISECOND REFLEX DUEL */}
+      {/* GAME 8: MILLISECOND REFLEX DUEL WITH 3D ARCADE BUZZER! */}
       {roomState.activeGame === 'reflex' && (
         <div className="glass-card" style={{ textAlign: 'center', background: theme.cardBg }}>
-          <button
-            className={`giant-buzzer ${
-              roomState.reflex.phase === 'go'
+          {(() => {
+            const myResult = roomState.reflex.results.find((r) => r.playerId === me.id);
+            const reflexVariant: Buzzer3DVariant = myResult
+              ? myResult.falseStart
+                ? 'penalty'
+                : 'winner'
+              : roomState.reflex.phase === 'go'
                 ? 'armed'
                 : roomState.reflex.phase === 'fakeout'
-                  ? 'penalty'
-                  : 'locked'
-            }`}
-            onPointerDown={() => {
-              vibratePhone(45);
-              send({ type: 'reflex_tap', correctedTs: getCorrectedNow() });
-            }}
-          >
-            <span>
-              {roomState.reflex.phase === 'go'
-                ? '🟢 TAP NOW!!'
-                : roomState.reflex.phase === 'fakeout'
-                  ? '🔵 FAKE OUT! HOLD!'
-                  : roomState.reflex.phase === 'waiting'
-                    ? '⏳ WAIT FOR GREEN...'
-                    : 'Watch TV to Start'}
-            </span>
-          </button>
+                  ? 'fakeout'
+                  : 'locked';
+
+            return (
+              <>
+                <div className="live-question-card">
+                  <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+                    <span>⚡ Millisecond Reflex Showdown</span>
+                  </div>
+                  <h2 className="live-question-title">
+                    {roomState.reflex.phase === 'go'
+                      ? '🟢 GREEN LIGHT — SLAM THE BUZZER!'
+                      : roomState.reflex.phase === 'fakeout'
+                        ? '🔵 FAKE-OUT! DO NOT PRESS!'
+                        : roomState.reflex.phase === 'waiting'
+                          ? '⏳ HANDS READY… WAIT FOR GREEN!'
+                          : 'Watch Host Screen for Next Round'}
+                  </h2>
+                </div>
+
+                <ArcadeBuzzer3D
+                  id="reflex-3d-buzzer"
+                  variant={reflexVariant}
+                  headline={
+                    myResult
+                      ? myResult.falseStart
+                        ? 'TOO EARLY!'
+                        : `${myResult.reactionMs} MS`
+                      : roomState.reflex.phase === 'go'
+                        ? 'TAP NOW!'
+                        : roomState.reflex.phase === 'fakeout'
+                          ? 'HOLD!'
+                          : 'WAIT'
+                  }
+                  sublabel={
+                    myResult
+                      ? myResult.falseStart
+                        ? 'False Start Penalty'
+                        : 'Exact Reaction Time'
+                      : 'Millisecond Calibrated'
+                  }
+                  ledReadout={
+                    myResult
+                      ? myResult.falseStart
+                        ? 'FALSE START RECORDED'
+                        : `REACTION · ${myResult.reactionMs} MS`
+                      : `ARMED · ${rttMs}MS RTT`
+                  }
+                  disabled={Boolean(myResult) || roomState.reflex.phase === 'idle'}
+                  onPress={() => {
+                    vibratePhone(55);
+                    if (roomState.reflex.phase === 'go') {
+                      playBuzzerSound(me.buzzerSound);
+                    } else {
+                      playErrorBuzz();
+                    }
+                    send({ type: 'reflex_tap', correctedTs: getCorrectedNow() });
+                  }}
+                />
+              </>
+            );
+          })()}
         </div>
       )}
 
-      {/* GAME: AI TREASURE HUNT CLUE CARD */}
+      {/* GAME 9: AI TREASURE HUNT CLUE CARD */}
       {roomState.activeGame === 'treasure' && (
         <div className="glass-card" style={{ background: theme.cardBg }}>
           {(() => {
@@ -775,17 +1030,32 @@ export function PhoneControllerView({
             }
             return (
               <div>
-                <span className="tag" style={{ color: theme.accent }}>
-                  🗺️ Clue #{clue.step} of {roomState.treasure.clues.length} ({clue.hintStyle})
-                </span>
-                <p style={{ fontSize: '1.15rem', fontWeight: 700, lineHeight: 1.5, margin: '12px 0' }}>
-                  “{clue.hint}”
-                </p>
-                {(me.ageGroups.includes('kids') || me.ageGroups.includes('little')) && (
-                  <div style={{ padding: 10, borderRadius: 12, background: 'rgba(56,189,248,0.16)', marginBottom: 14, fontSize: '0.88rem' }}>
-                    🚀 Kids Helper: {clue.kidsHint}
+                <div className="live-question-card">
+                  <div className="live-question-eyebrow">
+                    <span>
+                      🗺️ Clue #{clue.step} of {roomState.treasure.clues.length} ({clue.hintStyle})
+                    </span>
                   </div>
-                )}
+                  <h2 className="live-question-title" style={{ fontSize: '1.22rem' }}>
+                    “{clue.hint}”
+                  </h2>
+                  {(me.ageGroups.includes('kids') || me.ageGroups.includes('little')) && (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: '8px 12px',
+                        borderRadius: 10,
+                        background: 'rgba(56,189,248,0.16)',
+                        fontSize: '0.85rem',
+                        color: '#bae6fd',
+                        fontWeight: 700
+                      }}
+                    >
+                      🚀 Kids Helper: {clue.kidsHint}
+                    </div>
+                  )}
+                </div>
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -799,7 +1069,7 @@ export function PhoneControllerView({
                     className="input"
                     value={treasureCode}
                     onChange={(e) => setTreasureCode(e.target.value)}
-                    placeholder="Enter 3-digit secret code..."
+                    placeholder="Enter 3-digit secret slip code..."
                   />
                   <button type="submit" className="btn btn-primary">
                     <KeyRound size={16} /> Unlock

@@ -8,6 +8,7 @@ export interface ThemeConfig {
   tagline: string;
   bgGradient: string;
   cardBg: string;
+  stageBg: string;
   accent: string;
   accentSecondary: string;
   badgeBg: string;
@@ -22,14 +23,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     name: "New Year's Eve",
     shortName: 'NYE',
     emoji: '🎆',
-    tagline: 'Midnight Gold & Countdown Fireworks',
-    bgGradient: 'radial-gradient(circle at 20% 20%, #1e1b4b 0%, #090d1f 55%, #020617 100%)',
-    cardBg: 'rgba(15, 23, 42, 0.82)',
+    tagline: 'Midnight Sapphire, Champagne Gold & Countdown Spark',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #172554 0%, #0b1120 52%, #040711 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(19, 28, 49, 0.92), rgba(10, 15, 29, 0.95))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.14), rgba(7, 11, 22, 0.92) 70%)',
     accent: '#fbbf24',
-    accentSecondary: '#ec4899',
-    badgeBg: 'rgba(251, 191, 36, 0.16)',
+    accentSecondary: '#f43f5e',
+    badgeBg: 'rgba(251, 191, 36, 0.15)',
     particles: ['🎆', '✨', '🥂', '🎉', '🕛'],
-    confettiColors: ['#fbbf24', '#f472b6', '#38bdf8', '#ffffff'],
+    confettiColors: ['#fbbf24', '#f43f5e', '#38bdf8', '#ffffff'],
     tambolaGreeting: 'Countdown to midnight — eyes down for lucky numbers!'
   },
   diwali: {
@@ -37,14 +40,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     name: 'Diwali & Indian Festivals',
     shortName: 'Diwali',
     emoji: '🪔',
-    tagline: 'Royal Marigold, Diya Glow & Rangoli',
-    bgGradient: 'radial-gradient(circle at 25% 15%, #7c2d12 0%, #3b0764 55%, #1a0626 100%)',
-    cardBg: 'rgba(42, 12, 46, 0.84)',
+    tagline: 'Royal Marigold, Warm Terracotta & Golden Diya Glow',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #7c2d12 0%, #3b0d11 52%, #140608 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(58, 18, 20, 0.92), rgba(28, 9, 12, 0.95))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.18), rgba(24, 7, 10, 0.92) 70%)',
     accent: '#f59e0b',
-    accentSecondary: '#f43f5e',
+    accentSecondary: '#fb7185',
     badgeBg: 'rgba(245, 158, 11, 0.18)',
     particles: ['🪔', '✨', '🌺', '🎇', '🍬'],
-    confettiColors: ['#f59e0b', '#fb7185', '#facc15', '#c084fc'],
+    confettiColors: ['#f59e0b', '#fb7185', '#facc15', '#34d399'],
     tambolaGreeting: 'Shubh Deepavali! Let the Housie & Trivia celebration begin!'
   },
   christmas: {
@@ -52,29 +57,33 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     name: 'Christmas & Winter',
     shortName: 'Christmas',
     emoji: '🎄',
-    tagline: 'Cozy Fireplace, Snowfall & Sleigh Bells',
-    bgGradient: 'radial-gradient(circle at 20% 15%, #14532d 0%, #064e3b 45%, #1f1024 100%)',
-    cardBg: 'rgba(12, 44, 34, 0.84)',
-    accent: '#ef4444',
-    accentSecondary: '#fde047',
-    badgeBg: 'rgba(239, 68, 68, 0.18)',
+    tagline: 'Evergreen Pine, Sleigh Crimson & Fireplace Gold',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #14532d 0%, #07291e 54%, #04130e 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(14, 49, 36, 0.92), rgba(7, 26, 20, 0.96))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(239, 68, 68, 0.14), rgba(5, 22, 16, 0.92) 70%)',
+    accent: '#facc15',
+    accentSecondary: '#ef4444',
+    badgeBg: 'rgba(250, 204, 21, 0.16)',
     particles: ['🎄', '❄️', '🎁', '⛄', '🔔'],
     confettiColors: ['#ef4444', '#22c55e', '#fde047', '#ffffff'],
     tambolaGreeting: 'Ho Ho Ho! Check your stockings and dab those numbers!'
   },
   halloween: {
     id: 'halloween',
-    name: 'Halloween Spookfest',
+    name: 'Halloween Lantern Night',
     shortName: 'Halloween',
     emoji: '🎃',
-    tagline: 'Spooky Violet & Pumpkin Neon',
-    bgGradient: 'radial-gradient(circle at 30% 15%, #4c1d95 0%, #1e1033 55%, #090412 100%)',
-    cardBg: 'rgba(28, 16, 48, 0.86)',
+    tagline: 'Obsidian Charcoal, Jack-o’-Lantern Ember & Ecto Lime',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #431407 0%, #18181b 54%, #09090b 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(36, 24, 20, 0.93), rgba(16, 14, 16, 0.96))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(249, 115, 22, 0.17), rgba(12, 11, 13, 0.93) 70%)',
     accent: '#fb923c',
-    accentSecondary: '#a855f7',
+    accentSecondary: '#84cc16',
     badgeBg: 'rgba(251, 146, 60, 0.18)',
-    particles: ['🎃', '👻', '🦇', '🕸️', '🍬'],
-    confettiColors: ['#fb923c', '#a855f7', '#84cc16', '#fde047'],
+    particles: ['🎃', '👻', '🦇', '🕯️', '🍬'],
+    confettiColors: ['#fb923c', '#84cc16', '#fde047', '#f97316'],
     tambolaGreeting: 'No tricks, only treats — buzz in before the ghosts do!'
   },
   valentine: {
@@ -82,14 +91,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     name: "Valentine's & Date Night",
     shortName: "Valentine's",
     emoji: '💖',
-    tagline: 'Rose Gold, Neon Pink & Sparkle',
-    bgGradient: 'radial-gradient(circle at 25% 15%, #831843 0%, #4c0519 55%, #1c0514 100%)',
-    cardBg: 'rgba(62, 10, 34, 0.84)',
-    accent: '#f472b6',
+    tagline: 'Velvet Rosewood, Warm Coral & Champagne Gold',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #881337 0%, #3f091d 54%, #19040c 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(66, 12, 33, 0.92), rgba(31, 6, 17, 0.96))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(251, 113, 133, 0.16), rgba(24, 5, 13, 0.92) 70%)',
+    accent: '#fb7185',
     accentSecondary: '#fbbf24',
-    badgeBg: 'rgba(244, 114, 182, 0.18)',
+    badgeBg: 'rgba(251, 113, 133, 0.18)',
     particles: ['💖', '💘', '🌹', '✨', '🥂'],
-    confettiColors: ['#f472b6', '#fb7185', '#fbbf24', '#ffffff'],
+    confettiColors: ['#fb7185', '#fda4af', '#fbbf24', '#ffffff'],
     tambolaGreeting: 'Love is in the air — and so is fierce friendly competition!'
   },
   thanksgiving: {
@@ -97,14 +108,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     name: 'Thanksgiving Harvest',
     shortName: 'Thanksgiving',
     emoji: '🍂',
-    tagline: 'Warm Autumn Gold & Cozy Feast',
-    bgGradient: 'radial-gradient(circle at 20% 20%, #78350f 0%, #451a03 55%, #1c0d04 100%)',
-    cardBg: 'rgba(56, 26, 8, 0.85)',
-    accent: '#fb923c',
-    accentSecondary: '#facc15',
-    badgeBg: 'rgba(251, 146, 60, 0.18)',
+    tagline: 'Roasted Walnut, Harvest Amber & Hearth Gold',
+    bgGradient:
+      'radial-gradient(ellipse at 50% 0%, #78350f 0%, #3b1806 54%, #170902 100%)',
+    cardBg: 'linear-gradient(165deg, rgba(58, 26, 9, 0.92), rgba(27, 12, 4, 0.96))',
+    stageBg: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.17), rgba(22, 10, 3, 0.92) 70%)',
+    accent: '#f59e0b',
+    accentSecondary: '#ea580c',
+    badgeBg: 'rgba(245, 158, 11, 0.18)',
     particles: ['🍂', '🦃', '🥧', '🍁', '✨'],
-    confettiColors: ['#fb923c', '#facc15', '#ef4444', '#a3e635'],
+    confettiColors: ['#fb923c', '#facc15', '#ef4444', '#84cc16'],
     tambolaGreeting: 'Grateful for family, pie, and beating everyone to the buzzer!'
   }
 };
@@ -123,19 +136,19 @@ export const AVATARS = ['🦁', '🐼', '🦊', '🚀', '🦄', '🐯', '🦉', 
 
 export const PLAYER_COLORS = [
   '#f43f5e',
-  '#3b82f6',
+  '#38bdf8',
   '#10b981',
   '#f59e0b',
-  '#a855f7',
+  '#fb7185',
   '#06b6d4',
-  '#ec4899',
+  '#eab308',
   '#84cc16'
 ];
 
 export const BUZZER_SOUNDS: { id: BuzzerSoundId; label: string; emoji: string }[] = [
   { id: 'ding', label: 'Game Show Ding', emoji: '🔔' },
   { id: 'airhorn', label: 'Party Airhorn', emoji: '📯' },
-  { id: 'laser', label: 'Neon Laser', emoji: '⚡' },
+  { id: 'laser', label: 'Studio Laser', emoji: '⚡' },
   { id: 'bell', label: 'Festive Bell', emoji: '🪔' },
   { id: 'fanfare', label: 'Victory Trumpet', emoji: '🎺' }
 ];

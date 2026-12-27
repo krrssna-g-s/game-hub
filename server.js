@@ -693,6 +693,10 @@ wss.on('connection', (ws) => {
           state.gkMath.revealed = false;
           state.gkMath.answers = {};
           state.gkMath.questionStartedAt = Date.now();
+          state.buzzer.status = 'armed';
+          state.buzzer.armedAt = Date.now();
+          state.buzzer.entries = [];
+          state.buzzer.activeResponderIndex = 0;
         } else if (msg.gameId === 'vault') {
           assignVaultClues(currentRoom);
           state.vault.dials = [0, 0, 0, 0];
@@ -791,6 +795,10 @@ wss.on('connection', (ws) => {
           state.gkMath.revealed = false;
           state.gkMath.answers = {};
           state.gkMath.questionStartedAt = Date.now();
+          state.buzzer.status = 'armed';
+          state.buzzer.armedAt = Date.now();
+          state.buzzer.entries = [];
+          state.buzzer.activeResponderIndex = 0;
           broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
           return;
         }
@@ -955,6 +963,10 @@ wss.on('connection', (ws) => {
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
+        state.buzzer.status = 'armed';
+        state.buzzer.armedAt = Date.now();
+        state.buzzer.entries = [];
+        state.buzzer.activeResponderIndex = 0;
         broadcastRoom(currentRoom);
         return;
       }
@@ -965,12 +977,17 @@ wss.on('connection', (ws) => {
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
+        state.buzzer.status = 'armed';
+        state.buzzer.armedAt = Date.now();
+        state.buzzer.entries = [];
+        state.buzzer.activeResponderIndex = 0;
         broadcastRoom(currentRoom);
         return;
       }
 
       if (msg.type === 'gk_reveal') {
         state.gkMath.revealed = true;
+        state.buzzer.status = 'locked';
         broadcastRoom(currentRoom, { kind: 'gk_revealed' });
         return;
       }

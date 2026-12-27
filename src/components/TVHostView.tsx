@@ -27,6 +27,7 @@ import { AGE_GROUPS, TAMBOLA_RHYMES, THEMES, THEME_LIST } from '../data/themes';
 import { WORD_RUSH_ROUNDS } from '../data/gameContent';
 import { RebusRenderer } from './RebusRenderer';
 import { ContentModeBar } from './ContentModeBar';
+import { ArcadeBuzzer3D } from './ArcadeBuzzer3D';
 import { playBuzzerSound, playSuccessChime, speakHostLine } from '../utils/sound';
 import type { SocketEvent } from '../hooks/useGameSocket';
 
@@ -321,11 +322,11 @@ export function TVHostView({
           {/* ================= 1. UNIVERSAL MILLISECOND BUZZER ================= */}
           {roomState.activeGame === 'buzzer' && (
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', margin: '0 0 6px' }}>
-                🚨 Universal Millisecond Buzzer Toolkit
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: '0 0 6px' }}>
+                🚨 Universal Millisecond Buzzer Studio
               </h2>
               <p style={{ margin: '0 0 14px', color: 'var(--muted)' }}>
-                Perfect for Antakshari, Bollywood song quizzes, or live host questions — ranked by NTP clock-synced timestamps!
+                Type any live question (or run Antakshari / Bollywood song rounds) — the prompt & 3D buzzer appear synchronously on every phone!
               </p>
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -334,14 +335,14 @@ export function TVHostView({
                   style={{ flex: '1 1 260px' }}
                   value={buzzerQuestionInput}
                   onChange={(e) => setBuzzerQuestionInput(e.target.value)}
-                  placeholder="Optional on-screen question or round label..."
+                  placeholder="Type a live question or round prompt for TV & phones..."
                 />
                 <button
                   className="btn btn-success btn-lg"
                   onClick={() => send({ type: 'buzzer_arm', questionLabel: buzzerQuestionInput })}
                 >
                   <Zap size={18} />
-                  Arm Buzzers (Green)
+                  Arm 3D Buzzers
                 </button>
                 <button className="btn" onClick={() => send({ type: 'buzzer_lock' })}>
                   <Lock size={16} />
@@ -349,32 +350,48 @@ export function TVHostView({
                 </button>
               </div>
 
-              <div
-                style={{
-                  padding: 20,
-                  borderRadius: 18,
-                  background: 'rgba(2, 6, 23, 0.55)',
-                  border: `2px solid ${
-                    roomState.buzzer.status === 'armed'
-                      ? '#22c55e'
-                      : roomState.buzzer.status === 'resolved'
-                        ? '#fbbf24'
-                        : 'rgba(255,255,255,0.14)'
-                  }`,
-                  textAlign: 'center'
-                }}
-              >
-                <div style={{ fontSize: '0.85rem', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 800 }}>
-                  Status: {roomState.buzzer.status.toUpperCase()}
+              <div className="live-question-card" style={{ textAlign: 'center' }}>
+                <div className="live-question-eyebrow" style={{ justifyContent: 'center' }}>
+                  <span>Broadcast Prompt · Synced to All Phones</span>
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', marginTop: 6 }}>
+                <h3 className="live-question-title" style={{ fontSize: '1.65rem' }}>
                   {roomState.buzzer.questionLabel}
+                </h3>
+                <div style={{ marginTop: 10 }}>
+                  <ArcadeBuzzer3D
+                    id="tv-host-3d-buzzer"
+                    size="compact"
+                    variant={
+                      roomState.buzzer.status === 'resolved'
+                        ? 'winner'
+                        : roomState.buzzer.status === 'armed' || roomState.buzzer.status === 'arbitrating'
+                          ? 'armed'
+                          : 'locked'
+                    }
+                    headline={
+                      roomState.buzzer.status === 'resolved'
+                        ? activeResponder?.playerName.slice(0, 10) || '#1!'
+                        : roomState.buzzer.status === 'armed'
+                          ? 'LIVE!'
+                          : 'ARM'
+                    }
+                    sublabel={
+                      roomState.buzzer.status === 'resolved'
+                        ? 'Fastest Buzzer'
+                        : roomState.buzzer.status === 'armed'
+                          ? 'Waiting for Buzz'
+                          : 'Click to Arm'
+                    }
+                    ledReadout={`STUDIO STATUS · ${roomState.buzzer.status.toUpperCase()}`}
+                    onPress={() => {
+                      if (roomState.buzzer.status === 'locked' || roomState.buzzer.status === 'resolved') {
+                        send({ type: 'buzzer_arm', questionLabel: buzzerQuestionInput });
+                      } else {
+                        send({ type: 'buzzer_lock' });
+                      }
+                    }}
+                  />
                 </div>
-                {roomState.buzzer.status === 'armed' && (
-                  <p style={{ color: '#86efac', fontWeight: 700, marginBottom: 0 }}>
-                    🟢 Phones are LIVE — Waiting for the fastest thumb!
-                  </p>
-                )}
               </div>
 
               {roomState.buzzer.entries.length > 0 && (
@@ -385,16 +402,19 @@ export function TVHostView({
                       <div
                         key={entry.playerId}
                         className={`podium-item ${isActive ? 'first' : ''}`}
-                        style={{ borderLeft: `6px solid ${entry.color}` }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <span style={{ fontSize: '1.4rem', fontWeight: 800 }}>#{idx + 1}</span>
-                          <span style={{ fontSize: '1.6rem' }}>{entry.avatar}</span>
+                          <span
+                            className="player-color-dot"
+                            style={{ width: 12, height: 12, background: entry.color }}
+                          />
+                          <span style={{ fontSize: '1.35rem', fontWeight: 800 }}>#{idx + 1}</span>
+                          <span style={{ fontSize: '1.55rem' }}>{entry.avatar}</span>
                           <div>
-                            <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>
+                            <div style={{ fontWeight: 800, fontSize: '1.12rem' }}>
                               {entry.playerName} {isActive && '🎤'}
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
                               Synced RTT: {entry.rttMs} ms
                             </div>
                           </div>
@@ -674,20 +694,39 @@ export function TVHostView({
                 </span>
               </div>
 
-              <div
-                style={{
-                  padding: 22,
-                  borderRadius: 18,
-                  background: 'rgba(2, 6, 23, 0.6)',
-                  border: '1px solid rgba(255,255,255,0.14)'
-                }}
-              >
-                <div style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: 700, marginBottom: 6 }}>
-                  🚀 Kids phones automatically receive an age-calibrated version on the same scoreboard!
+              <div className="live-question-card">
+                <div className="live-question-eyebrow">
+                  <span>🌍 {roomState.gkMath.question.category}</span>
+                  <span style={{ color: '#7dd3fc' }}>
+                    🚀 Live Question + 3D Buzzer Active on All Phones
+                  </span>
                 </div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', margin: 0 }}>
+                <h2 className="live-question-title" style={{ fontSize: '1.7rem' }}>
                   {roomState.gkMath.question.question}
                 </h2>
+
+                {activeResponder && !roomState.gkMath.revealed && (
+                  <div className="podium-item first" style={{ marginTop: 14 }}>
+                    <div style={{ fontWeight: 800 }}>
+                      🚨 {activeResponder.avatar} {activeResponder.playerName} slammed the 3D Buzzer #1!
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        className="btn btn-success"
+                        onClick={() =>
+                          send({ type: 'award_points', playerId: activeResponder.playerId, delta: 50 })
+                        }
+                      >
+                        +50 Fast Bonus
+                      </button>
+                      {roomState.buzzer.entries.length > roomState.buzzer.activeResponderIndex + 1 && (
+                        <button className="btn" onClick={() => send({ type: 'buzzer_pass_next' })}>
+                          Pass Next
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 <div className="quiz-options">
                   {roomState.gkMath.question.options.map((opt, idx) => {
@@ -698,10 +737,10 @@ export function TVHostView({
                         className={`quiz-option ${roomState.gkMath.revealed ? (isCorrect ? 'correct' : '') : ''}`}
                         style={{ cursor: 'default' }}
                       >
-                        <span style={{ color: theme.accent, marginRight: 8 }}>
-                          {['A', 'B', 'C', 'D'][idx]}.
+                        <span className="quiz-option-letter" style={{ color: theme.accent }}>
+                          {['A', 'B', 'C', 'D'][idx]}
                         </span>
-                        {opt}
+                        <span>{opt}</span>
                       </div>
                     );
                   })}
@@ -1111,9 +1150,13 @@ export function TVHostView({
               </p>
             ) : (
               sortedPlayers.map((p, idx) => (
-                <div key={p.id} className="player-row" style={{ borderLeftColor: p.color }}>
+                <div key={p.id} className="player-row">
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span
+                        className="player-color-dot"
+                        style={{ background: p.color, boxShadow: `0 0 8px ${p.color}` }}
+                      />
                       <span>{idx === 0 && p.score > 0 ? '👑' : p.avatar}</span>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {p.name}

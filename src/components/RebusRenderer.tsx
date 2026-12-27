@@ -3,12 +3,15 @@ import type { RebusItem } from '../types';
 interface Props {
   item: RebusItem;
   accent: string;
+  compact?: boolean;
 }
 
-export function RebusRenderer({ item, accent }: Props) {
+export function RebusRenderer({ item, accent, compact = false }: Props) {
+  const stageClass = `rebus-stage ${compact ? 'is-compact' : ''}`;
+
   if (item.kind === 'emoji_clue') {
     return (
-      <div className="rebus-stage">
+      <div className={stageClass}>
         <div className="emoji-clue-big">{item.prompt}</div>
         {item.hint && <p className="clue-subtitle">{item.hint}</p>}
       </div>
@@ -18,10 +21,10 @@ export function RebusRenderer({ item, accent }: Props) {
   if (item.kind === 'scramble') {
     const letters = item.prompt.split(/\s+/).filter(Boolean);
     return (
-      <div className="rebus-stage">
+      <div className={stageClass}>
         <div className="scramble-tiles">
           {letters.map((ch, idx) => (
-            <span key={`${ch}-${idx}`} className="scramble-tile" style={{ borderColor: accent }}>
+            <span key={`${ch}-${idx}`} className="scramble-tile" style={{ ['--tile-accent' as string]: accent }}>
               {ch}
             </span>
           ))}
@@ -34,15 +37,16 @@ export function RebusRenderer({ item, accent }: Props) {
   const layout = item.rebusLayout;
   if (!layout) {
     return (
-      <div className="rebus-stage">
+      <div className={stageClass}>
         <div className="rebus-word-big">{item.prompt}</div>
+        {item.hint && <p className="clue-subtitle">{item.hint}</p>}
       </div>
     );
   }
 
   return (
-    <div className="rebus-stage">
-      <div className="rebus-card-canvas" style={{ borderColor: accent }}>
+    <div className={stageClass}>
+      <div className="rebus-card-canvas">
         {layout.type === 'between' && (
           <div className="rebus-between">
             <span>{layout.left}</span>
