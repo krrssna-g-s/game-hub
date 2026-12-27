@@ -41,6 +41,7 @@ export interface Player {
   rttMs: number;
   fastestBuzzMs: number | null;
   tambolaTicket?: (number | null)[][];
+  tambolaTickets?: (number | null)[][][];
   tambolaMarked?: number[];
   treasureStep?: number;
 }
@@ -138,6 +139,7 @@ export interface RoomState {
     calledNumbers: number[];
     currentNumber: number | null;
     autoCall: boolean;
+    ticketsPerPlayer: number;
     claims: {
       early5: string | null;
       corners: string | null;

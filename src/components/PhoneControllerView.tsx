@@ -67,6 +67,12 @@ export function PhoneControllerView({
     setPuzzleGuess('');
   }, [roomState?.iconPuzzle.index, roomState?.wordScramble.index, roomState?.activeGame]);
 
+  useEffect(() => {
+    if ((roomState?.tambola.calledNumbers.length || 0) === 0) {
+      setManualMarked([]);
+    }
+  }, [roomState?.tambola.calledNumbers.length]);
+
   const me = useMemo(() => {
     if (!roomState || !playerId) return null;
     return roomState.players.find((p) => p.id === playerId) || null;
@@ -539,74 +545,223 @@ export function PhoneControllerView({
       {roomState.activeGame === 'tambola' && (() => {
         const tb = roomState.tambola;
         const calledSet = new Set(tb.calledNumbers);
-        const ticket = me.tambolaTicket || [];
+        const serverMarked = new Set(me.tambolaMarked || []);
+        const tickets =
+          Array.isArray(me.tambolaTickets) && me.tambolaTickets.length > 0
+            ? me.tambolaTickets
+            : me.tambolaTicket
+              ? [me.tambolaTicket]
+              : [];
+        const recentNumbers = tb.calledNumbers.slice(-6).reverse();
+
+        const isTicketClaimReady = (ticket: (number | null)[][], claimKey: string) => {
+          const allNums = ticket.flat().filter((n): n is number => typeof n === 'number');
+          const hitCount = allNums.filter((n) => calledSet.has(n)).length;
+          if (claimKey === 'early5') return hitCount >= 5;
+          if (claimKey === 'fullHouse') return allNums.length > 0 && hitCount === allNums.length;
+          if (claimKey === 'topLine') {
+            const row = ticket[0]?.filter((n): n is number => typeof n === 'number') || [];
+            return row.length > 0 && row.every((n) => calledSet.has(n));
+          }
+          if (claimKey === 'middleLine') {
+            const row = ticket[1]?.filter((n): n is number => typeof n === 'number') || [];
+            return row.length > 0 && row.every((n) => calledSet.has(n));
+          }
+          if (claimKey === 'bottomLine') {
+            const row = ticket[2]?.filter((n): n is number => typeof n === 'number') || [];
+            return row.length > 0 && row.every((n) => calledSet.has(n));
+          }
+          if (claimKey === 'corners') {
+            const top = ticket[0]?.filter((n): n is number => typeof n === 'number') || [];
+            const bot = ticket[2]?.filter((n): n is number => typeof n === 'number') || [];
+            const corners = [top[0], top[top.length - 1], bot[0], bot[bot.length - 1]].filter(
+              (n): n is number => typeof n === 'number'
+            );
+            return corners.length >= 4 && corners.every((n) => calledSet.has(n));
+          }
+          return false;
+        };
+
         return (
-          <div className="phone-question-card">
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
-                🎱 Latest: {tb.currentNumber ?? '—'}
-              </span>
+          <div className="phone-question-card" style={{ gap: 14 }}>
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
+                    color: '#ffffff',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontFamily: 'var(--font-display)',
+                    fontSize: '1.35rem',
+                    fontWeight: 700
+                  }}
+                >
+                  {tb.currentNumber ?? '—'}
+                </span>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
+                    Latest Number
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
+                    {tb.calledNumbers.length} / 90 Called
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="button"
                 className={`pill-option ${autoMarkTambola ? 'selected' : ''}`}
-                style={{ padding: '4px 10px', fontSize: '0.74rem' }}
+                style={{ padding: '6px 12px', fontSize: '0.78rem' }}
                 onClick={() => setAutoMarkTambola((v) => !v)}
               >
-                {autoMarkTambola ? 'Auto-Dab ON' : 'Auto-Dab OFF'}
+                {autoMarkTambola ? '✨ Auto-Dab ON' : '👆 Tap to Dab'}
               </button>
             </div>
 
-            <div className="tambola-ticket">
-              {ticket.flatMap((row, rIdx) =>
-                row.map((num, cIdx) => {
-                  if (num === null) {
-                    return <div key={`${rIdx}-${cIdx}`} className="tambola-ticket-cell empty" />;
-                  }
-                  const isCalled = calledSet.has(num);
-                  const isMarked = (autoMarkTambola && isCalled) || manualMarked.includes(num);
+            {recentNumbers.length > 0 && (
+              <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--muted)' }}>Recent:</span>
+                {recentNumbers.map((n, i) => (
+                  <span
+                    key={n}
+                    className="tag"
+                    style={{
+                      padding: '3px 9px',
+                      background: i === 0 ? '#fef3c7' : 'var(--surface-subtle)',
+                      color: i === 0 ? '#92400e' : 'var(--ink)'
+                    }}
+                  >
+                    {n}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {tb.lastBanner && (
+              <div
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: '#ecfdf5',
+                  border: '1px solid #10b981',
+                  color: '#065f46',
+                  fontWeight: 800,
+                  fontSize: '0.84rem'
+                }}
+              >
+                {tb.lastBanner}
+              </div>
+            )}
+
+            {tickets.length === 0 ? (
+              <div style={{ padding: 18, color: 'var(--muted)', fontSize: '0.88rem' }}>
+                Generating your 3×9 Tambola ticket...
+              </div>
+            ) : (
+              tickets.map((ticket, tIdx) => {
+                const nums = ticket.flat().filter((n): n is number => typeof n === 'number');
+                const matchedCount = nums.filter((n) => calledSet.has(n)).length;
+                return (
+                  <div key={tIdx} className="tambola-ticket-card">
+                    <div className="tambola-ticket-header">
+                      <span>🎫 Ticket #{tIdx + 1} · 3×9 Grid (15 Numbers)</span>
+                      <span style={{ color: '#059669' }}>{matchedCount} / 15 Called</span>
+                    </div>
+                    <div className="tambola-ticket" role="grid" aria-label={`Tambola Ticket ${tIdx + 1}`}>
+                      {ticket.flatMap((row, rIdx) =>
+                        row.map((num, cIdx) => {
+                          if (num === null) {
+                            return (
+                              <div
+                                key={`${tIdx}-${rIdx}-${cIdx}`}
+                                className="tambola-ticket-cell empty"
+                                aria-hidden="true"
+                              />
+                            );
+                          }
+                          const isCalled = calledSet.has(num);
+                          const isMarked =
+                            (autoMarkTambola && isCalled) ||
+                            serverMarked.has(num) ||
+                            manualMarked.includes(num);
+                          return (
+                            <button
+                              key={`${tIdx}-${rIdx}-${cIdx}`}
+                              type="button"
+                              className={`tambola-ticket-cell ${
+                                isMarked ? 'marked' : isCalled ? 'called-hint' : ''
+                              }`}
+                              aria-pressed={isMarked}
+                              onClick={() => {
+                                vibratePhone(25);
+                                setManualMarked((prev) =>
+                                  prev.includes(num)
+                                    ? prev.filter((x) => x !== num)
+                                    : [...prev, num]
+                                );
+                                send({ type: 'tambola_mark', number: num });
+                              }}
+                            >
+                              {num}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+
+            {/* 6 Prize Claim Slots */}
+            <div style={{ width: '100%' }}>
+              <div className="label" style={{ textAlign: 'left', marginBottom: 6 }}>
+                Prize Claim Slots
+              </div>
+              <div className="pill-select" style={{ justifyContent: 'center' }}>
+                {(
+                  [
+                    ['early5', '⭐ Early 5'],
+                    ['corners', '📐 4 Corners'],
+                    ['topLine', '1️⃣ Top Line'],
+                    ['middleLine', '2️⃣ Middle Line'],
+                    ['bottomLine', '3️⃣ Bottom Line'],
+                    ['fullHouse', '👑 FULL HOUSE']
+                  ] as const
+                ).map(([claimKey, label]) => {
+                  const winner = tb.claims[claimKey];
+                  const ready = !winner && tickets.some((t) => isTicketClaimReady(t, claimKey));
                   return (
                     <button
-                      key={`${rIdx}-${cIdx}`}
+                      key={claimKey}
                       type="button"
-                      className={`tambola-ticket-cell ${isMarked ? 'marked' : isCalled ? 'called-hint' : ''}`}
-                      onClick={() =>
-                        setManualMarked((prev) =>
-                          prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num]
-                        )
-                      }
+                      disabled={Boolean(winner)}
+                      className={`btn ${
+                        winner
+                          ? ''
+                          : ready
+                            ? 'btn-success'
+                            : claimKey === 'fullHouse'
+                              ? 'btn-amber'
+                              : ''
+                      }`}
+                      style={{ padding: '8px 13px', fontSize: '0.8rem' }}
+                      onClick={() => send({ type: 'tambola_claim', claimType: claimKey })}
                     >
-                      {num}
+                      {winner
+                        ? `✓ ${label} (${winner})`
+                        : ready
+                          ? `🎉 CLAIM ${label}!`
+                          : `Claim ${label}`}
                     </button>
                   );
-                })
-              )}
-            </div>
-
-            <div className="pill-select" style={{ justifyContent: 'center', marginTop: 6 }}>
-              {(
-                [
-                  ['early5', 'Early 5'],
-                  ['corners', '4 Corners'],
-                  ['topLine', 'Top Line'],
-                  ['middleLine', 'Middle'],
-                  ['bottomLine', 'Bottom'],
-                  ['fullHouse', 'FULL HOUSE']
-                ] as const
-              ).map(([claimKey, label]) => {
-                const winner = tb.claims[claimKey];
-                return (
-                  <button
-                    key={claimKey}
-                    type="button"
-                    disabled={Boolean(winner)}
-                    className={`btn ${claimKey === 'fullHouse' ? 'btn-amber' : ''}`}
-                    style={{ padding: '7px 12px', fontSize: '0.78rem' }}
-                    onClick={() => send({ type: 'tambola_claim', claimType: claimKey })}
-                  >
-                    {winner ? `✓ ${label}` : `Claim ${label}`}
-                  </button>
-                );
-              })}
+                })}
+              </div>
             </div>
           </div>
         );

@@ -128,6 +128,11 @@ function generateTambolaTicket() {
   return grid;
 }
 
+function generateTambolaTickets(count = 1) {
+  const safeCount = Math.max(1, Math.min(3, Number(count) || 1));
+  return Array.from({ length: safeCount }, () => generateTambolaTicket());
+}
+
 function verifyTambolaClaim(ticket, calledSet, claimType) {
   if (!ticket) return false;
   const allNums = ticket.flat().filter((n) => typeof n === 'number');
@@ -229,6 +234,7 @@ function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
         calledNumbers: [],
         currentNumber: null,
         autoCall: false,
+        ticketsPerPlayer: 1,
         claims: {
           early5: null,
           corners: null,
@@ -852,11 +858,18 @@ wss.on('connection', (ws) => {
         existing.avatar = avatar;
         existing.buzzerSound = buzzerSound;
         existing.rttMs = rttMs;
-        if (!existing.tambolaTicket) existing.tambolaTicket = generateTambolaTicket();
+        const desiredTickets = wrapper.state.tambola.ticketsPerPlayer || 1;
+        if (!Array.isArray(existing.tambolaTickets) || existing.tambolaTickets.length !== desiredTickets) {
+          existing.tambolaTickets = generateTambolaTickets(desiredTickets);
+          existing.tambolaTicket = existing.tambolaTickets[0];
+        } else if (!existing.tambolaTicket) {
+          existing.tambolaTicket = existing.tambolaTickets[0];
+        }
         playerId = existing.id;
       } else {
         playerId = `p_${crypto.randomBytes(5).toString('hex')}`;
         const color = PLAYER_COLORS[wrapper.state.players.length % PLAYER_COLORS.length];
+        const tickets = generateTambolaTickets(wrapper.state.tambola.ticketsPerPlayer || 1);
         wrapper.state.players.push({
           id: playerId,
           name,
@@ -870,7 +883,8 @@ wss.on('connection', (ws) => {
           connected: true,
           rttMs,
           fastestBuzzMs: null,
-          tambolaTicket: generateTambolaTicket(),
+          tambolaTicket: tickets[0],
+          tambolaTickets: tickets,
           tambolaMarked: [],
           treasureStep: 0
         });
@@ -971,6 +985,26 @@ wss.on('connection', (ws) => {
         } else if (gameId === 'memory') {
           state.memory.phase = 'memorize';
           state.memory.submissions = {};
+        } else if (gameId === 'tambola') {
+          const count = Math.max(1, Math.min(3, Number(msg.ticketsPerPlayer) || state.tambola.ticketsPerPlayer || 1));
+          state.tambola.ticketsPerPlayer = count;
+          state.tambola.calledNumbers = [];
+          state.tambola.currentNumber = null;
+          state.tambola.lastBanner = null;
+          state.tambola.claims = {
+            early5: null,
+            corners: null,
+            topLine: null,
+            middleLine: null,
+            bottomLine: null,
+            fullHouse: null
+          };
+          state.players.forEach((p) => {
+            const tickets = generateTambolaTickets(count);
+            p.tambolaTickets = tickets;
+            p.tambolaTicket = tickets[0];
+            p.tambolaMarked = [];
+          });
         }
 
         broadcastRoom(currentRoom, { kind: 'game_started', gameId });
@@ -1156,8 +1190,15 @@ wss.on('connection', (ws) => {
           bottomLine: null,
           fullHouse: null
         };
+        const ticketCount = Math.max(
+          1,
+          Math.min(3, Number(msg.ticketsPerPlayer) || state.tambola.ticketsPerPlayer || 1)
+        );
+        state.tambola.ticketsPerPlayer = ticketCount;
         state.players.forEach((p) => {
-          p.tambolaTicket = generateTambolaTicket();
+          const tickets = generateTambolaTickets(ticketCount);
+          p.tambolaTickets = tickets;
+          p.tambolaTicket = tickets[0];
           p.tambolaMarked = [];
         });
         broadcastRoom(currentRoom, { kind: 'tambola_reset' });
@@ -1419,6 +1460,19 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'tambola_mark' && state.activeGame === 'tambola') {
+      const num = Math.round(Number(msg.number));
+      if (num >= 1 && num <= 90) {
+        const list = Array.isArray(player.tambolaMarked) ? [...player.tambolaMarked] : [];
+        const idx = list.indexOf(num);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(num);
+        player.tambolaMarked = list;
+        broadcastRoom(currentRoom);
+      }
+      return;
+    }
+
     if (msg.type === 'tambola_claim' && state.activeGame === 'tambola') {
       const claimType = msg.claimType;
       if (!['early5', 'corners', 'topLine', 'middleLine', 'bottomLine', 'fullHouse'].includes(claimType)) return;
@@ -1427,7 +1481,13 @@ wss.on('connection', (ws) => {
         return;
       }
       const calledSet = new Set(state.tambola.calledNumbers);
-      const valid = verifyTambolaClaim(player.tambolaTicket, calledSet, claimType);
+      const tickets =
+        Array.isArray(player.tambolaTickets) && player.tambolaTickets.length > 0
+          ? player.tambolaTickets
+          : player.tambolaTicket
+            ? [player.tambolaTicket]
+            : [];
+      const valid = tickets.some((t) => verifyTambolaClaim(t, calledSet, claimType));
       if (valid) {
         state.tambola.claims[claimType] = player.name;
         const pts = claimType === 'fullHouse' ? 300 : 120;

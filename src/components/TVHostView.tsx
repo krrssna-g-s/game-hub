@@ -120,6 +120,8 @@ export function TVHostView({
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [buzzerQuestionInput, setBuzzerQuestionInput] = useState<string>('Buzz in as soon as you know!');
   const [autoCallTambola, setAutoCallTambola] = useState<boolean>(false);
+  const [tambolaTicketsPerPlayer, setTambolaTicketsPerPlayer] = useState<number>(1);
+  const [tambolaViewMode, setTambolaViewMode] = useState<'board' | 'tickets'>('board');
   const [memorySize, setMemorySize] = useState<number>(3);
   const [wordRushIndex, setWordRushIndex] = useState<number>(0);
 
@@ -291,6 +293,7 @@ export function TVHostView({
       packOrCategory: selectedCategory,
       promptText: customPrompt.trim(),
       puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+      ticketsPerPlayer: tambolaTicketsPerPlayer,
       apiKey: sessionApiKey.trim(),
       shuffle: true
     });
@@ -579,6 +582,26 @@ export function TVHostView({
                 </>
               )}
 
+              {selectedGameId === 'tambola' && (
+                <div className="setup-section-row">
+                  <div className="label" style={{ marginBottom: 0 }}>
+                    Tickets per Player (Authentic 3×9 Grid · 15 Numbers Each)
+                  </div>
+                  <div className="pill-select">
+                    {[1, 2, 3].map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        className={`pill-option ${tambolaTicketsPerPlayer === cnt ? 'selected' : ''}`}
+                        onClick={() => setTambolaTicketsPerPlayer(cnt)}
+                      >
+                        🎫 {cnt} {cnt === 1 ? 'Ticket' : 'Tickets'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div
                 style={{
                   display: 'flex',
@@ -796,7 +819,46 @@ export function TVHostView({
           </div>
         )}
 
-        {!isActiveBuzzer && (
+        {roomState.activeGame === 'tambola' && (() => {
+          const calledSet = new Set(roomState.tambola.calledNumbers);
+          const primaryTicket = player.tambolaTickets?.[0] || player.tambolaTicket;
+          if (!primaryTicket) return null;
+          const allNums = primaryTicket.flat().filter((n): n is number => typeof n === 'number');
+          const hits = allNums.filter((n) => calledSet.has(n)).length;
+          const ticketCount = player.tambolaTickets?.length || 1;
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  color: '#047857'
+                }}
+              >
+                <span>
+                  🎫 {ticketCount > 1 ? `${ticketCount} Tickets` : 'Ticket'}
+                </span>
+                <span>{hits} / 15 hit</span>
+              </div>
+              <div className="tambola-mini-grid" aria-hidden="true">
+                {primaryTicket.flatMap((row, rIdx) =>
+                  row.map((num, cIdx) => (
+                    <span
+                      key={`${rIdx}-${cIdx}`}
+                      className={`tambola-mini-cell ${
+                        num === null ? 'empty' : calledSet.has(num) ? 'hit' : ''
+                      }`}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {!isActiveBuzzer && roomState.activeGame !== 'tambola' && (
           <div className="arena-player-actions" style={{ opacity: 0.85 }}>
             <button
               type="button"
@@ -1117,64 +1179,169 @@ export function TVHostView({
     }
 
     // ------------------------------------------------------------------
-    // 5. 90-BALL BINGO / TAMBOLA
+    // 5. 90-BALL BINGO / TAMBOLA (Board + 6 Prize Slots + Player Tickets)
     // ------------------------------------------------------------------
     if (roomState.activeGame === 'tambola') {
       const tb = roomState.tambola;
       const calledSet = new Set(tb.calledNumbers);
+      const claimSlots = [
+        { key: 'early5' as const, label: '⭐ Early 5' },
+        { key: 'corners' as const, label: '📐 4 Corners' },
+        { key: 'topLine' as const, label: '1️⃣ Top Line' },
+        { key: 'middleLine' as const, label: '2️⃣ Middle Line' },
+        { key: 'bottomLine' as const, label: '3️⃣ Bottom Line' },
+        { key: 'fullHouse' as const, label: '👑 Full House' }
+      ];
+
       return (
         <section className="arena-stage-card" aria-label="Bingo and Tambola Stage">
           <div className="arena-stage-top">
-            <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
-              🎱 {location.bingoTitle}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+                🎱 {location.bingoTitle}
+              </span>
+              <div className="pill-select">
+                <button
+                  type="button"
+                  className={`pill-option ${tambolaViewMode === 'board' ? 'selected' : ''}`}
+                  style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                  onClick={() => setTambolaViewMode('board')}
+                >
+                  🎱 1–90 Board
+                </button>
+                <button
+                  type="button"
+                  className={`pill-option ${tambolaViewMode === 'tickets' ? 'selected' : ''}`}
+                  style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                  onClick={() => setTambolaViewMode('tickets')}
+                >
+                  🎫 Player Tickets ({roomState.players.length})
+                </button>
+              </div>
+            </div>
             {renderStageTopActions(`${tb.calledNumbers.length} / 90 Called`)}
           </div>
 
-          <div className="arena-stage-body" style={{ gap: 16, padding: '14px 6px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className="arena-stage-body" style={{ gap: 14, padding: '12px 6px' }}>
+            {/* Top Current Number Ball + Caller Announcement */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', justifyContent: 'center' }}>
               <div
                 style={{
-                  width: 108,
-                  height: 108,
+                  width: 96,
+                  height: 96,
                   borderRadius: '50%',
                   background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
                   color: '#ffffff',
                   display: 'grid',
                   placeItems: 'center',
                   fontFamily: 'var(--font-display)',
-                  fontSize: '3.2rem',
+                  fontSize: '3rem',
                   fontWeight: 700,
                   boxShadow: '0 14px 30px rgba(37, 99, 235, 0.28)'
                 }}
               >
                 {tb.currentNumber ?? '—'}
               </div>
-              <div style={{ textAlign: 'left', maxWidth: 420 }}>
-                <div className="label">Caller Announcement</div>
+              <div style={{ textAlign: 'left', maxWidth: 440 }}>
+                <div className="label" style={{ marginBottom: 2 }}>Caller Announcement</div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', color: 'var(--ink)' }}>
                   {tb.currentNumber
                     ? TAMBOLA_RHYMES[tb.currentNumber] || `Number ${tb.currentNumber}!`
                     : theme.bingoGreeting}
                 </div>
                 {tb.lastBanner && (
-                  <div style={{ marginTop: 6, color: '#047857', fontWeight: 800 }}>{tb.lastBanner}</div>
+                  <div style={{ marginTop: 4, color: '#047857', fontWeight: 800 }}>{tb.lastBanner}</div>
                 )}
               </div>
             </div>
 
-            <div className="tambola-board">
-              {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => (
-                <div
-                  key={n}
-                  className={`tambola-cell ${calledSet.has(n) ? 'called' : ''} ${
-                    tb.currentNumber === n ? 'current' : ''
-                  }`}
-                >
-                  {n}
-                </div>
-              ))}
+            {/* 6 Live Prize Claim Slots */}
+            <div className="tambola-claims-grid" aria-label="Prize Claim Slots">
+              {claimSlots.map((slot) => {
+                const winner = tb.claims[slot.key];
+                return (
+                  <div key={slot.key} className={`tambola-claim-slot ${winner ? 'is-won' : ''}`}>
+                    <span className="tambola-claim-slot-title">{slot.label}</span>
+                    <span className="tambola-claim-slot-status">
+                      {winner ? `🏆 ${winner}` : 'Open Slot'}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
+
+            {/* Main Area: 1-90 Calling Board OR Full Player Tickets & Slots Gallery */}
+            {tambolaViewMode === 'board' ? (
+              <div className="tambola-board">
+                {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => (
+                  <div
+                    key={n}
+                    className={`tambola-cell ${calledSet.has(n) ? 'called' : ''} ${
+                      tb.currentNumber === n ? 'current' : ''
+                    }`}
+                  >
+                    {n}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="tambola-tv-tickets-grid">
+                {roomState.players.length === 0 ? (
+                  <div style={{ padding: 28, color: 'var(--muted)', fontWeight: 700 }}>
+                    No players joined yet — return to Lobby so players can scan the QR code to get their 3×9 tickets!
+                  </div>
+                ) : (
+                  roomState.players.map((player) => {
+                    const pTickets =
+                      Array.isArray(player.tambolaTickets) && player.tambolaTickets.length > 0
+                        ? player.tambolaTickets
+                        : player.tambolaTicket
+                          ? [player.tambolaTicket]
+                          : [];
+                    return pTickets.map((ticket, tIdx) => {
+                      const nums = ticket.flat().filter((n): n is number => typeof n === 'number');
+                      const matched = nums.filter((n) => calledSet.has(n)).length;
+                      return (
+                        <div key={`${player.id}-${tIdx}`} className="tambola-ticket-card">
+                          <div className="tambola-ticket-header">
+                            <span>
+                              {player.avatar} {player.name}
+                              {pTickets.length > 1 ? ` · Ticket #${tIdx + 1}` : ''}
+                            </span>
+                            <span style={{ color: '#059669' }}>{matched} / 15 Matched</span>
+                          </div>
+                          <div className="tambola-ticket">
+                            {ticket.flatMap((row, rIdx) =>
+                              row.map((num, cIdx) => {
+                                if (num === null) {
+                                  return (
+                                    <div
+                                      key={`${rIdx}-${cIdx}`}
+                                      className="tambola-ticket-cell empty"
+                                      aria-hidden="true"
+                                    />
+                                  );
+                                }
+                                const hit = calledSet.has(num);
+                                return (
+                                  <div
+                                    key={`${rIdx}-${cIdx}`}
+                                    className={`tambola-ticket-cell ${hit ? 'marked' : ''}`}
+                                    style={{ cursor: 'default' }}
+                                  >
+                                    {num}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })
+                )}
+              </div>
+            )}
           </div>
 
           <div className="arena-stage-controls">
@@ -1195,12 +1362,21 @@ export function TVHostView({
             <button
               type="button"
               className="btn btn-lg"
+              onClick={() =>
+                setTambolaViewMode((m) => (m === 'board' ? 'tickets' : 'board'))
+              }
+            >
+              {tambolaViewMode === 'board' ? '🎫 Show Player Tickets' : '🎱 Show 1–90 Board'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-lg"
               onClick={() => {
                 setAutoCallTambola(false);
-                send({ type: 'tambola_reset' });
+                send({ type: 'tambola_reset', ticketsPerPlayer: tambolaTicketsPerPlayer });
               }}
             >
-              <RotateCcw size={17} /> New Board
+              <RotateCcw size={17} /> Deal Fresh Tickets
             </button>
           </div>
         </section>
