@@ -27,9 +27,13 @@ export function RebusRenderer({ item, accent, compact = false, showHint = false 
 
   if (item.kind === 'scramble') {
     const letters = item.prompt.split(/\s+/).filter(Boolean);
+    const isLong = letters.length >= 10;
     return (
       <div className={stageClass}>
-        <div className="scramble-tiles" aria-label="Scrambled letters">
+        <div
+          className={`scramble-tiles ${isLong ? 'is-long-word' : ''}`}
+          aria-label="Scrambled letters"
+        >
           {letters.map((ch, idx) => (
             <span
               key={`${ch}-${idx}`}
