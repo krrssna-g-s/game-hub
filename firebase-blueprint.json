@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "ScheduledParty": {
+      "title": "Scheduled Party",
+      "description": "A 24-48 hour advance scheduled game night created by a host with invite code, theme, start time, and selected games.",
+      "type": "object",
+      "properties": {
+        "inviteCode": {
+          "type": "string",
+          "description": "Human-friendly room invite code (e.g. NYE-4821).",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the scheduled party.",
+          "maxLength": 100
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Selected seasonal or festival theme identifier.",
+          "maxLength": 40
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the host.",
+          "maxLength": 60
+        },
+        "startTimeIso": {
+          "type": "string",
+          "description": "ISO-8601 timestamp when the party begins.",
+          "maxLength": 40
+        },
+        "validHours": {
+          "type": "number",
+          "description": "Link validity window in hours (24 or 48)."
+        },
+        "games": {
+          "type": "array",
+          "description": "Selected game identifiers for the party lineup."
+        },
+        "rsvpCount": {
+          "type": "number",
+          "description": "Number of expected or RSVPed guests."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the host who created the party.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 creation timestamp.",
+          "maxLength": 40
+        }
+      },
+      "required": ["inviteCode", "title", "themeId", "hostName", "startTimeIso", "validHours", "games", "ownerId", "createdAt"]
+    },
+    "TreasureHuntPlan": {
+      "title": "Treasure Hunt Plan",
+      "description": "Host preparation checklist and clue chain for a real-world scavenger or treasure hunt.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Name of the treasure hunt.",
+          "maxLength": 100
+        },
+        "venue": {
+          "type": "string",
+          "description": "Venue type such as home, apartment, backyard, or hall.",
+          "maxLength": 40
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Seasonal or festival theme identifier.",
+          "maxLength": 40
+        },
+        "ageGroups": {
+          "type": "array",
+          "description": "Target age brackets for clue calibration."
+        },
+        "clues": {
+          "type": "array",
+          "description": "Ordered list of hiding spots, hints, and 3-digit unlock codes."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the host who saved the hunt plan.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 creation timestamp.",
+          "maxLength": 40
+        }
+      },
+      "required": ["title", "venue", "themeId", "ageGroups", "clues", "ownerId", "createdAt"]
+    },
+    "ClubRecord": {
+      "title": "Family Club Match Record",
+      "description": "Saved match result, leaderboard snapshot, and fastest millisecond buzz badge for a Family or Friend Club.",
+      "type": "object",
+      "properties": {
+        "clubName": {
+          "type": "string",
+          "description": "Name of the family or friend club.",
+          "maxLength": 80
+        },
+        "gameName": {
+          "type": "string",
+          "description": "Game played in this session.",
+          "maxLength": 80
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Theme active during the match.",
+          "maxLength": 40
+        },
+        "winnerName": {
+          "type": "string",
+          "description": "Winning player or team name.",
+          "maxLength": 80
+        },
+        "fastestBuzzMs": {
+          "type": "number",
+          "description": "Fastest recorded reaction or buzz time in milliseconds."
+        },
+        "playerCount": {
+          "type": "number",
+          "description": "Number of players or teams in the session."
+        },
+        "standings": {
+          "type": "array",
+          "description": "Top ranked standings snapshot."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the host saving the record.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 timestamp when the record was saved.",
+          "maxLength": 40
+        }
+      },
+      "required": ["clubName", "gameName", "themeId", "winnerName", "playerCount", "standings", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/parties/{partyId}": {
+      "schema": "ScheduledParty",
+      "description": "Host-owned scheduled 24-48 hour party invitations and lineups."
+    },
+    "/treasureHunts/{huntId}": {
+      "schema": "TreasureHuntPlan",
+      "description": "Host-owned real-world treasure and scavenger hunt prep plans."
+    },
+    "/clubRecords/{recordId}": {
+      "schema": "ClubRecord",
+      "description": "Host-owned Family and Friend Club leaderboard history and fastest-buzz badges."
+    }
+  }
+}

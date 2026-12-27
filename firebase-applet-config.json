@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyB0Hs4ak-qgj1yI_wjeaoEl1aD45oP4bZc",
+  "appId": "1:216688229296:web:6fb5ca2bb695b41172b475",
+  "authDomain": "micro-alpha-ttpdm.firebaseapp.com",
+  "messagingSenderId": "216688229296",
+  "projectId": "micro-alpha-ttpdm",
+  "projectNumber": "216688229296",
+  "storageBucket": "micro-alpha-ttpdm.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "game-hub-db"
+}

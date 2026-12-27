@@ -1,0 +1,221 @@
+export type ThemeId =
+  | 'new_year'
+  | 'diwali'
+  | 'christmas'
+  | 'halloween'
+  | 'valentine'
+  | 'thanksgiving';
+
+export type AgeGroup = 'little' | 'kids' | 'teens' | 'adults' | 'seniors';
+
+export type BuzzerSoundId = 'airhorn' | 'bell' | 'laser' | 'ding' | 'fanfare';
+
+export type GameId =
+  | 'lobby'
+  | 'buzzer'
+  | 'emoji_word'
+  | 'tambola'
+  | 'gk_math'
+  | 'memory'
+  | 'word_rush'
+  | 'vault'
+  | 'reflex'
+  | 'treasure';
+
+export interface Player {
+  id: string;
+  name: string;
+  isTeam: boolean;
+  members: string[];
+  ageGroups: AgeGroup[];
+  avatar: string;
+  color: string;
+  buzzerSound: BuzzerSoundId;
+  score: number;
+  connected: boolean;
+  rttMs: number;
+  fastestBuzzMs: number | null;
+  tambolaTicket?: (number | null)[][];
+  tambolaMarked?: number[];
+  treasureStep?: number;
+}
+
+export interface BuzzEntry {
+  playerId: string;
+  playerName: string;
+  color: string;
+  avatar: string;
+  buzzerSound: BuzzerSoundId;
+  correctedTs: number;
+  deltaMs: number;
+  rttMs: number;
+}
+
+export interface RebusItem {
+  id: string;
+  kind: 'emoji_clue' | 'scramble' | 'rebus';
+  themeTags: ThemeId[];
+  roundTitle: string;
+  prompt: string;
+  hint?: string;
+  kidsHint?: string;
+  answer: string;
+  acceptedAnswers: string[];
+  rebusLayout?: {
+    type: 'between' | 'stacked' | 'spaced' | 'vertical' | 'inside' | 'crossed';
+    top?: string;
+    bottom?: string;
+    left?: string;
+    center?: string;
+    right?: string;
+    word?: string;
+  };
+}
+
+export interface GKQuestion {
+  id: string;
+  category: 'Regional India' | 'World Geography' | 'History' | 'Civics & Politics' | 'Science & Space' | 'Math Sprint';
+  difficulty: 'kids' | 'teens' | 'adults';
+  question: string;
+  options: string[];
+  correctIndex: number;
+  didYouKnow: string;
+  kidsVariant?: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+  };
+}
+
+export interface TreasureClue {
+  step: number;
+  hidingSpot: string;
+  hint: string;
+  kidsHint: string;
+  hintStyle: 'Rhyme' | 'Emoji' | 'Rebus';
+  unlockCode: string;
+}
+
+export interface RoomState {
+  code: string;
+  themeId: ThemeId;
+  activeGame: GameId;
+  players: Player[];
+  medleyQueue: GameId[];
+  medleyIndex: number;
+  buzzer: {
+    status: 'locked' | 'armed' | 'arbitrating' | 'resolved';
+    armedAt: number | null;
+    earlyLockoutEnabled: boolean;
+    entries: BuzzEntry[];
+    activeResponderIndex: number;
+    questionLabel: string;
+  };
+  emojiWord: {
+    deckId: string;
+    index: number;
+    revealed: boolean;
+    showKidsHint: boolean;
+    solvedBy: string | null;
+    currentItem: RebusItem | null;
+    totalItems: number;
+  };
+  tambola: {
+    calledNumbers: number[];
+    currentNumber: number | null;
+    autoCall: boolean;
+    claims: {
+      early5: string | null;
+      corners: string | null;
+      topLine: string | null;
+      middleLine: string | null;
+      bottomLine: string | null;
+      fullHouse: string | null;
+    };
+    lastBanner: string | null;
+  };
+  gkMath: {
+    mode: 'mixed' | 'gk' | 'math';
+    index: number;
+    question: GKQuestion | null;
+    revealed: boolean;
+    answers: Record<string, { optionIndex: number; correct: boolean; timeMs: number }>;
+    questionStartedAt: number | null;
+  };
+  memory: {
+    round: number;
+    phase: 'memorize' | 'recall' | 'reveal';
+    gridSize: number;
+    pattern: number[];
+    startedAt: number | null;
+    submissions: Record<string, { correct: boolean; timeMs: number; matched: number }>;
+  };
+  wordRush: {
+    letters: string[];
+    themeHint: string;
+    endsAt: number | null;
+    active: boolean;
+    submissions: Record<string, string[]>;
+  };
+  vault: {
+    missionTitle: string;
+    story: string;
+    targetCode: string;
+    dials: number[];
+    unlocked: boolean;
+    endsAt: number | null;
+    cluesByPlayer: Record<string, { label: string; clue: string; dialIndex: number }>;
+    attempts: number;
+  };
+  reflex: {
+    phase: 'idle' | 'waiting' | 'fakeout' | 'go' | 'resolved';
+    fakeoutLabel: string | null;
+    goAt: number | null;
+    results: { playerId: string; playerName: string; color: string; reactionMs: number; falseStart: boolean }[];
+  };
+  treasure: {
+    title: string;
+    venue: string;
+    active: boolean;
+    clues: TreasureClue[];
+    winnerName: string | null;
+  };
+}
+
+export interface ScheduledPartyDoc {
+  id?: string;
+  inviteCode: string;
+  title: string;
+  themeId: ThemeId;
+  hostName: string;
+  startTimeIso: string;
+  validHours: number;
+  games: GameId[];
+  rsvpCount?: number;
+  ownerId: string;
+  createdAt: string;
+}
+
+export interface TreasureHuntDoc {
+  id?: string;
+  title: string;
+  venue: string;
+  themeId: ThemeId;
+  ageGroups: AgeGroup[];
+  clues: TreasureClue[];
+  ownerId: string;
+  createdAt: string;
+}
+
+export interface ClubRecordDoc {
+  id?: string;
+  clubName: string;
+  gameName: string;
+  themeId: ThemeId;
+  winnerName: string;
+  fastestBuzzMs?: number;
+  playerCount: number;
+  standings: { name: string; score: number; avatar: string }[];
+  ownerId: string;
+  createdAt: string;
+}

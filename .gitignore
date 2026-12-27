@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+dist/
+upload/
+krrssna-g-s/
+*.log
+.DS_Store

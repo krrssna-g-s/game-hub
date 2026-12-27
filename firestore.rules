@@ -1,0 +1,200 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection parties (ID: auto-generated) -> fields:
+//    inviteCode: string (required, 1..20, ^[A-Z0-9-]+$), title: string (required, 1..100),
+//    themeId: string (required, enum of 6 themes), hostName: string (required, 1..60),
+//    startTimeIso: string (required, 1..40), validHours: number (required, 24 or 48),
+//    games: list (required, size 1..12), rsvpCount: number (optional, 0..200),
+//    ownerId: string (required, immutable, == request.auth.uid on create),
+//    createdAt: string (required, immutable, 1..40)
+// 2. Collection treasureHunts (ID: auto-generated) -> fields:
+//    title: string (required, 1..100), venue: string (required, enum home/apartment/backyard/hall),
+//    themeId: string (required, enum of 6 themes), ageGroups: list (required, size 1..5),
+//    clues: list (required, size 1..10), ownerId: string (required, immutable),
+//    createdAt: string (required, immutable, 1..40)
+// 3. Collection clubRecords (ID: auto-generated) -> fields:
+//    clubName: string (required, 1..80), gameName: string (required, 1..80),
+//    themeId: string (required, enum of 6 themes), winnerName: string (required, 1..80),
+//    fastestBuzzMs: number (optional, 0..60000), playerCount: number (required, 1..100),
+//    standings: list (required, size 0..20), ownerId: string (required, immutable),
+//    createdAt: string (required, immutable, 1..40)
+//
+// Access Matrix:
+// - parties/{partyId}: get/list: owner (resource.data.ownerId == request.auth.uid);
+//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid) + isValidParty;
+//     update: owner + isValidParty + ownerId/createdAt immutable;
+//     delete: owner.
+// - treasureHunts/{huntId}: get/list: owner; create: authenticated owner + isValidTreasureHunt;
+//     update: owner + isValidTreasureHunt + ownerId/createdAt immutable; delete: owner.
+// - clubRecords/{recordId}: get/list: owner; create: authenticated owner + isValidClubRecord;
+//     update: owner + isValidClubRecord + ownerId/createdAt immutable; delete: owner.
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isCreatingOwnDoc() {
+      return isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidTheme(val) {
+      return val is string && val in ['new_year', 'diwali', 'christmas', 'halloween', 'valentine', 'thanksgiving'];
+    }
+
+    function isValidParty(data) {
+      return data.keys().hasAll([
+          'inviteCode',
+          'title',
+          'themeId',
+          'hostName',
+          'startTimeIso',
+          'validHours',
+          'games',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'inviteCode',
+          'title',
+          'themeId',
+          'hostName',
+          'startTimeIso',
+          'validHours',
+          'games',
+          'rsvpCount',
+          'ownerId',
+          'createdAt'
+        ])
+        && isNonEmptyString(data.inviteCode, 20)
+        && data.inviteCode.matches('^[A-Z0-9-]+$')
+        && isNonEmptyString(data.title, 100)
+        && isValidTheme(data.themeId)
+        && isNonEmptyString(data.hostName, 60)
+        && isNonEmptyString(data.startTimeIso, 40)
+        && data.validHours is number
+        && (data.validHours == 24 || data.validHours == 48)
+        && data.games is list
+        && data.games.size() >= 1
+        && data.games.size() <= 12
+        && (!('rsvpCount' in data) || (data.rsvpCount is number && data.rsvpCount >= 0 && data.rsvpCount <= 200))
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.createdAt, 40);
+    }
+
+    function isValidTreasureHunt(data) {
+      return data.keys().hasAll([
+          'title',
+          'venue',
+          'themeId',
+          'ageGroups',
+          'clues',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'venue',
+          'themeId',
+          'ageGroups',
+          'clues',
+          'ownerId',
+          'createdAt'
+        ])
+        && isNonEmptyString(data.title, 100)
+        && data.venue is string
+        && data.venue in ['home', 'apartment', 'backyard', 'hall']
+        && isValidTheme(data.themeId)
+        && data.ageGroups is list
+        && data.ageGroups.size() >= 1
+        && data.ageGroups.size() <= 5
+        && data.clues is list
+        && data.clues.size() >= 1
+        && data.clues.size() <= 10
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.createdAt, 40);
+    }
+
+    function isValidClubRecord(data) {
+      return data.keys().hasAll([
+          'clubName',
+          'gameName',
+          'themeId',
+          'winnerName',
+          'playerCount',
+          'standings',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'clubName',
+          'gameName',
+          'themeId',
+          'winnerName',
+          'fastestBuzzMs',
+          'playerCount',
+          'standings',
+          'ownerId',
+          'createdAt'
+        ])
+        && isNonEmptyString(data.clubName, 80)
+        && isNonEmptyString(data.gameName, 80)
+        && isValidTheme(data.themeId)
+        && isNonEmptyString(data.winnerName, 80)
+        && (!('fastestBuzzMs' in data) || (data.fastestBuzzMs is number && data.fastestBuzzMs >= 0 && data.fastestBuzzMs <= 60000))
+        && data.playerCount is number
+        && data.playerCount >= 1
+        && data.playerCount <= 100
+        && data.standings is list
+        && data.standings.size() <= 20
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.createdAt, 40);
+    }
+
+    match /parties/{partyId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidParty(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidParty(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+
+    match /treasureHunts/{huntId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidTreasureHunt(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidTreasureHunt(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+
+    match /clubRecords/{recordId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidClubRecord(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidClubRecord(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

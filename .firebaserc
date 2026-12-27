@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "micro-alpha-ttpdm",
+    "production": "micro-alpha-ttpdm"
+  }
+}
