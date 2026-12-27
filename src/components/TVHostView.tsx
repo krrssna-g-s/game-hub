@@ -26,8 +26,29 @@ import type { GameId, RoomState, ThemeId } from '../types';
 import { AGE_GROUPS, TAMBOLA_RHYMES, THEMES, THEME_LIST } from '../data/themes';
 import { WORD_RUSH_ROUNDS } from '../data/gameContent';
 import { RebusRenderer } from './RebusRenderer';
+import { ContentModeBar } from './ContentModeBar';
 import { playBuzzerSound, playSuccessChime, speakHostLine } from '../utils/sound';
 import type { SocketEvent } from '../hooks/useGameSocket';
+
+const EMOJI_PACK_OPTIONS = [
+  { id: 'all', label: 'All-Access Mix', emoji: '🎲' },
+  { id: 'new_year', label: "New Year's Eve", emoji: '🎆' },
+  { id: 'diwali', label: 'Diwali & India', emoji: '🪔' },
+  { id: 'movies', label: 'Movies & Bollywood', emoji: '🎬' },
+  { id: 'kids', label: 'Kids & Animals', emoji: '🚀' },
+  { id: 'holidays', label: 'Holidays Pack', emoji: '🎄' },
+  { id: 'rebus', label: 'Visual Rebus', emoji: '🧠' }
+];
+
+const GK_CATEGORY_OPTIONS = [
+  { id: 'All Topics', label: 'All Topics', emoji: '🌍' },
+  { id: 'Regional India', label: 'Regional India', emoji: '🇮🇳' },
+  { id: 'World Geography', label: 'Geography', emoji: '🗺️' },
+  { id: 'History', label: 'History', emoji: '🏛️' },
+  { id: 'Civics & Politics', label: 'Civics & Politics', emoji: '⚖️' },
+  { id: 'Science & Space', label: 'Science & Space', emoji: '🚀' },
+  { id: 'Pop Culture & Sports', label: 'Sports & Pop', emoji: '🏏' }
+];
 
 interface Props {
   roomState: RoomState;
@@ -408,6 +429,18 @@ export function TVHostView({
           {/* ================= 2. GUESS THE WORD & EMOJI (3 ROUNDS) ================= */}
           {roomState.activeGame === 'emoji_word' && roomState.emojiWord.currentItem && (
             <div>
+              <ContentModeBar
+                gameType="emoji_word"
+                activeMode={roomState.emojiWord.sourceMode || 'available'}
+                activeLabel={roomState.emojiWord.sourceLabel || 'Available Packs'}
+                sourceEngine={roomState.emojiWord.sourceEngine}
+                availableOptions={EMOJI_PACK_OPTIONS}
+                activeOptionId={roomState.emojiWord.deckId}
+                placeholder="e.g. 90s Bollywood movies, Kids Dinosaurs, Diwali sweets, Space..."
+                accent={theme.accent}
+                onLoad={(p) => send({ type: 'load_content_source', ...p })}
+              />
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <span className="tag" style={{ background: theme.badgeBg, color: theme.accent }}>
                   {roomState.emojiWord.currentItem.roundTitle}
@@ -612,6 +645,18 @@ export function TVHostView({
           {/* ================= 4. AGE-ADAPTIVE GK & MATH QUIZ ================= */}
           {roomState.activeGame === 'gk_math' && roomState.gkMath.question && (
             <div>
+              <ContentModeBar
+                gameType="gk_math"
+                activeMode={roomState.gkMath.sourceMode || 'available'}
+                activeLabel={roomState.gkMath.sourceLabel || 'Verified GK + Infinite Math'}
+                sourceEngine={roomState.gkMath.sourceEngine}
+                availableOptions={GK_CATEGORY_OPTIONS}
+                activeOptionId={roomState.gkMath.category || 'All Topics'}
+                placeholder="e.g. South Indian history & temples, US states, Cricket & Algebra..."
+                accent={theme.accent}
+                onLoad={(p) => send({ type: 'load_content_source', ...p })}
+              />
+
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {(['mixed', 'gk', 'math'] as const).map((m) => (
@@ -620,7 +665,7 @@ export function TVHostView({
                       className={`pill-option ${roomState.gkMath.mode === m ? 'selected' : ''}`}
                       onClick={() => send({ type: 'gk_mode', mode: m })}
                     >
-                      {m === 'mixed' ? '🌟 Mixed GK + Math' : m === 'gk' ? '🌍 Regional & World GK' : '🧮 Speed Math'}
+                      {m === 'mixed' ? '🌟 Mixed GK + Math' : m === 'gk' ? '🌍 Regional & World GK' : '🧮 Infinite Speed Math'}
                     </button>
                   ))}
                 </div>
@@ -720,11 +765,14 @@ export function TVHostView({
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn btn-primary btn-lg" onClick={() => send({ type: 'memory_start', gridSize: 3 })}>
-                  <Play size={16} /> Flash 3×3 (Kids & Family)
+                <button className="btn btn-primary" onClick={() => send({ type: 'memory_start', gridSize: 3 })}>
+                  <Play size={16} /> 3×3 Kids & Family
                 </button>
-                <button className="btn btn-success btn-lg" onClick={() => send({ type: 'memory_start', gridSize: 4 })}>
-                  <Play size={16} /> Flash 4×4 (Teen & Pro)
+                <button className="btn btn-success" onClick={() => send({ type: 'memory_start', gridSize: 4 })}>
+                  <Play size={16} /> 4×4 Teens & Adults
+                </button>
+                <button className="btn btn-danger" onClick={() => send({ type: 'memory_start', gridSize: 5 })}>
+                  <Play size={16} /> 5×5 Genius Mode
                 </button>
                 <button className="btn" onClick={() => send({ type: 'memory_reveal' })}>
                   Reveal Pattern
@@ -754,6 +802,19 @@ export function TVHostView({
           {/* ================= 6. WORD RUSH / ANAGRAM ARENA ================= */}
           {roomState.activeGame === 'word_rush' && (
             <div style={{ textAlign: 'center' }}>
+              <div style={{ textAlign: 'left' }}>
+                <ContentModeBar
+                  gameType="word_rush"
+                  activeMode={roomState.wordRush.sourceMode || 'available'}
+                  activeLabel={roomState.wordRush.sourceLabel || 'Curated Theme Rack'}
+                  availableOptions={[{ id: 'all', label: 'Curated Racks', emoji: '🔤' }]}
+                  activeOptionId="all"
+                  placeholder="Optional custom theme for a fresh vowel-balanced letter rack..."
+                  accent={theme.accent}
+                  onLoad={(p) => send({ type: 'load_content_source', ...p })}
+                />
+              </div>
+
               <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', margin: '0 0 6px' }}>
                 🔤 Word Rush / Anagram Arena
               </h2>
@@ -804,6 +865,19 @@ export function TVHostView({
           {/* ================= 7. VAULT BREAKERS (ASYMMETRIC CO-OP) ================= */}
           {roomState.activeGame === 'vault' && (
             <div style={{ textAlign: 'center' }}>
+              <div style={{ textAlign: 'left' }}>
+                <ContentModeBar
+                  gameType="vault"
+                  activeMode={roomState.vault.sourceMode || 'available'}
+                  activeLabel="Infinite Procedural Vault Generator"
+                  availableOptions={[{ id: 'all', label: 'Theme Vault', emoji: '🔐' }]}
+                  activeOptionId="all"
+                  placeholder="e.g. Pirate Treasure Chest, Space Station Airlock, Birthday Safe..."
+                  accent={theme.accent}
+                  onLoad={(p) => send({ type: 'load_content_source', ...p })}
+                />
+              </div>
+
               <span className="tag" style={{ background: theme.badgeBg, color: theme.accent }}>
                 🔐 Asymmetric Living-Room Co-op Puzzle
               </span>

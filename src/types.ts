@@ -113,6 +113,9 @@ export interface RoomState {
   };
   emojiWord: {
     deckId: string;
+    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceLabel?: string;
+    sourceEngine?: string;
     index: number;
     revealed: boolean;
     showKidsHint: boolean;
@@ -136,6 +139,10 @@ export interface RoomState {
   };
   gkMath: {
     mode: 'mixed' | 'gk' | 'math';
+    category?: string;
+    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceLabel?: string;
+    sourceEngine?: string;
     index: number;
     question: GKQuestion | null;
     revealed: boolean;
@@ -151,6 +158,8 @@ export interface RoomState {
     submissions: Record<string, { correct: boolean; timeMs: number; matched: number }>;
   };
   wordRush: {
+    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
+    sourceLabel?: string;
     letters: string[];
     themeHint: string;
     endsAt: number | null;
@@ -158,6 +167,7 @@ export interface RoomState {
     submissions: Record<string, string[]>;
   };
   vault: {
+    sourceMode?: 'available' | 'dynamic_ai' | 'custom_prompt';
     missionTitle: string;
     story: string;
     targetCode: string;

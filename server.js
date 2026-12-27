@@ -4,6 +4,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
+import {
+  EMOJI_WORD_PACKS,
+  GK_CATEGORIES,
+  WORD_RUSH_ROUNDS,
+  generateDeterministicMathQuestion,
+  generateDynamicDeck,
+  generateDynamicVaultMission,
+  generateDynamicWordRack,
+  getAvailableEmojiDeck,
+  getAvailableGkDeck
+} from './server/contentBank.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,7 +29,6 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
 
-// Security headers for production hardening
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -27,7 +37,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Simple sliding-window rate limiter for API writes
 const rateBucket = new Map();
 function rateLimit(maxPerMin = 60) {
   return (req, res, next) => {
@@ -43,9 +52,6 @@ function rateLimit(maxPerMin = 60) {
   };
 }
 
-// ============================================================
-// Curated Server Content Mirror (Authoritative Validation)
-// ============================================================
 const ALLOWED_THEMES = new Set([
   'new_year',
   'diwali',
@@ -54,7 +60,6 @@ const ALLOWED_THEMES = new Set([
   'valentine',
   'thanksgiving'
 ]);
-
 const ALLOWED_AGE_GROUPS = new Set(['little', 'kids', 'teens', 'adults', 'seniors']);
 const ALLOWED_SOUNDS = new Set(['airhorn', 'bell', 'laser', 'ding', 'fanfare']);
 const ALLOWED_GAMES = new Set([
@@ -69,7 +74,6 @@ const ALLOWED_GAMES = new Set([
   'reflex',
   'treasure'
 ]);
-
 const PLAYER_COLORS = [
   '#f43f5e',
   '#3b82f6',
@@ -81,479 +85,13 @@ const PLAYER_COLORS = [
   '#84cc16'
 ];
 
-const EMOJI_WORD_ITEMS = [
-  {
-    id: 'ew-1',
-    kind: 'emoji_clue',
-    themeTags: ['new_year', 'diwali', 'thanksgiving'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '☀️  +  🌻',
-    hint: 'A bright tall yellow flower',
-    kidsHint: 'Starts with SUN...',
-    answer: 'SUNFLOWER',
-    acceptedAnswers: ['sunflower', 'sun flower']
-  },
-  {
-    id: 'ew-2',
-    kind: 'emoji_clue',
-    themeTags: ['new_year', 'valentine', 'christmas'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '🌧️  +  🎀',
-    hint: 'Seven colors in the sky after rain',
-    kidsHint: 'RAIN + BOW',
-    answer: 'RAINBOW',
-    acceptedAnswers: ['rainbow', 'rain bow']
-  },
-  {
-    id: 'ew-3',
-    kind: 'emoji_clue',
-    themeTags: ['new_year', 'diwali', 'thanksgiving'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '🧈  +  🦋',
-    hint: 'A colorful winged insect',
-    kidsHint: 'BUTTER + FLY',
-    answer: 'BUTTERFLY',
-    acceptedAnswers: ['butterfly', 'butter fly']
-  },
-  {
-    id: 'ew-4',
-    kind: 'emoji_clue',
-    themeTags: ['new_year', 'diwali'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '🔥  +  WORKS',
-    hint: 'Lights up the midnight sky on New Year & Diwali!',
-    kidsHint: 'FIRE + WORKS',
-    answer: 'FIREWORKS',
-    acceptedAnswers: ['fireworks', 'firework', 'fire works']
-  },
-  {
-    id: 'ew-5',
-    kind: 'emoji_clue',
-    themeTags: ['christmas', 'new_year'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '❄️  +  👨',
-    hint: 'Built outside in winter with a carrot nose',
-    kidsHint: 'SNOW + MAN',
-    answer: 'SNOWMAN',
-    acceptedAnswers: ['snowman', 'snow man']
-  },
-  {
-    id: 'ew-6',
-    kind: 'emoji_clue',
-    themeTags: ['diwali', 'new_year', 'halloween'],
-    roundTitle: 'Round 1 · Emoji Picture Clues (Zero Reading!)',
-    prompt: '🦁  +  👑',
-    hint: 'Famous animated movie about Simba',
-    kidsHint: 'THE LION ...',
-    answer: 'THE LION KING',
-    acceptedAnswers: ['lion king', 'the lion king']
-  },
-  {
-    id: 'ew-7',
-    kind: 'scramble',
-    themeTags: ['new_year', 'diwali', 'christmas'],
-    roundTitle: 'Round 2 · Party & Food Scrambles',
-    prompt: 'T  R  A  P  Y',
-    hint: '🎉 Fun celebration',
-    kidsHint: 'Starts with P, 5 letters',
-    answer: 'PARTY',
-    acceptedAnswers: ['party']
-  },
-  {
-    id: 'ew-8',
-    kind: 'scramble',
-    themeTags: ['new_year', 'valentine', 'diwali'],
-    roundTitle: 'Round 2 · Party & Food Scrambles',
-    prompt: 'C  I  M  S  U',
-    hint: '🎵 Dancing sound',
-    kidsHint: 'Starts with M, 5 letters',
-    answer: 'MUSIC',
-    acceptedAnswers: ['music']
-  },
-  {
-    id: 'ew-9',
-    kind: 'scramble',
-    themeTags: ['new_year', 'halloween'],
-    roundTitle: 'Round 2 · Party & Food Scrambles',
-    prompt: 'G  I  H  N  D  M  T  I',
-    hint: '🕛 12:00 AM',
-    kidsHint: 'MID + NIGHT',
-    answer: 'MIDNIGHT',
-    acceptedAnswers: ['midnight', 'mid night']
-  },
-  {
-    id: 'ew-10',
-    kind: 'scramble',
-    themeTags: ['new_year', 'diwali', 'thanksgiving'],
-    roundTitle: 'Round 2 · Party & Food Scrambles',
-    prompt: 'S  A  S  O  M  A',
-    hint: '🥟 Crispy triangle snack',
-    kidsHint: 'SAM + OSA',
-    answer: 'SAMOSA',
-    acceptedAnswers: ['samosa']
-  },
-  {
-    id: 'ew-11',
-    kind: 'scramble',
-    themeTags: ['diwali', 'new_year'],
-    roundTitle: 'Round 2 · Party & Food Scrambles',
-    prompt: 'G  O  L  A  N  R  I',
-    hint: '🌺 Colorful festive floor art',
-    kidsHint: 'Starts with RAN...',
-    answer: 'RANGOLI',
-    acceptedAnswers: ['rangoli']
-  },
-  {
-    id: 'ew-12',
-    kind: 'rebus',
-    themeTags: ['new_year', 'valentine', 'diwali'],
-    roundTitle: 'Round 3 · Say What You See (Visual Word Puzzle)',
-    prompt: 'Look closely at how the words are arranged!',
-    hint: 'A secret phrase about two people',
-    kidsHint: 'JUST is between YOU and ME!',
-    answer: 'JUST BETWEEN YOU AND ME',
-    acceptedAnswers: ['just between you and me', 'just between you & me', 'between you and me'],
-    rebusLayout: { type: 'between', left: 'YOU', center: 'JUST', right: 'ME' }
-  },
-  {
-    id: 'ew-13',
-    kind: 'rebus',
-    themeTags: ['new_year', 'diwali', 'christmas'],
-    roundTitle: 'Round 3 · Say What You See (Visual Word Puzzle)',
-    prompt: 'Look closely at what is above and below!',
-    hint: 'What you say when something makes sense',
-    kidsHint: 'I is UNDER STAND!',
-    answer: 'I UNDERSTAND',
-    acceptedAnswers: ['i understand', 'understand'],
-    rebusLayout: { type: 'stacked', top: 'STAND', bottom: 'I' }
-  },
-  {
-    id: 'ew-14',
-    kind: 'rebus',
-    themeTags: ['new_year', 'thanksgiving'],
-    roundTitle: 'Round 3 · Say What You See (Visual Word Puzzle)',
-    prompt: 'Look at the spacing of the letters!',
-    hint: 'When something stretches out for hours or years',
-    kidsHint: 'Spaced out / LONG ...',
-    answer: 'LONG TIME',
-    acceptedAnswers: ['long time', 'spread out time', 'long time no see', 'space time'],
-    rebusLayout: { type: 'spaced', word: 'TIME' }
-  },
-  {
-    id: 'ew-15',
-    kind: 'rebus',
-    themeTags: ['new_year', 'valentine', 'diwali'],
-    roundTitle: 'Round 3 · Say What You See (Visual Word Puzzle)',
-    prompt: 'Notice the direction of the letters!',
-    hint: 'A cheerful wish going top to bottom',
-    kidsHint: 'HAPPY going DOWN / STAY HAPPY',
-    answer: 'STAY HAPPY',
-    acceptedAnswers: ['stay happy', 'happy down', 'downright happy'],
-    rebusLayout: { type: 'vertical', word: 'HAPPY' }
-  },
-  {
-    id: 'ew-16',
-    kind: 'rebus',
-    themeTags: ['christmas', 'halloween', 'new_year'],
-    roundTitle: 'Round 3 · Say What You See (Visual Word Puzzle)',
-    prompt: 'Look at where the smaller word is hiding!',
-    hint: 'Creative problem-solving phrase',
-    kidsHint: 'THINK is outside the BOX!',
-    answer: 'THINK OUTSIDE THE BOX',
-    acceptedAnswers: ['think outside the box', 'thinking outside the box'],
-    rebusLayout: { type: 'inside', center: 'BOX', right: 'THINK' }
-  }
-];
-
-const GK_QUESTIONS = [
-  {
-    id: 'gk-1',
-    category: 'Regional India',
-    difficulty: 'adults',
-    question: 'Which ancient Indian empire built the Brihadeeswarar Temple at Thanjavur?',
-    options: ['Maurya Empire', 'Chola Dynasty', 'Gupta Empire', 'Vijayanagara Empire'],
-    correctIndex: 1,
-    didYouKnow: 'Completed in 1010 CE under Raja Raja Chola I, its 66-meter granite tower casts no shadow on the ground at noon.',
-    kidsVariant: {
-      question: 'Which famous Indian festival is known as the "Festival of Lights"?',
-      options: ['Holi', 'Diwali', 'Pongal', 'Baisakhi'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-2',
-    category: 'World Geography',
-    difficulty: 'teens',
-    question: 'Which river flows through the most countries in the world?',
-    options: ['Nile', 'Amazon', 'Danube', 'Mekong'],
-    correctIndex: 2,
-    didYouKnow: 'The Danube flows through or borders 10 European countries—more than any other river on Earth.',
-    kidsVariant: {
-      question: 'Which is the largest ocean on planet Earth?',
-      options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'],
-      correctIndex: 2
-    }
-  },
-  {
-    id: 'gk-3',
-    category: 'Civics & Politics',
-    difficulty: 'adults',
-    question: 'Which country has the longest written national constitution in the world?',
-    options: ['United States', 'India', 'Brazil', 'Switzerland'],
-    correctIndex: 1,
-    didYouKnow: 'Adopted on November 26, 1949, the Constitution of India originally had 395 articles and 8 schedules.',
-    kidsVariant: {
-      question: 'What is the capital city of the United States?',
-      options: ['New York', 'Washington, D.C.', 'Los Angeles', 'Chicago'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-4',
-    category: 'History',
-    difficulty: 'teens',
-    question: 'In which year did India’s Chandrayaan-3 achieve the first soft landing near the Moon’s south pole?',
-    options: ['2019', '2021', '2023', '2025'],
-    correctIndex: 2,
-    didYouKnow: 'On August 23, 2023, Vikram lander touched down at Shiv Shakti Point, making India the fourth nation to soft-land on the Moon.',
-    kidsVariant: {
-      question: 'Who was the first person to walk on the Moon?',
-      options: ['Buzz Aldrin', 'Neil Armstrong', 'Yuri Gagarin', 'Kalpana Chawla'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-5',
-    category: 'Regional India',
-    difficulty: 'teens',
-    question: 'Which Indian state has the longest coastline?',
-    options: ['Maharashtra', 'Tamil Nadu', 'Gujarat', 'Andhra Pradesh'],
-    correctIndex: 2,
-    didYouKnow: 'Gujarat’s coastline stretches roughly 1,600 km along the Arabian Sea.',
-    kidsVariant: {
-      question: 'Which majestic animal is the national animal of India?',
-      options: ['Asian Elephant', 'Bengal Tiger', 'Peacock', 'Snow Leopard'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-6',
-    category: 'World Geography',
-    difficulty: 'adults',
-    question: 'Which mountain range forms the natural border between Europe and Asia?',
-    options: ['Alps', 'Ural Mountains', 'Andes', 'Carpathians'],
-    correctIndex: 1,
-    didYouKnow: 'The Ural Mountains run roughly 2,500 km north-to-south through western Russia to Kazakhstan.',
-    kidsVariant: {
-      question: 'Mount Everest is part of which giant mountain range?',
-      options: ['Rockies', 'Himalayas', 'Alps', 'Andes'],
-      correctIndex: 1
-    }
-  },
-  {
-    id: 'gk-7',
-    category: 'Civics & Politics',
-    difficulty: 'teens',
-    question: 'How many permanent member nations hold veto power on the United Nations Security Council?',
-    options: ['3', '5', '7', '10'],
-    correctIndex: 1,
-    didYouKnow: 'The five permanent members (P5) are China, France, Russia, the United Kingdom, and the United States.',
-    kidsVariant: {
-      question: 'How many stars appear on the flag of the United States?',
-      options: ['13', '48', '50', '52'],
-      correctIndex: 2
-    }
-  },
-  {
-    id: 'gk-8',
-    category: 'Science & Space',
-    difficulty: 'teens',
-    question: 'Which planet in our Solar System spins backward (east to west) compared to most planets?',
-    options: ['Mars', 'Venus', 'Jupiter', 'Saturn'],
-    correctIndex: 1,
-    didYouKnow: 'On Venus, the Sun rises in the west and sets in the east—and one day is longer than its year!',
-    kidsVariant: {
-      question: 'Which planet is famous for its giant bright rings?',
-      options: ['Mars', 'Saturn', 'Mercury', 'Venus'],
-      correctIndex: 1
-    }
-  }
-];
-
-function shuffleFixed(arr, seed) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = (seed * 13 + i * 7) % (i + 1);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function generateMathQuestion(seedIndex) {
-  const variant = seedIndex % 3;
-  if (variant === 0) {
-    const a = 12 + ((seedIndex * 7) % 15);
-    const b = 6 + ((seedIndex * 5) % 9);
-    const ans = a * b;
-    const opts = shuffleFixed([ans, ans + b, ans - a, ans + 10], seedIndex);
-    const ka = 4 + (seedIndex % 6);
-    const kb = 3 + ((seedIndex * 3) % 6);
-    const kans = ka * kb;
-    const kopts = shuffleFixed([kans, kans + 2, kans + 4, Math.max(2, kans - 3)], seedIndex + 1);
-    return {
-      id: `math-${seedIndex}`,
-      category: 'Math Sprint',
-      difficulty: 'adults',
-      question: `Speed Math: What is ${a} × ${b}?`,
-      options: opts.map(String),
-      correctIndex: opts.indexOf(ans),
-      didYouKnow: `Mental trick: (${Math.floor(a / 10) * 10} × ${b}) + (${a % 10} × ${b}) = ${ans}!`,
-      kidsVariant: {
-        question: `Kids Math Star: What is ${ka} × ${kb}?`,
-        options: kopts.map(String),
-        correctIndex: kopts.indexOf(kans)
-      }
-    };
-  }
-  if (variant === 1) {
-    const x = 5 + ((seedIndex * 3) % 14);
-    const m = 3 + (seedIndex % 4);
-    const c = 7 + ((seedIndex * 2) % 11);
-    const rhs = m * x + c;
-    const opts = shuffleFixed([x, x + 2, x - 1, x + 4], seedIndex);
-    const ka = 15 + (seedIndex % 15);
-    const kb = 8 + (seedIndex % 9);
-    const kans = ka + kb;
-    const kopts = shuffleFixed([kans, kans + 3, kans - 2, kans + 5], seedIndex);
-    return {
-      id: `math-${seedIndex}`,
-      category: 'Math Sprint',
-      difficulty: 'teens',
-      question: `Algebra Blitz: If ${m}x + ${c} = ${rhs}, what is x?`,
-      options: opts.map(String),
-      correctIndex: opts.indexOf(x),
-      didYouKnow: `Subtract ${c} from ${rhs} to get ${rhs - c}, then divide by ${m} → x = ${x}.`,
-      kidsVariant: {
-        question: `Kids Math Star: What is ${ka} + ${kb}?`,
-        options: kopts.map(String),
-        correctIndex: kopts.indexOf(kans)
-      }
-    };
-  }
-  const base = [120, 160, 200, 240, 320, 400][seedIndex % 6];
-  const pct = [15, 25, 35, 45][seedIndex % 4];
-  const ans = (base * pct) / 100;
-  const opts = shuffleFixed([ans, ans + 10, ans - 8, ans + 20], seedIndex);
-  const ka = 20 + (seedIndex % 10) * 2;
-  const kans = ka / 2;
-  const kopts = shuffleFixed([kans, kans + 2, kans - 2, kans + 4], seedIndex);
-  return {
-    id: `math-${seedIndex}`,
-    category: 'Math Sprint',
-    difficulty: 'adults',
-    question: `Percentage Sprint: What is ${pct}% of ${base}?`,
-    options: opts.map(String),
-    correctIndex: opts.indexOf(ans),
-    didYouKnow: `10% of ${base} is ${base / 10}, scaling cleanly to ${pct}% = ${ans}.`,
-    kidsVariant: {
-      question: `Kids Math Star: What is HALF of ${ka}?`,
-      options: kopts.map(String),
-      correctIndex: kopts.indexOf(kans)
-    }
-  };
-}
-
-const WORD_RUSH_ROUNDS = [
-  {
-    letters: ['P', 'A', 'R', 'T', 'Y', 'S', 'M', 'O', 'E'],
-    themeHint: 'Celebration & Snacks (PARTY, SAMOSA, TEAM, STAR, ROAST...)'
-  },
-  {
-    letters: ['L', 'I', 'G', 'H', 'T', 'S', 'D', 'A', 'N'],
-    themeHint: 'Festival of Lights (LIGHTS, NIGHT, STAND, LAND, HAND...)'
-  },
-  {
-    letters: ['W', 'I', 'N', 'T', 'E', 'R', 'S', 'O', 'A'],
-    themeHint: 'Winter & Holiday Cheer (WINTER, SNOW, STAR, TONE, RAIN...)'
-  }
-];
-
-const VAULT_MISSIONS = {
-  new_year: {
-    title: 'The Midnight Countdown Vault',
-    story: 'Midnight is approaching! Each phone holds a private clue — talk across the room to crack the 4-digit code!',
-    code: '2027',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Dial 1 is the number of hands on a clock divided by itself, plus 1 (2).' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 looks like a sparkling New Year ring — ZERO (0).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 is the exact same digit as Dial 1!' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 4 is the number of colors in a rainbow (7).' }
-    ]
-  },
-  diwali: {
-    title: 'The Golden Diya Treasure Box',
-    story: 'Unlock the glowing Diwali treasure chest before fireworks start! Share each phone’s private clue.',
-    code: '5108',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Dial 1 is the number of days in the main Diwali festival (5).' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 is the smallest positive whole number (1).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 looks like a round sweet laddu (0).' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 4 is Dial 1 plus 3 (8).' }
-    ]
-  },
-  christmas: {
-    title: 'Santa’s Locked Sleigh Vault',
-    story: 'Combine everyone’s private phone hints to unlock Santa’s sleigh!',
-    code: '1225',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Dial 1 + Dial 2 form the month of December (12).' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 is the second digit of December (2).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 matches Dial 2 (2).' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 3 + Dial 4 make Christmas Day (25).' }
-    ]
-  },
-  halloween: {
-    title: 'The Haunted Mansion Crypt',
-    story: 'Escape the spooky attic using everyone’s private phone clues!',
-    code: '1031',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Dial 1 is the first digit of October’s month number (1).' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 is a ghostly round ZERO (0).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 is the first digit of Halloween’s date (3).' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 4 matches Dial 1 — completing October 31!' }
-    ]
-  },
-  valentine: {
-    title: 'Cupid’s Secret Heart Lock',
-    story: 'Share your private clues to unlock Cupid’s golden heart!',
-    code: '0214',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Dial 1 is ZERO (0).' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 is the month number of February (2).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 is ONE (1).' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 3 & Dial 4 make Valentine’s Day (14).' }
-    ]
-  },
-  thanksgiving: {
-    title: 'The Harvest Feast Pantry',
-    story: 'The pumpkin pie is locked inside! Combine your phone clues to open it.',
-    code: '4728',
-    clues: [
-      { dialIndex: 0, label: 'Dial 1 Secret', clue: 'Thanksgiving is the 4th Thursday of November → Dial 1 is 4.' },
-      { dialIndex: 1, label: 'Dial 2 Secret', clue: 'Dial 2 is the number of days in a week (7).' },
-      { dialIndex: 2, label: 'Dial 3 Secret', clue: 'Dial 3 is half of Dial 1 (2).' },
-      { dialIndex: 3, label: 'Dial 4 Secret', clue: 'Dial 4 is Dial 1 doubled (8).' }
-    ]
-  }
-};
-
 // ============================================================
-// Authentic 90-Ball Tambola Ticket Generator (3 rows x 9 cols, 15 nums)
+// Authentic 90-Ball Tambola Generator & Claim Verification
 // ============================================================
 function generateTambolaTicket() {
   const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
   const colCounts = Array(9).fill(1);
-  let remaining = 6; // 9 + 6 = 15 numbers
+  let remaining = 6;
   while (remaining > 0) {
     const c = crypto.randomInt(0, 9);
     if (colCounts[c] < 3) {
@@ -562,7 +100,6 @@ function generateTambolaTicket() {
     }
   }
   const rowCounts = [0, 0, 0];
-  // Assign columns with 3 first, then 2, then 1
   const colOrder = [...Array(9).keys()].sort((a, b) => colCounts[b] - colCounts[a]);
   for (const c of colOrder) {
     const count = colCounts[c];
@@ -575,8 +112,6 @@ function generateTambolaTicket() {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const chosen = pool.slice(0, count).sort((a, b) => a - b);
-
-    // Pick rows with lowest current count
     const candidateRows = [0, 1, 2].sort((r1, r2) => rowCounts[r1] - rowCounts[r2]);
     const pickedRows = candidateRows.slice(0, count).sort((a, b) => a - b);
     pickedRows.forEach((r, idx) => {
@@ -627,98 +162,122 @@ function sanitizeText(value, maxLen = 60) {
   return value.replace(/[<>]/g, '').trim().slice(0, maxLen);
 }
 
-function generateRoomCode(prefix = 'PP') {
+function generateRoomCode(prefix = 'NYE') {
   const digits = crypto.randomInt(1000, 9999);
   return `${prefix}-${digits}`;
 }
 
-function createRoomState(code, themeId = 'new_year') {
+function createRoomWrapper(code, themeId = 'new_year') {
   const safeTheme = ALLOWED_THEMES.has(themeId) ? themeId : 'new_year';
-  const vaultMission = VAULT_MISSIONS[safeTheme] || VAULT_MISSIONS.new_year;
+  const initialEmojiDeck = getAvailableEmojiDeck('all', true);
+  const initialGkDeck = getAvailableGkDeck('All Topics', true);
+  const initialVault = generateDynamicVaultMission(safeTheme);
+
   return {
-    code,
-    themeId: safeTheme,
-    activeGame: 'lobby',
-    players: [],
-    medleyQueue: ['emoji_word', 'gk_math', 'memory', 'reflex', 'tambola'],
-    medleyIndex: 0,
-    buzzer: {
-      status: 'locked',
-      armedAt: null,
-      earlyLockoutEnabled: true,
-      entries: [],
-      activeResponderIndex: 0,
-      questionLabel: 'Tap "Arm Buzzer" when ready!'
-    },
-    emojiWord: {
-      deckId: 'all',
-      index: 0,
-      revealed: false,
-      showKidsHint: false,
-      solvedBy: null,
-      currentItem: EMOJI_WORD_ITEMS[0],
-      totalItems: EMOJI_WORD_ITEMS.length
-    },
-    tambola: {
-      calledNumbers: [],
-      currentNumber: null,
-      autoCall: false,
-      claims: {
-        early5: null,
-        corners: null,
-        topLine: null,
-        middleLine: null,
-        bottomLine: null,
-        fullHouse: null
+    emojiDeck: initialEmojiDeck,
+    gkDeck: initialGkDeck,
+    vaultCluesList: initialVault.clues,
+    state: {
+      code,
+      themeId: safeTheme,
+      activeGame: 'lobby',
+      players: [],
+      medleyQueue: ['emoji_word', 'gk_math', 'memory', 'reflex', 'tambola'],
+      medleyIndex: 0,
+      buzzer: {
+        status: 'locked',
+        armedAt: null,
+        earlyLockoutEnabled: true,
+        entries: [],
+        activeResponderIndex: 0,
+        questionLabel: 'Tap "Arm Buzzers" when ready!'
       },
-      lastBanner: null
+      emojiWord: {
+        deckId: 'all',
+        sourceMode: 'available',
+        sourceLabel: 'All-Access Mix (64 Curated Puzzles)',
+        sourceEngine: 'curated',
+        index: 0,
+        revealed: false,
+        showKidsHint: false,
+        solvedBy: null,
+        currentItem: initialEmojiDeck[0],
+        totalItems: initialEmojiDeck.length
+      },
+      tambola: {
+        calledNumbers: [],
+        currentNumber: null,
+        autoCall: false,
+        claims: {
+          early5: null,
+          corners: null,
+          topLine: null,
+          middleLine: null,
+          bottomLine: null,
+          fullHouse: null
+        },
+        lastBanner: null
+      },
+      gkMath: {
+        mode: 'mixed',
+        category: 'All Topics',
+        sourceMode: 'available',
+        sourceLabel: 'All Topics · Verified GK + Infinite Math',
+        sourceEngine: 'curated',
+        index: 0,
+        question: initialGkDeck[0],
+        revealed: false,
+        answers: {},
+        questionStartedAt: null
+      },
+      memory: {
+        round: 1,
+        phase: 'memorize',
+        gridSize: 3,
+        pattern: [0, 4, 8, 2],
+        startedAt: null,
+        submissions: {}
+      },
+      wordRush: {
+        sourceMode: 'available',
+        sourceLabel: 'Curated Party Rack',
+        letters: WORD_RUSH_ROUNDS[0].letters,
+        themeHint: WORD_RUSH_ROUNDS[0].themeHint,
+        endsAt: null,
+        active: false,
+        submissions: {}
+      },
+      vault: {
+        sourceMode: 'available',
+        missionTitle: initialVault.title,
+        story: initialVault.story,
+        targetCode: initialVault.code,
+        dials: [0, 0, 0, 0],
+        unlocked: false,
+        endsAt: null,
+        cluesByPlayer: {},
+        attempts: 0
+      },
+      reflex: {
+        phase: 'idle',
+        fakeoutLabel: null,
+        goAt: null,
+        results: []
+      },
+      treasure: {
+        title: 'Living-Room Treasure Hunt',
+        venue: 'home',
+        active: false,
+        clues: [],
+        winnerName: null
+      }
     },
-    gkMath: {
-      mode: 'mixed',
-      index: 0,
-      question: GK_QUESTIONS[0],
-      revealed: false,
-      answers: {},
-      questionStartedAt: null
-    },
-    memory: {
-      round: 1,
-      phase: 'memorize',
-      gridSize: 3,
-      pattern: [0, 4, 8, 2],
-      startedAt: null,
-      submissions: {}
-    },
-    wordRush: {
-      letters: WORD_RUSH_ROUNDS[0].letters,
-      themeHint: WORD_RUSH_ROUNDS[0].themeHint,
-      endsAt: null,
-      active: false,
-      submissions: {}
-    },
-    vault: {
-      missionTitle: vaultMission.title,
-      story: vaultMission.story,
-      targetCode: vaultMission.code,
-      dials: [0, 0, 0, 0],
-      unlocked: false,
-      endsAt: null,
-      cluesByPlayer: {},
-      attempts: 0
-    },
-    reflex: {
-      phase: 'idle',
-      fakeoutLabel: null,
-      goAt: null,
-      results: []
-    },
-    treasure: {
-      title: 'Living-Room Treasure Hunt',
-      venue: 'home',
-      active: false,
-      clues: [],
-      winnerName: null
-    }
+    sockets: new Set(),
+    arbitrationTimer: null,
+    reflexTimers: [],
+    wordRushTimer: null,
+    memoryTimer: null,
+    tambolaTimer: null
   };
 }
 
@@ -729,21 +288,47 @@ function getOrCreateRoom(code, themeId = 'new_year') {
       const oldestKey = rooms.keys().next().value;
       if (oldestKey) rooms.delete(oldestKey);
     }
-    rooms.set(normalized, {
-      state: createRoomState(normalized, themeId),
-      sockets: new Set(),
-      arbitrationTimer: null,
-      reflexTimers: [],
-      wordRushTimer: null,
-      memoryTimer: null,
-      tambolaTimer: null
-    });
+    rooms.set(normalized, createRoomWrapper(normalized, themeId));
   }
   return rooms.get(normalized);
 }
 
+function assignVaultClues(roomWrapper) {
+  const clues = roomWrapper.vaultCluesList || [];
+  const map = {};
+  roomWrapper.state.players.forEach((p, idx) => {
+    if (clues.length > 0) {
+      map[p.id] = clues[idx % clues.length];
+    }
+  });
+  roomWrapper.state.vault.cluesByPlayer = map;
+}
+
+function getRoomAgeGroups(roomWrapper) {
+  const set = new Set();
+  roomWrapper.state.players.forEach((p) => {
+    (p.ageGroups || []).forEach((ag) => set.add(ag));
+  });
+  return set.size > 0 ? [...set] : ['kids', 'teens', 'adults'];
+}
+
+function pickGkQuestionForRoom(roomWrapper) {
+  const gk = roomWrapper.state.gkMath;
+  if (gk.mode === 'math') {
+    return generateDeterministicMathQuestion(gk.index + 1);
+  }
+  const deck = roomWrapper.gkDeck.length > 0 ? roomWrapper.gkDeck : getAvailableGkDeck('All Topics', false);
+  if (gk.mode === 'gk' || gk.sourceMode !== 'available') {
+    return deck[gk.index % deck.length];
+  }
+  // mixed mode: alternate Verified GK and Infinite Deterministic Math
+  if (gk.index % 2 === 1) {
+    return generateDeterministicMathQuestion(Math.floor(gk.index / 2) + 1);
+  }
+  return deck[Math.floor(gk.index / 2) % deck.length];
+}
+
 function broadcastRoom(roomWrapper, extraEvent = null) {
-  // Never leak vault targetCode to clients while locked
   const safeState = {
     ...roomWrapper.state,
     vault: {
@@ -762,26 +347,6 @@ function broadcastRoom(roomWrapper, extraEvent = null) {
       ws.send(payload);
     }
   }
-}
-
-function assignVaultClues(roomWrapper) {
-  const mission = VAULT_MISSIONS[roomWrapper.state.themeId] || VAULT_MISSIONS.new_year;
-  roomWrapper.state.vault.missionTitle = mission.title;
-  roomWrapper.state.vault.story = mission.story;
-  roomWrapper.state.vault.targetCode = mission.code;
-  const map = {};
-  roomWrapper.state.players.forEach((p, idx) => {
-    map[p.id] = mission.clues[idx % mission.clues.length];
-  });
-  roomWrapper.state.vault.cluesByPlayer = map;
-}
-
-function pickGkMathQuestion(mode, index) {
-  if (mode === 'math') return generateMathQuestion(index + 1);
-  if (mode === 'gk') return GK_QUESTIONS[index % GK_QUESTIONS.length];
-  // mixed: alternate GK and deterministic Math
-  if (index % 2 === 1) return generateMathQuestion(Math.floor(index / 2) + 1);
-  return GK_QUESTIONS[Math.floor(index / 2) % GK_QUESTIONS.length];
 }
 
 function generateMemoryPattern(gridSize, count) {
@@ -808,10 +373,38 @@ function canBuildWordFromLetters(word, letters) {
 }
 
 // ============================================================
-// REST API Endpoints (Health + 24-48 Hr Scheduled Invites)
+// REST API Endpoints
 // ============================================================
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', serverTime: Date.now(), activeRooms: rooms.size });
+});
+
+app.get('/api/packs', (req, res) => {
+  res.json({
+    emojiWordPacks: EMOJI_WORD_PACKS,
+    gkCategories: GK_CATEGORIES
+  });
+});
+
+// AI Treasure Hunt / Custom Prompt Generator endpoint
+app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
+  const body = req.body || {};
+  const promptText = sanitizeText(body.promptText, 240);
+  const themeId = ALLOWED_THEMES.has(body.themeId) ? body.themeId : 'new_year';
+  const ageGroups = Array.isArray(body.ageGroups)
+    ? body.ageGroups.filter((a) => ALLOWED_AGE_GROUPS.has(a))
+    : ['kids', 'teens', 'adults'];
+  const apiKey = typeof req.headers['x-gemini-key'] === 'string' ? req.headers['x-gemini-key'].trim() : '';
+
+  const result = await generateDynamicDeck({
+    gameType: 'treasure',
+    mode: promptText ? 'custom_prompt' : 'dynamic_ai',
+    promptText,
+    themeId,
+    ageGroups,
+    apiKey
+  });
+  res.json(result);
 });
 
 app.post('/api/invites', rateLimit(30), (req, res) => {
@@ -841,7 +434,6 @@ app.post('/api/invites', rateLimit(30), (req, res) => {
     rsvps: []
   };
   scheduledInvites.set(inviteCode, record);
-  // Pre-seed the live room so host or guests can jump in seamlessly
   getOrCreateRoom(inviteCode, themeId);
   res.status(201).json(record);
 });
@@ -850,7 +442,6 @@ app.get('/api/invites/:code', (req, res) => {
   const code = sanitizeText(req.params.code, 20).toUpperCase();
   const invite = scheduledInvites.get(code);
   if (!invite) {
-    // Allow live ad-hoc room codes to also resolve cleanly
     const live = rooms.get(code);
     if (live) {
       return res.json({
@@ -926,7 +517,6 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
   res.send(ics);
 });
 
-// Static Vite dist serving with production cache headers
 const distDir = path.join(__dirname, 'dist');
 app.use(
   '/assets',
@@ -943,7 +533,7 @@ app.get('*', (req, res) => {
 });
 
 // ============================================================
-// HTTP + WebSocket Realtime Engine (/ws)
+// WebSocket Realtime Engine (/ws)
 // ============================================================
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32 * 1024 });
@@ -955,14 +545,14 @@ wss.on('connection', (ws) => {
   let msgCount = 0;
   let windowStart = Date.now();
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     const now = Date.now();
     if (now - windowStart > 5000) {
       msgCount = 0;
       windowStart = now;
     }
     msgCount++;
-    if (msgCount > 80) return; // basic per-socket flood guard
+    if (msgCount > 80) return;
 
     let msg;
     try {
@@ -972,26 +562,16 @@ wss.on('connection', (ws) => {
     }
     if (!msg || typeof msg.type !== 'string') return;
 
-    // 1. NTP-style Clock Sync Ping/Pong (ultra-fast echo)
     if (msg.type === 'clock_ping') {
-      ws.send(
-        JSON.stringify({
-          type: 'clock_pong',
-          t0: Number(msg.t0) || 0,
-          serverTime: Date.now()
-        })
-      );
+      ws.send(JSON.stringify({ type: 'clock_pong', t0: Number(msg.t0) || 0, serverTime: Date.now() }));
       return;
     }
 
-    // 2. Host creates or attaches to a room
     if (msg.type === 'host_attach') {
       const code = sanitizeText(msg.code, 20).toUpperCase() || generateRoomCode('NYE');
       const themeId = ALLOWED_THEMES.has(msg.themeId) ? msg.themeId : 'new_year';
       const wrapper = getOrCreateRoom(code, themeId);
-      if (currentRoom && currentRoom !== wrapper) {
-        currentRoom.sockets.delete(ws);
-      }
+      if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
       currentRoom = wrapper;
       clientRole = 'host';
       wrapper.sockets.add(ws);
@@ -1000,7 +580,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 3. Player or Team joins a room (with Multi-Select Age Groups!)
     if (msg.type === 'player_join') {
       const code = sanitizeText(msg.code, 20).toUpperCase();
       if (!code) {
@@ -1025,9 +604,7 @@ wss.on('connection', (ws) => {
       const buzzerSound = ALLOWED_SOUNDS.has(msg.buzzerSound) ? msg.buzzerSound : 'ding';
       const rttMs = Math.max(0, Math.min(2000, Math.round(Number(msg.rttMs) || 35)));
 
-      if (currentRoom && currentRoom !== wrapper) {
-        currentRoom.sockets.delete(ws);
-      }
+      if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
       currentRoom = wrapper;
       clientRole = 'player';
       wrapper.sockets.add(ws);
@@ -1079,12 +656,9 @@ wss.on('connection', (ws) => {
     if (!currentRoom) return;
     const state = currentRoom.state;
 
-    // Update RTT metrics silently
     if (msg.type === 'update_rtt' && playerId) {
       const p = state.players.find((x) => x.id === playerId);
-      if (p) {
-        p.rttMs = Math.max(0, Math.min(2000, Math.round(Number(msg.rttMs) || p.rttMs)));
-      }
+      if (p) p.rttMs = Math.max(0, Math.min(2000, Math.round(Number(msg.rttMs) || p.rttMs)));
       return;
     }
 
@@ -1094,7 +668,6 @@ wss.on('connection', (ws) => {
     if (clientRole === 'host') {
       if (msg.type === 'set_theme' && ALLOWED_THEMES.has(msg.themeId)) {
         state.themeId = msg.themeId;
-        assignVaultClues(currentRoom);
         broadcastRoom(currentRoom, { kind: 'theme_changed', themeId: msg.themeId });
         return;
       }
@@ -1109,13 +682,14 @@ wss.on('connection', (ws) => {
         } else if (msg.gameId === 'emoji_word') {
           state.emojiWord.revealed = false;
           state.emojiWord.solvedBy = null;
-          state.emojiWord.currentItem = EMOJI_WORD_ITEMS[state.emojiWord.index % EMOJI_WORD_ITEMS.length];
+          state.emojiWord.currentItem =
+            currentRoom.emojiDeck[state.emojiWord.index % currentRoom.emojiDeck.length];
           state.buzzer.status = 'armed';
           state.buzzer.armedAt = Date.now();
           state.buzzer.entries = [];
           state.buzzer.activeResponderIndex = 0;
         } else if (msg.gameId === 'gk_math') {
-          state.gkMath.question = pickGkMathQuestion(state.gkMath.mode, state.gkMath.index);
+          state.gkMath.question = pickGkQuestionForRoom(currentRoom);
           state.gkMath.revealed = false;
           state.gkMath.answers = {};
           state.gkMath.questionStartedAt = Date.now();
@@ -1134,6 +708,143 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      // ---- 3-MODE CONTENT SOURCE HANDLER (Available / Dynamic AI / Custom Prompt) ----
+      if (msg.type === 'load_content_source') {
+        const gameType = String(msg.gameType || '');
+        const sourceMode = ['available', 'dynamic_ai', 'custom_prompt'].includes(msg.sourceMode)
+          ? msg.sourceMode
+          : 'available';
+        const packOrCategory = sanitizeText(msg.packOrCategory, 40);
+        const promptText = sanitizeText(msg.promptText, 240);
+        const apiKey = typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '';
+        const shuffle = Boolean(msg.shuffle);
+
+        if (gameType === 'emoji_word') {
+          if (sourceMode === 'available') {
+            const packId = packOrCategory || 'all';
+            const deck = getAvailableEmojiDeck(packId, shuffle);
+            currentRoom.emojiDeck = deck;
+            const packMeta = EMOJI_WORD_PACKS.find((p) => p.id === packId);
+            state.emojiWord.deckId = packId;
+            state.emojiWord.sourceMode = 'available';
+            state.emojiWord.sourceEngine = 'curated';
+            state.emojiWord.sourceLabel = `${packMeta?.label || 'All-Access Mix'} (${deck.length} puzzles)`;
+          } else {
+            const res = await generateDynamicDeck({
+              gameType: 'emoji_word',
+              mode: sourceMode,
+              promptText,
+              themeId: state.themeId,
+              ageGroups: getRoomAgeGroups(currentRoom),
+              apiKey
+            });
+            if (Array.isArray(res.items) && res.items.length > 0) {
+              currentRoom.emojiDeck = res.items;
+              state.emojiWord.deckId = sourceMode;
+              state.emojiWord.sourceMode = sourceMode;
+              state.emojiWord.sourceEngine = res.source;
+              state.emojiWord.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
+            }
+          }
+          state.emojiWord.index = 0;
+          state.emojiWord.revealed = false;
+          state.emojiWord.showKidsHint = false;
+          state.emojiWord.solvedBy = null;
+          state.emojiWord.currentItem = currentRoom.emojiDeck[0] || null;
+          state.emojiWord.totalItems = currentRoom.emojiDeck.length;
+          state.buzzer.status = 'armed';
+          state.buzzer.armedAt = Date.now();
+          state.buzzer.entries = [];
+          state.buzzer.activeResponderIndex = 0;
+          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
+          return;
+        }
+
+        if (gameType === 'gk_math') {
+          if (sourceMode === 'available') {
+            const cat = packOrCategory || 'All Topics';
+            const deck = getAvailableGkDeck(cat, shuffle);
+            currentRoom.gkDeck = deck;
+            state.gkMath.category = cat;
+            state.gkMath.sourceMode = 'available';
+            state.gkMath.sourceEngine = 'curated';
+            state.gkMath.sourceLabel = `${cat} (${deck.length} verified + Infinite Math)`;
+          } else {
+            const res = await generateDynamicDeck({
+              gameType: 'gk_math',
+              mode: sourceMode,
+              promptText,
+              themeId: state.themeId,
+              ageGroups: getRoomAgeGroups(currentRoom),
+              apiKey
+            });
+            if (Array.isArray(res.questions) && res.questions.length > 0) {
+              currentRoom.gkDeck = res.questions;
+              state.gkMath.category = sourceMode;
+              state.gkMath.sourceMode = sourceMode;
+              state.gkMath.sourceEngine = res.source;
+              state.gkMath.sourceLabel = `${res.label} (${res.questions.length} questions)`;
+            }
+          }
+          state.gkMath.index = 0;
+          state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+          state.gkMath.revealed = false;
+          state.gkMath.answers = {};
+          state.gkMath.questionStartedAt = Date.now();
+          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
+          return;
+        }
+
+        if (gameType === 'word_rush') {
+          if (sourceMode === 'available') {
+            const idx = crypto.randomInt(0, WORD_RUSH_ROUNDS.length);
+            const r = WORD_RUSH_ROUNDS[idx];
+            state.wordRush.letters = r.letters;
+            state.wordRush.themeHint = r.themeHint;
+            state.wordRush.sourceMode = 'available';
+            state.wordRush.sourceLabel = 'Curated Theme Rack';
+          } else {
+            const r = generateDynamicWordRack(sourceMode === 'custom_prompt' ? promptText : state.themeId);
+            state.wordRush.letters = r.letters;
+            state.wordRush.themeHint = r.themeHint;
+            state.wordRush.sourceMode = sourceMode;
+            state.wordRush.sourceLabel =
+              sourceMode === 'custom_prompt' && promptText
+                ? `Custom Rack: ${promptText}`
+                : 'AI Dynamic Vowel-Balanced Rack';
+          }
+          state.wordRush.submissions = {};
+          state.wordRush.active = true;
+          state.wordRush.endsAt = Date.now() + 45_000;
+          if (currentRoom.wordRushTimer) clearTimeout(currentRoom.wordRushTimer);
+          currentRoom.wordRushTimer = setTimeout(() => {
+            state.wordRush.active = false;
+            broadcastRoom(currentRoom, { kind: 'word_rush_ended' });
+          }, 45_000);
+          broadcastRoom(currentRoom, { kind: 'word_rush_started' });
+          return;
+        }
+
+        if (gameType === 'vault') {
+          const mission = generateDynamicVaultMission(
+            state.themeId,
+            sourceMode === 'custom_prompt' ? promptText : ''
+          );
+          currentRoom.vaultCluesList = mission.clues;
+          state.vault.sourceMode = sourceMode;
+          state.vault.missionTitle = mission.title;
+          state.vault.story = mission.story;
+          state.vault.targetCode = mission.code;
+          state.vault.dials = [0, 0, 0, 0];
+          state.vault.unlocked = false;
+          state.vault.attempts = 0;
+          state.vault.endsAt = Date.now() + 180_000;
+          assignVaultClues(currentRoom);
+          broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
+          return;
+        }
+      }
+
       if (msg.type === 'award_points') {
         const target = state.players.find((p) => p.id === msg.playerId);
         const delta = Math.max(-500, Math.min(500, Math.round(Number(msg.delta) || 0)));
@@ -1144,7 +855,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Buzzer Controls ----
       if (msg.type === 'buzzer_arm') {
         if (currentRoom.arbitrationTimer) clearTimeout(currentRoom.arbitrationTimer);
         state.buzzer.status = 'armed';
@@ -1175,12 +885,11 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Guess the Word & Emoji Controls ----
       if (msg.type === 'emoji_next' || msg.type === 'emoji_prev') {
         const dir = msg.type === 'emoji_next' ? 1 : -1;
-        state.emojiWord.index =
-          (state.emojiWord.index + dir + EMOJI_WORD_ITEMS.length) % EMOJI_WORD_ITEMS.length;
-        state.emojiWord.currentItem = EMOJI_WORD_ITEMS[state.emojiWord.index];
+        const len = Math.max(1, currentRoom.emojiDeck.length);
+        state.emojiWord.index = (state.emojiWord.index + dir + len) % len;
+        state.emojiWord.currentItem = currentRoom.emojiDeck[state.emojiWord.index];
         state.emojiWord.revealed = false;
         state.emojiWord.showKidsHint = false;
         state.emojiWord.solvedBy = null;
@@ -1204,7 +913,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Tambola Controls ----
       if (msg.type === 'tambola_draw') {
         const calledSet = new Set(state.tambola.calledNumbers);
         const remaining = [];
@@ -1239,12 +947,11 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- GK & Math Controls ----
       if (msg.type === 'gk_mode') {
         const mode = ['mixed', 'gk', 'math'].includes(msg.mode) ? msg.mode : 'mixed';
         state.gkMath.mode = mode;
         state.gkMath.index = 0;
-        state.gkMath.question = pickGkMathQuestion(mode, 0);
+        state.gkMath.question = pickGkQuestionForRoom(currentRoom);
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
@@ -1254,7 +961,7 @@ wss.on('connection', (ws) => {
 
       if (msg.type === 'gk_next') {
         state.gkMath.index += 1;
-        state.gkMath.question = pickGkMathQuestion(state.gkMath.mode, state.gkMath.index);
+        state.gkMath.question = pickGkQuestionForRoom(currentRoom);
         state.gkMath.revealed = false;
         state.gkMath.answers = {};
         state.gkMath.questionStartedAt = Date.now();
@@ -1268,11 +975,10 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Memory & Pattern Clash Controls ----
       if (msg.type === 'memory_start') {
         if (currentRoom.memoryTimer) clearTimeout(currentRoom.memoryTimer);
-        const gridSize = msg.gridSize === 4 ? 4 : 3;
-        const tiles = gridSize === 4 ? 6 : 4;
+        const gridSize = [3, 4, 5].includes(msg.gridSize) ? msg.gridSize : 3;
+        const tiles = gridSize === 5 ? 8 : gridSize === 4 ? 6 : 4;
         state.memory.round += 1;
         state.memory.gridSize = gridSize;
         state.memory.pattern = generateMemoryPattern(gridSize, tiles);
@@ -1294,7 +1000,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Word Rush Controls ----
       if (msg.type === 'word_rush_start') {
         if (currentRoom.wordRushTimer) clearTimeout(currentRoom.wordRushTimer);
         const roundIdx = Math.max(0, Number(msg.roundIndex) || 0) % WORD_RUSH_ROUNDS.length;
@@ -1312,8 +1017,12 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Vault Breakers Reset ----
       if (msg.type === 'vault_reset') {
+        const mission = generateDynamicVaultMission(state.themeId);
+        currentRoom.vaultCluesList = mission.clues;
+        state.vault.missionTitle = mission.title;
+        state.vault.story = mission.story;
+        state.vault.targetCode = mission.code;
         assignVaultClues(currentRoom);
         state.vault.dials = [0, 0, 0, 0];
         state.vault.unlocked = false;
@@ -1323,7 +1032,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- Millisecond Reflex Duel Controls ----
       if (msg.type === 'reflex_start') {
         currentRoom.reflexTimers.forEach((t) => clearTimeout(t));
         currentRoom.reflexTimers = [];
@@ -1360,7 +1068,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // ---- AI Treasure Hunt Live Launch ----
       if (msg.type === 'treasure_launch' && Array.isArray(msg.clues)) {
         state.activeGame = 'treasure';
         state.treasure.title = sanitizeText(msg.title, 100) || 'Treasure Hunt';
@@ -1384,13 +1091,12 @@ wss.on('connection', (ws) => {
     }
 
     // ============================================================
-    // Player Actions (Phone Controller)
+    // Player Actions
     // ============================================================
     if (!playerId) return;
     const player = state.players.find((p) => p.id === playerId);
     if (!player) return;
 
-    // 1. Millisecond-Fair Buzzer Press with NTP Offset & 180ms Arbitration
     if (msg.type === 'buzz_press') {
       if (state.buzzer.status === 'locked') {
         if (state.buzzer.earlyLockoutEnabled) {
@@ -1403,7 +1109,6 @@ wss.on('connection', (ws) => {
 
       const serverRecvTs = Date.now();
       const rawClientCorrected = Number(msg.correctedTs) || serverRecvTs;
-      // Anti-spoof clamping: client timestamp cannot be earlier than serverRecv - maxJitter or after serverRecv
       const maxAllowance = Math.min(600, Math.max(80, player.rttMs * 1.5 + 40));
       const clampedTs = Math.max(
         serverRecvTs - maxAllowance,
@@ -1432,7 +1137,6 @@ wss.on('connection', (ws) => {
           });
           state.buzzer.status = 'resolved';
           state.buzzer.activeResponderIndex = 0;
-
           const winner = state.buzzer.entries[0];
           if (winner && state.buzzer.armedAt) {
             const reaction = Math.max(50, Math.round(winner.correctedTs - state.buzzer.armedAt));
@@ -1452,12 +1156,11 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 2. Guess the Word & Emoji Typed Answer Submission
     if (msg.type === 'emoji_guess' && state.activeGame === 'emoji_word') {
       const guess = sanitizeText(msg.guess, 80).toLowerCase();
       const item = state.emojiWord.currentItem;
       if (!item || state.emojiWord.solvedBy) return;
-      const normalizedAccepted = item.acceptedAnswers.map((a) => a.toLowerCase());
+      const normalizedAccepted = (item.acceptedAnswers || []).map((a) => a.toLowerCase());
       if (normalizedAccepted.includes(guess) || guess === item.answer.toLowerCase()) {
         state.emojiWord.solvedBy = player.name;
         state.emojiWord.revealed = true;
@@ -1469,7 +1172,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 3. Tambola Claim Verification (Server-Authoritative!)
     if (msg.type === 'tambola_claim' && state.activeGame === 'tambola') {
       const claimType = msg.claimType;
       if (!['early5', 'corners', 'topLine', 'middleLine', 'bottomLine', 'fullHouse'].includes(claimType)) return;
@@ -1505,7 +1207,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 4. Age-Adaptive GK & Math Quiz Answer
     if (msg.type === 'gk_answer' && state.activeGame === 'gk_math') {
       const q = state.gkMath.question;
       if (!q || state.gkMath.revealed || state.gkMath.answers[player.id]) return;
@@ -1523,7 +1224,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 5. Memory & Pattern Clash Submission
     if (msg.type === 'memory_submit' && state.activeGame === 'memory' && state.memory.phase === 'recall') {
       if (state.memory.submissions[player.id]) return;
       const picked = Array.isArray(msg.cells) ? [...new Set(msg.cells.map(Number))].sort((a, b) => a - b) : [];
@@ -1541,7 +1241,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 6. Word Rush Submission
     if (msg.type === 'word_rush_submit' && state.activeGame === 'word_rush' && state.wordRush.active) {
       const word = sanitizeText(msg.word, 16).toUpperCase().replace(/[^A-Z]/g, '');
       if (word.length < 3 || !canBuildWordFromLetters(word, state.wordRush.letters)) {
@@ -1561,7 +1260,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 7. Vault Breakers Co-op Dial Input
     if (msg.type === 'vault_dial' && state.activeGame === 'vault' && !state.vault.unlocked) {
       const dialIndex = Number(msg.dialIndex);
       const digit = Number(msg.digit);
@@ -1581,7 +1279,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 8. Millisecond Reflex Duel Tap
     if (msg.type === 'reflex_tap' && state.activeGame === 'reflex') {
       if (state.reflex.results.some((r) => r.playerId === player.id)) return;
       if (state.reflex.phase === 'waiting' || state.reflex.phase === 'fakeout') {
@@ -1619,7 +1316,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 9. Treasure Hunt Unlock Code Submission
     if (msg.type === 'treasure_unlock' && state.activeGame === 'treasure' && state.treasure.active) {
       const code = sanitizeText(msg.code, 10).toUpperCase();
       const step = player.treasureStep || 0;

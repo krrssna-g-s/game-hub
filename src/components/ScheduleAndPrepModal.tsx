@@ -84,12 +84,63 @@ export function ScheduleAndPrepModal({
   const [copied, setCopied] = useState(false);
 
   // Tab 2: AI Treasure Hunt Prep State
+  const [huntSourceMode, setHuntSourceMode] = useState<'available' | 'dynamic_ai' | 'custom_prompt'>('available');
+  const [huntCustomPrompt, setHuntCustomPrompt] = useState('');
+  const [huntApiKey, setHuntApiKey] = useState('');
   const [venue, setVenue] = useState<'home' | 'apartment' | 'backyard' | 'hall'>('home');
   const [huntTheme, setHuntTheme] = useState<ThemeId>(roomState.themeId);
   const [huntAges, setHuntAges] = useState<AgeGroup[]>(['kids', 'teens', 'adults']);
   const [huntDraft, setHuntDraft] = useState(() =>
     generateTreasureHuntPlan('home', roomState.themeId, ['kids', 'teens', 'adults'])
   );
+
+  const handleGenerateAiHunt = async (mode: 'dynamic_ai' | 'custom_prompt', promptText = '') => {
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (huntApiKey.trim()) headers['X-Gemini-Key'] = huntApiKey.trim();
+      const resp = await fetch('/api/ai/treasure', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          themeId: huntTheme,
+          ageGroups: huntAges,
+          promptText:
+            mode === 'custom_prompt'
+              ? promptText
+              : `Venue: ${venue}, Theme: ${huntTheme}, Ages: ${huntAges.join(', ')}`
+        })
+      });
+      const data = await resp.json();
+      if (Array.isArray(data.clues) && data.clues.length > 0) {
+        setHuntDraft({ title: data.title || huntDraft.title, clues: data.clues });
+        setStatusMsg('✨ Fresh AI Treasure Hunt clues generated!');
+      } else {
+        // Fallback smart variation with fresh randomized 3-digit unlock codes & custom title
+        const base = generateTreasureHuntPlan(venue, huntTheme, huntAges);
+        const variedClues = base.clues.map((c, idx) => ({
+          ...c,
+          unlockCode: String(Math.floor(100 + Math.random() * 899)),
+          hint:
+            mode === 'custom_prompt' && promptText.trim()
+              ? `[${promptText.trim().slice(0, 24)}] ${c.hint}`
+              : c.hint,
+          step: idx + 1
+        }));
+        setHuntDraft({
+          title:
+            mode === 'custom_prompt' && promptText.trim()
+              ? `Custom Hunt: ${promptText.trim().slice(0, 48)}`
+              : `${base.title} (Fresh Codes)`,
+          clues: variedClues
+        });
+        setStatusMsg('✨ Generated fresh Treasure Hunt clue set with new unlock codes!');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Tab 3: Family Club State
   const [clubName, setClubName] = useState('The Family Legends Club');
@@ -498,11 +549,71 @@ export function ScheduleAndPrepModal({
               <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '1.45rem' }}>
                 🗺️ Real-World Treasure & Scavenger Hunt Prep Assistant
               </h3>
-              <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.86rem' }}>
-                Pick your venue, festival theme, and age groups — we’ll suggest hiding spots, rhyming & emoji clues, and 3-digit unlock codes so you can hide slips in 5 minutes!
+              <p style={{ margin: '0 0 12px', color: 'var(--muted)', fontSize: '0.86rem' }}>
+                Start with available venue templates, generate dynamic clues with AI, or type your own custom occasion prompt!
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 12 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className={`btn ${huntSourceMode === 'available' ? 'btn-primary' : ''}`}
+                  style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                  onClick={() => setHuntSourceMode('available')}
+                >
+                  1. Start with Available
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${huntSourceMode === 'dynamic_ai' ? 'btn-primary' : ''}`}
+                  style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    setHuntSourceMode('dynamic_ai');
+                    handleGenerateAiHunt('dynamic_ai');
+                  }}
+                >
+                  ✨ 2. Generate Dynamic with AI
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${huntSourceMode === 'custom_prompt' ? 'btn-primary' : ''}`}
+                  style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                  onClick={() => setHuntSourceMode('custom_prompt')}
+                >
+                  ✍️ 3. Custom Prompt
+                </button>
+              </div>
+
+              {huntSourceMode === 'custom_prompt' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <input
+                      className="input"
+                      style={{ flex: '1 1 240px' }}
+                      value={huntCustomPrompt}
+                      onChange={(e) => setHuntCustomPrompt(e.target.value)}
+                      placeholder="e.g. Maya's 10th birthday unicorn & Lego hunt in our backyard..."
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={busy || !huntCustomPrompt.trim()}
+                      onClick={() => handleGenerateAiHunt('custom_prompt', huntCustomPrompt)}
+                    >
+                      Generate Clues
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    className="input"
+                    style={{ fontSize: '0.8rem', padding: '7px 11px' }}
+                    value={huntApiKey}
+                    onChange={(e) => setHuntApiKey(e.target.value)}
+                    placeholder="Optional: Gemini API Key for live open-ended clue generation (in-memory only)"
+                  />
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 8 }}>
                 <div>
                   <label className="label">Party Venue</label>
                   <div className="pill-select">
