@@ -15,6 +15,7 @@ import { useGameSocket } from './hooks/useGameSocket';
 import { THEMES } from './data/themes';
 import type { ClubRecordDoc, ScheduledPartyDoc, TreasureHuntDoc } from './types';
 import { TVHostView } from './components/TVHostView';
+import { TVSplashScreen } from './components/TVSplashScreen';
 import { PhoneControllerView } from './components/PhoneControllerView';
 import { ScheduleAndPrepModal } from './components/ScheduleAndPrepModal';
 import { InviteLobbyView } from './components/InviteLobbyView';
@@ -33,6 +34,7 @@ export function App() {
   const isPhoneRoute = path.startsWith('/play');
 
   const [mode, setMode] = useState<'host' | 'phone'>(isPhoneRoute ? 'phone' : 'host');
+  const [showSplash, setShowSplash] = useState<boolean>(!isPhoneRoute && !inviteCode);
   const [hostRoomCode] = useState(() => (urlRoom ? urlRoom.toUpperCase() : makeInitialRoomCode()));
   const [modalTab, setModalTab] = useState<'schedule' | 'treasure' | 'clubs' | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -260,7 +262,13 @@ export function App() {
         {inviteCode ? (
           <InviteLobbyView code={inviteCode} />
         ) : mode === 'host' ? (
-          roomState ? (
+          showSplash ? (
+            <TVSplashScreen
+              roomCode={roomState?.code || hostRoomCode}
+              playerCount={roomState?.players.length || 0}
+              onEnter={() => setShowSplash(false)}
+            />
+          ) : roomState ? (
             <TVHostView
               roomState={roomState}
               lastEvent={lastEvent}
