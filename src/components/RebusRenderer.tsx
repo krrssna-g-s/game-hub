@@ -11,9 +11,14 @@ export function RebusRenderer({ item, accent, compact = false, showHint = false 
   const stageClass = `rebus-stage ${compact ? 'is-compact' : ''}`;
 
   if (item.kind === 'emoji_clue') {
+    const tokenCount = Math.max(4, item.prompt.split(/\s+/).filter(Boolean).length);
     return (
       <div className={stageClass}>
-        <div className="emoji-clue-big" aria-label="Icon puzzle clue">
+        <div
+          className="emoji-clue-big"
+          aria-label="Icon puzzle clue"
+          style={{ ['--clue-units' as string]: tokenCount }}
+        >
           {item.prompt}
         </div>
         {showHint && item.hint && (
@@ -33,6 +38,7 @@ export function RebusRenderer({ item, accent, compact = false, showHint = false 
         <div
           className={`scramble-tiles ${isLong ? 'is-long-word' : ''}`}
           aria-label="Scrambled letters"
+          style={{ ['--tile-count' as string]: Math.max(4, letters.length) }}
         >
           {letters.map((ch, idx) => (
             <span
@@ -67,9 +73,25 @@ export function RebusRenderer({ item, accent, compact = false, showHint = false 
     );
   }
 
+  let rebusChars = 10;
+  if (layout.type === 'between') {
+    rebusChars = `${layout.left || ''} ${layout.center || ''} ${layout.right || ''}`.trim().length;
+  } else if (layout.type === 'stacked') {
+    rebusChars = Math.max((layout.top || '').length, (layout.bottom || '').length);
+  } else if (layout.type === 'spaced') {
+    rebusChars = Math.round((layout.word || '').length * 1.6);
+  } else if (layout.type === 'vertical') {
+    rebusChars = 5;
+  } else if (layout.type === 'inside') {
+    rebusChars = `${layout.center || ''} ${layout.right || ''}`.trim().length + 4;
+  }
+
   return (
     <div className={stageClass}>
-      <div className="rebus-card-canvas">
+      <div
+        className="rebus-card-canvas"
+        style={{ ['--rebus-chars' as string]: Math.max(6, rebusChars) }}
+      >
         {layout.type === 'between' && (
           <div className="rebus-between">
             <span>{layout.left}</span>
