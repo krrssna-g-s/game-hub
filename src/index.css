@@ -3815,3 +3815,285 @@ select.input {
   flex-wrap: wrap;
 }
 
+/* ============================================================
+   RESPONSIVE TV STAGE & LOBBY OVERRIDES (TABLET & MOBILE)
+   Preserves giant 4K TV fonts on >=1025px while making mobile crisp
+   ============================================================ */
+@media (max-width: 1024px) {
+  .emoji-clue-big {
+    font-size: clamp(3.8rem, 8.5vw, 6.2rem);
+  }
+
+  .scramble-tile {
+    min-width: clamp(64px, 8.5vw, 96px);
+    height: clamp(78px, 10vw, 114px);
+    padding: 0 12px;
+    border-radius: 18px;
+    border-bottom-width: 6px;
+    font-size: clamp(2.6rem, 6vw, 4.2rem);
+  }
+
+  .rebus-card-canvas {
+    padding: 28px 34px;
+    font-size: clamp(2.4rem, 5.8vw, 4rem);
+  }
+
+  .arena-answer-text {
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+  }
+}
+
+@media (max-width: 680px) {
+  .arena-viewport {
+    padding: 10px 10px 24px;
+    justify-content: flex-start;
+    min-height: 100dvh;
+  }
+
+  .arena-grid,
+  .arena-grid.has-right-rail {
+    gap: 12px;
+  }
+
+  .arena-stage-card {
+    min-height: auto;
+    border-radius: 20px;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+
+  .arena-stage-top {
+    gap: 8px;
+  }
+
+  .arena-round-pill {
+    padding: 5px 11px;
+    font-size: 0.78rem;
+  }
+
+  .arena-stage-top-right {
+    gap: 6px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .arena-counter-pill {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .arena-stage-top-right .btn {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .arena-stage-body {
+    padding: 18px 4px;
+    gap: 14px;
+  }
+
+  .rebus-stage {
+    gap: 14px;
+  }
+
+  .emoji-clue-big {
+    font-size: clamp(2.35rem, 11vw, 3.5rem);
+    line-height: 1.22;
+    letter-spacing: 0.02em;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  .scramble-tiles,
+  .scramble-tiles.is-long-word {
+    gap: 7px;
+  }
+
+  .scramble-tile {
+    min-width: 40px;
+    height: 50px;
+    padding: 0 8px;
+    border-radius: 12px;
+    border-bottom-width: 4px;
+    font-size: 1.55rem;
+  }
+
+  .scramble-tiles.is-long-word .scramble-tile {
+    min-width: 32px;
+    height: 42px;
+    padding: 0 5px;
+    border-radius: 10px;
+    border-bottom-width: 4px;
+    font-size: 1.25rem;
+  }
+
+  .rebus-card-canvas {
+    width: 100%;
+    padding: 18px 14px;
+    border-radius: 16px;
+    font-size: clamp(1.5rem, 6.8vw, 2.3rem);
+  }
+
+  .rebus-word-big {
+    font-size: clamp(1.8rem, 7.8vw, 2.8rem);
+  }
+
+  .rebus-between,
+  .rebus-spaced,
+  .rebus-outside-box {
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .rebus-divider {
+    min-width: 110px;
+    height: 4px;
+  }
+
+  .rebus-box-frame {
+    padding: 10px 16px;
+    border-width: 3px;
+    border-radius: 12px;
+  }
+
+  .clue-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .arena-hint-banner {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 0.98rem;
+  }
+
+  .arena-answer-banner {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .arena-answer-label {
+    font-size: 0.74rem;
+  }
+
+  .arena-answer-text {
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
+    word-break: break-word;
+  }
+
+  .arena-stage-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  .arena-stage-controls > .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 0.84rem;
+  }
+
+  .arena-rail {
+    border-radius: 18px;
+    padding: 12px;
+  }
+
+  .gk-question-text {
+    font-size: 1.2rem;
+  }
+
+  .gk-options-grid {
+    gap: 8px;
+  }
+
+  .gk-option-card {
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 0.92rem;
+    gap: 10px;
+  }
+
+  .gk-option-letter {
+    width: 30px;
+    height: 30px;
+    font-size: 0.84rem;
+  }
+
+  .tambola-board {
+    gap: 3px;
+  }
+
+  .tambola-cell {
+    font-size: 0.68rem;
+    border-radius: 6px;
+  }
+
+  .vault-dials {
+    gap: 10px;
+  }
+
+  .vault-dial {
+    width: 60px;
+    height: 74px;
+    border-radius: 14px;
+    font-size: 2.1rem;
+  }
+
+  .nc-qr-hud {
+    width: 100%;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .nc-qr-box img {
+    width: 54px;
+    height: 54px;
+  }
+
+  .nc-hero-title {
+    font-size: clamp(1.55rem, 7vw, 2.1rem);
+  }
+
+  .nc-hero-desc {
+    font-size: 0.86rem;
+  }
+
+  .nc-cta-row > button {
+    flex: 1 1 auto;
+    padding: 10px 14px;
+    font-size: 0.86rem;
+  }
+
+  .nc-splash {
+    padding: 20px 16px;
+  }
+
+  .nc-rail {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .nc-rail-logo img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nc-rail-logo span {
+    display: none;
+  }
+
+  .nc-rail-nav {
+    gap: 4px;
+  }
+
+  .nc-rail-btn {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+
