@@ -22,21 +22,21 @@ export interface ThemeConfig {
 export const THEMES: Record<ThemeId, ThemeConfig> = {
   studio: {
     id: 'studio',
-    name: 'Prism White Studio',
-    shortName: 'Prism White',
+    name: 'Wooplio Frost Cobalt',
+    shortName: 'Frost Cobalt',
     emoji: '✨',
-    tagline: 'Minimalist White Refractive Prism & Crisp Gallery Stage',
+    tagline: 'Airy Frosted Daylight & Royal Cobalt 10-Foot Smart TV Stage',
     bgImage: '/backgrounds/prism-white.jpg',
     scrimGradient:
-      'linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(248, 250, 252, 0.42) 100%)',
-    cardBg: 'rgba(255, 255, 255, 0.92)',
-    accent: '#2563eb',
-    accentDark: '#1d4ed8',
-    accentSecondary: '#0891b2',
-    badgeBg: '#eff6ff',
-    badgeText: '#1e40af',
+      'linear-gradient(180deg, rgba(244, 246, 251, 0.78) 0%, rgba(244, 246, 251, 0.90) 100%)',
+    cardBg: '#FFFFFF',
+    accent: '#1E26B8',
+    accentDark: '#161D94',
+    accentSecondary: '#A32446',
+    badgeBg: '#E3EBFA',
+    badgeText: '#163366',
     particles: ['✦', '◇', '○', '✧'],
-    confettiColors: ['#2563eb', '#06b6d4', '#f59e0b', '#10b981', '#ec4899'],
+    confettiColors: ['#1E26B8', '#A32446', '#FCE494', '#2B4C8C', '#10b981'],
     bingoGreeting: 'Eyes on your cards — calling the next lucky number!'
   },
   alabaster: {

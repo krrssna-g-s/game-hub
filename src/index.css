@@ -1,35 +1,42 @@
 :root {
-  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Crisp Minimalist White Palette (WCAG AA/AAA Contrast) */
-  --bg-base: #f8fafc;
-  --surface: rgba(255, 255, 255, 0.92);
-  --surface-solid: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --surface-hover: #e2e8f0;
-  --ink: #0f172a;
-  --ink-soft: #334155;
-  --muted: #64748b;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
+  /* Wooplio Frost Cobalt Palette (WCAG AA/AAA Verified) */
+  --bg-base: #F4F6FB;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-solid: #FFFFFF;
+  --surface-subtle: #EEF1F8;
+  --surface-hover: #E6EAF4;
+  --ink: #161822;
+  --ink-soft: #313548;
+  --muted: #494C5C;
+  --border: rgba(201, 206, 222, 0.65);
+  --border-strong: #C9CEDE;
 
-  --accent: #2563eb;
-  --accent-dark: #1d4ed8;
-  --accent-soft: #eff6ff;
+  --accent: #1E26B8;
+  --accent-dark: #161D94;
+  --accent-soft: #E3EBFA;
+  --secondary: #A32446;
+  --secondary-soft: #FCE7EE;
+  --tertiary: #2B4C8C;
+  --highlight: #FCE494;
+  --highlight-soft: #FFF3C4;
+  --on-highlight: #161822;
   --emerald: #059669;
   --emerald-soft: #ecfdf5;
   --amber: #d97706;
-  --amber-soft: #fffbeb;
-  --rose: #e11d48;
-  --rose-soft: #fff1f2;
+  --amber-soft: #FFF3C4;
+  --rose: #A32446;
+  --rose-soft: #FCE7EE;
 
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.10), 0 4px 14px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 8px rgba(22, 24, 34, 0.05);
+  --shadow-md: 0 10px 30px rgba(22, 24, 34, 0.07), 0 2px 6px rgba(22, 24, 34, 0.04);
+  --shadow-lg: 0 24px 56px rgba(22, 24, 34, 0.10), 0 4px 14px rgba(22, 24, 34, 0.05);
   --radius-sm: 12px;
   --radius-md: 18px;
-  --radius-lg: 26px;
+  --radius-lg: 24px;
 }
 
 *,
@@ -1864,6 +1871,740 @@ select.input {
   .arena-player-card.buzzed-first,
   .arena-stage-body {
     animation: none !important;
+  }
+}
+
+/* ============================================================
+   WOOPLIO FROST COBALT — SMART TV HOST HUB BENTO LAYOUT
+   ============================================================ */
+.brand-logo-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+  box-shadow: var(--shadow-sm);
+}
+
+.tv-hub-shell {
+  position: relative;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  min-height: 100dvh;
+  padding: 20px 30px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.tv-ambient-orb-tr {
+  position: fixed;
+  top: -180px;
+  right: -120px;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  background: rgba(227, 235, 250, 0.72);
+  filter: blur(84px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tv-ambient-orb-bl {
+  position: fixed;
+  bottom: -60px;
+  left: 20%;
+  width: 520px;
+  height: 320px;
+  border-radius: 50%;
+  background: rgba(252, 231, 238, 0.45);
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Top Smart TV Bar */
+.tv-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tv-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tv-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 16px;
+  border-right: 1px solid var(--border-strong);
+}
+
+.tv-brand-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.tv-brand-sub {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tv-room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.tv-room-code-mono {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.tv-room-live-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--secondary);
+}
+
+.tv-clock-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tv-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  width: 260px;
+}
+
+.tv-search-box input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+.tv-search-box input::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tv-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.tv-icon-btn:hover {
+  transform: translateY(-1px);
+  background: var(--surface-subtle);
+  border-color: var(--accent);
+}
+
+.tv-icon-btn.is-active {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+/* Main Smart TV Content Stack */
+.tv-main {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+
+.tv-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tv-section-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.tv-section-sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.tv-col-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.tv-col-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Row 1: Featured 4-Card Carousel */
+.tv-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tv-featured-card {
+  position: relative;
+  height: 188px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  padding: 0;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tv-featured-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent);
+}
+
+.tv-featured-card.is-selected {
+  box-shadow: 0 0 0 4px var(--highlight), var(--shadow-md);
+  border-color: var(--highlight);
+  transform: translateY(-2px);
+}
+
+.tv-featured-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tv-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(22, 24, 34, 0.04) 20%, rgba(22, 24, 34, 0.42) 60%, rgba(22, 24, 34, 0.90) 100%);
+  pointer-events: none;
+}
+
+.tv-selected-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  font-size: 0.74rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(22, 24, 34, 0.2);
+}
+
+.tv-card-caption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tv-card-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(244, 246, 251, 0.86);
+}
+
+.tv-featured-card.is-selected .tv-card-badge {
+  color: var(--highlight);
+}
+
+.tv-card-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+
+/* Row 2: 4-Column Bento Dashboard */
+.tv-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.tv-bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Col 1: Top Picks This Week */
+.tv-picks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.tv-pick-card {
+  position: relative;
+  flex: 1;
+  min-height: 132px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  padding: 0;
+  background: #FFFFFF;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tv-pick-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.tv-pick-card.is-selected {
+  box-shadow: 0 0 0 4px var(--highlight), var(--shadow-md);
+  border-color: var(--highlight);
+}
+
+.tv-pick-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tv-pick-footer {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-pick-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Col 2: Social Party (Butter-Yellow Highlight Hero Card) */
+.tv-social-card {
+  flex: 1;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--highlight) 0%, var(--highlight-soft) 100%);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  color: var(--on-highlight);
+}
+
+.tv-social-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(22, 24, 34, 0.14);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tv-lock-pill.is-locked {
+  background: var(--secondary);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+.tv-social-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tv-social-qr {
+  width: 82px;
+  height: 82px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  padding: 5px;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  display: block;
+}
+
+.tv-social-inset {
+  border-radius: 14px;
+  background: #FFFFFF;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tv-avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.tv-avatar-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  margin-left: -6px;
+}
+
+.tv-avatar-dot:first-child {
+  margin-left: 0;
+}
+
+/* Col 3: Up Next Queue */
+.tv-queue-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+}
+
+.tv-queue-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.tv-queue-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.tv-queue-card.is-selected {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 3px var(--highlight), var(--shadow-sm);
+}
+
+.tv-queue-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+.tv-queue-play {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Col 4: Royal Cobalt Navigation Tiles + Berry-Crimson Leader Card */
+.tv-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tv-nav-tile {
+  height: 78px;
+  border-radius: 16px;
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(30, 38, 184, 0.22);
+  transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tv-nav-tile:hover {
+  transform: translateY(-2px);
+  opacity: 0.96;
+  box-shadow: 0 10px 22px rgba(30, 38, 184, 0.30);
+}
+
+.tv-nav-tile.is-highlighted {
+  box-shadow: 0 0 0 3px var(--highlight), 0 8px 20px rgba(30, 38, 184, 0.26);
+}
+
+.tv-leader-card {
+  flex: 1;
+  min-height: 92px;
+  border-radius: 16px;
+  border: none;
+  background: var(--secondary);
+  color: #FFFFFF;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 8px 22px rgba(163, 36, 70, 0.24);
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.tv-leader-card:hover {
+  transform: translateY(-2px);
+  opacity: 0.96;
+}
+
+/* Round Configuration Dock (Integrated below Bento Dashboard) */
+.tv-config-dock {
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Bottom Floating Frosted Session Bar */
+.tv-session-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.tv-session-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 240px;
+}
+
+.tv-session-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: var(--shadow-sm);
+  display: block;
+}
+
+.tv-session-center {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  max-width: 620px;
+}
+
+.tv-play-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(30, 38, 184, 0.30);
+  transition: transform 0.15s ease;
+}
+
+.tv-play-circle:hover {
+  transform: scale(1.06);
+}
+
+.tv-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  overflow: hidden;
+}
+
+.tv-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.tv-session-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1240px) {
+  .tv-featured-grid,
+  .tv-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .tv-hub-shell {
+    padding: 14px 14px 24px;
+  }
+
+  .tv-featured-grid,
+  .tv-bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tv-search-box {
+    width: 100%;
+  }
+
+  .tv-session-bar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tv-session-left,
+  .tv-session-right {
+    min-width: 0;
   }
 }
 

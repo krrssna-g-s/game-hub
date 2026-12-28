@@ -1,4 +1,4 @@
-# PartyPulse — Family & Friends Game Hub
+# Wooplio — Smart TV & Phone Game Hub
 
 A cross-device living-room & remote party game hub where a shared **TV / Big Screen** hosts a session via **QR code**, and **2 to 100 players** join instantly on their phones (zero app install required) as individuals or **mixed-age couch teams**.
 

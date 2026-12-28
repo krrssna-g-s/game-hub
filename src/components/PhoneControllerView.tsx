@@ -137,14 +137,33 @@ export function PhoneControllerView({
   if (!joined || !me || !roomState) {
     return (
       <div className="phone-shell">
-        <div className="glass-card">
-          <div style={{ textAlign: 'center', marginBottom: 18 }}>
-            <div style={{ fontSize: '2.2rem', marginBottom: 4 }}>{theme.emoji}</div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', margin: '0 0 6px' }}>
-              Join the Game Room
+        <div className="glass-card phone-join-card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <img
+                src="/images/wooplio_frost_logo.jpg"
+                alt="Wooplio"
+                style={{ width: 38, height: 38, borderRadius: 11, objectFit: 'cover' }}
+              />
+              <div>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.1 }}>
+                  Wooplio
+                </div>
+                <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 600 }}>
+                  Mobile Controller
+                </div>
+              </div>
+            </div>
+            <span className="tag" style={{ background: '#E3EBFA', color: '#163366', borderColor: 'transparent' }}>
+              No App Needed
+            </span>
+          </div>
+          <div style={{ marginBottom: 16 }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', margin: '0 0 4px' }}>
+              Join Living Room TV
             </h2>
-            <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--muted)' }}>
-              Zero install · Play solo or as a mixed-generation couch team
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
+              Enter the room code shown on your TV · Play solo or as a mixed-age couch team
             </p>
           </div>
 

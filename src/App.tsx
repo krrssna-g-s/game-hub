@@ -179,19 +179,18 @@ export function App() {
       </div>
 
       <div className="main-layer">
-        {/* Hide Top Header Completely During Active TV Gameplay for Pure Full-Screen Arena! */}
-        {!isHostInGame && (
+        {/* Show Top Header on Phone / Invite views; TV Host uses its dedicated Smart TV Hub bar */}
+        {(inviteCode || mode === 'phone') && (
           <header className="topbar no-print">
             <div className="brand">
-              <div
-                className="brand-icon"
-                style={{ background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})` }}
-              >
-                {theme.emoji}
-              </div>
+              <img
+                src="/images/wooplio_frost_logo.jpg"
+                alt="Wooplio"
+                className="brand-logo-img"
+              />
               <div>
-                <h1>PartyPulse</h1>
-                <small>Family & Friends Game Hub · TV + 3D Phone Buzzers</small>
+                <h1>Wooplio</h1>
+                <small>Mobile Controller · 3D Millisecond Buzzers</small>
               </div>
             </div>
 
@@ -199,13 +198,13 @@ export function App() {
               {!inviteCode && (
                 <>
                   <button
-                    className={`btn ${mode === 'host' ? 'btn-primary' : ''}`}
+                    className="btn"
                     onClick={() => setMode('host')}
                   >
                     <Tv size={15} /> TV Host Screen
                   </button>
                   <button
-                    className={`btn ${mode === 'phone' ? 'btn-primary' : ''}`}
+                    className="btn btn-primary"
                     onClick={() => setMode('phone')}
                   >
                     <Smartphone size={15} /> Phone Controller
@@ -220,7 +219,7 @@ export function App() {
                 </button>
               ) : (
                 <button className="btn" onClick={handleSignIn}>
-                  <LogIn size={15} /> Sign in with Google
+                  <LogIn size={15} /> Sign in
                 </button>
               )}
             </div>
@@ -234,9 +233,9 @@ export function App() {
               margin: '14px auto 0',
               padding: '12px 16px',
               borderRadius: 14,
-              background: '#fffbeb',
-              border: '1.5px solid #f59e0b',
-              color: '#92400e',
+              background: '#FFF3C4',
+              border: '1.5px solid #FCE494',
+              color: '#161822',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -266,6 +265,10 @@ export function App() {
               roomState={roomState}
               lastEvent={lastEvent}
               send={send}
+              user={user}
+              onSignIn={handleSignIn}
+              onSignOut={() => signOutHost()}
+              onSwitchToPhone={() => setMode('phone')}
               onOpenScheduler={() => setModalTab('schedule')}
               onOpenTreasurePrep={() => setModalTab('treasure')}
               onOpenClubs={() => setModalTab('clubs')}
@@ -273,9 +276,13 @@ export function App() {
           ) : (
             <div className="container" style={{ textAlign: 'center', paddingTop: 96 }}>
               <div className="glass-card" style={{ maxWidth: 480, margin: '0 auto' }}>
-                <div style={{ fontSize: '2.4rem', marginBottom: 8 }}>✨</div>
+                <img
+                  src="/images/wooplio_frost_logo.jpg"
+                  alt="Wooplio"
+                  style={{ width: 64, height: 64, borderRadius: 16, margin: '0 auto 12px', display: 'block', objectFit: 'cover' }}
+                />
                 <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px' }}>
-                  Preparing Your Game Stage...
+                  Launching Wooplio Smart TV...
                 </h2>
                 <p style={{ margin: 0, color: 'var(--muted)' }}>
                   Connecting live room {hostRoomCode}

@@ -707,7 +707,7 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
   const code = sanitizeText(req.params.code, 20).toUpperCase();
   const invite = scheduledInvites.get(code) || {
     inviteCode: code,
-    title: 'PartyPulse Family Game Night',
+    title: 'Wooplio Family Game Night',
     hostName: 'Host',
     startTimeIso: new Date(Date.now() + 3600_000).toISOString()
   };
@@ -719,9 +719,9 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//PartyPulse//GameHub//EN',
+    'PRODID:-//Wooplio//GameHub//EN',
     'BEGIN:VEVENT',
-    `UID:${code}@partypulse`,
+    `UID:${code}@wooplio`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
@@ -732,7 +732,7 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
     'END:VCALENDAR'
   ].join('\r\n');
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="partypulse-${code}.ics"`);
+  res.setHeader('Content-Disposition', `attachment; filename="wooplio-${code}.ics"`);
   res.send(ics);
 });
 
@@ -1668,5 +1668,5 @@ function clearRoomTimers(roomWrapper) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`PartyPulse Game Hub listening at http://localhost:${PORT}`);
+  console.log(`Wooplio Game Hub listening at http://localhost:${PORT}`);
 });
