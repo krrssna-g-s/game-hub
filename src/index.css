@@ -3652,3 +3652,166 @@ select.input {
     color: #0f172a;
   }
 }
+
+/* ============================================================
+   MOBILE HOST REMOTE & BLIND HOST DRAWER (Nordic Coral Dark)
+   ============================================================ */
+.phone-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(27, 25, 24, 0.92);
+  border: 1px solid #3A3533;
+}
+
+.phone-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #CFC4C2;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.phone-mode-btn.is-active {
+  background: linear-gradient(135deg, #FF7F9F, #E11D48);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(255, 127, 159, 0.35);
+}
+
+.host-remote-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.host-remote-card {
+  padding: 16px;
+}
+
+.host-pill-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.host-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(27, 25, 24, 0.9);
+  border: 1px solid #3A3533;
+}
+
+.host-subtab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #CFC4C2;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.host-subtab.is-active {
+  background: #2E2A29;
+  color: #FFB1C4;
+  box-shadow: inset 0 0 0 1px rgba(255, 127, 159, 0.4);
+}
+
+.host-game-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.host-game-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #3A3533;
+  background: rgba(255, 255, 255, 0.03);
+  color: #F2EFEE;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.host-game-tile.is-selected {
+  border-color: #FF7F9F;
+  background: rgba(255, 127, 159, 0.16);
+}
+
+.blind-host-drawer {
+  position: sticky;
+  bottom: 10px;
+  z-index: 40;
+  border-radius: 16px;
+  background: rgba(24, 21, 20, 0.96);
+  border: 1.5px solid rgba(255, 127, 159, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+.blind-drawer-handle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  color: #F2EFEE;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.blind-drawer-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blind-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.blind-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+

@@ -106,6 +106,17 @@ export function useGameSocket() {
           return;
         }
 
+        if (msg.type === 'host_claimed') {
+          setLastError(null);
+          setFeedbackToast(
+            msg.aiProvider
+              ? `TV Remote paired · ${String(msg.aiProvider).toUpperCase()} AI active`
+              : `TV Remote paired to ${String(msg.code || '')}`
+          );
+          setTimeout(() => setFeedbackToast(null), 3200);
+          return;
+        }
+
         if (msg.type === 'room_state') {
           setRoomState(msg.state as RoomState);
           if (msg.event) {

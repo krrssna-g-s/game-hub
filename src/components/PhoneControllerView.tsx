@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, KeyRound, Lock, Send, Sparkles, Volume2, Wifi } from 'lucide-react';
-import type { AgeGroup, BuzzerSoundId, RoomState } from '../types';
+import type { User } from 'firebase/auth';
+import { CheckCircle2, Gamepad2, KeyRound, Lock, Send, Sparkles, Tv, Volume2, Wifi } from 'lucide-react';
+import type {
+  AgeGroup,
+  AiClientConfig,
+  BuzzerSoundId,
+  ClubRecordDoc,
+  RoomState,
+  ScheduledPartyDoc
+} from '../types';
 import { AGE_GROUPS, AVATARS, BUZZER_SOUNDS, LOCATIONS, THEMES } from '../data/themes';
 import { playBuzzerSound, playErrorBuzz, playSuccessChime, vibratePhone } from '../utils/sound';
 import { ArcadeBuzzer3D, type Buzzer3DVariant } from './ArcadeBuzzer3D';
 import { RebusRenderer } from './RebusRenderer';
+import { BlindHostDrawer, MobileHostRemote } from './MobileHostRemote';
 
 interface Props {
   initialRoomCode: string;
+  defaultHostRemote?: boolean;
   roomState: RoomState | null;
   playerId: string | null;
   connected: boolean;
@@ -17,10 +27,15 @@ interface Props {
   lastError: string | null;
   send: (payload: Record<string, unknown>) => void;
   getCorrectedNow: () => number;
+  user: User | null;
+  savedClubRecords: ClubRecordDoc[];
+  savedParties: ScheduledPartyDoc[];
+  onSignIn: () => void;
 }
 
 export function PhoneControllerView({
   initialRoomCode,
+  defaultHostRemote = false,
   roomState,
   playerId,
   connected,
@@ -29,8 +44,18 @@ export function PhoneControllerView({
   earlyLockoutUntil,
   lastError,
   send,
-  getCorrectedNow
+  getCorrectedNow,
+  user,
+  savedClubRecords,
+  savedParties,
+  onSignIn
 }: Props) {
+  const [phoneTab, setPhoneTab] = useState<'player' | 'host_remote'>(
+    defaultHostRemote ? 'host_remote' : 'player'
+  );
+  const [isHostClaimed, setIsHostClaimed] = useState(false);
+  const [refereeOnly, setRefereeOnly] = useState(false);
+
   const [roomCode, setRoomCode] = useState(initialRoomCode || '');
   const [isTeam, setIsTeam] = useState(false);
   const [name, setName] = useState('');
@@ -133,10 +158,87 @@ export function PhoneControllerView({
     send({ type: 'buzz_press', correctedTs });
   };
 
+  const handleClaimRoom = (hostName: string, refOnly: boolean, aiCfg: AiClientConfig | null) => {
+    const cleanCode = roomCode.trim().toUpperCase();
+    if (!cleanCode) return;
+    send({
+      type: 'host_claim_room',
+      code: cleanCode,
+      hostName,
+      refereeOnly: refOnly,
+      aiConfig: aiCfg
+    });
+    setIsHostClaimed(true);
+  };
+
+  const handleReleaseRoom = () => {
+    send({ type: 'host_release_remote' });
+    setIsHostClaimed(false);
+  };
+
+  const modeSwitcher = (
+    <div className="phone-mode-switch" role="tablist" aria-label="Phone controller mode">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={phoneTab === 'player'}
+        className={`phone-mode-btn ${phoneTab === 'player' ? 'is-active' : ''}`}
+        onClick={() => setPhoneTab('player')}
+      >
+        <Gamepad2 size={14} /> Player Pad
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={phoneTab === 'host_remote'}
+        className={`phone-mode-btn ${phoneTab === 'host_remote' ? 'is-active' : ''}`}
+        onClick={() => setPhoneTab('host_remote')}
+      >
+        <Tv size={14} /> Host Remote {isHostClaimed ? '●' : ''}
+      </button>
+    </div>
+  );
+
+  // ===================== MOBILE HOST REMOTE SCREEN =====================
+  if (phoneTab === 'host_remote') {
+    return (
+      <div className="phone-shell">
+        {modeSwitcher}
+        {lastError && (
+          <div className="error-banner" role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Lock size={16} style={{ flexShrink: 0 }} />
+            <span>{lastError}</span>
+          </div>
+        )}
+        <MobileHostRemote
+          roomCode={roomCode}
+          onRoomCodeChange={setRoomCode}
+          roomState={roomState}
+          connected={connected}
+          isClaimed={isHostClaimed}
+          refereeOnly={refereeOnly}
+          onRefereeOnlyChange={setRefereeOnly}
+          onClaimRoom={handleClaimRoom}
+          onReleaseRoom={handleReleaseRoom}
+          onSwitchToPlayerJoin={() => setPhoneTab('player')}
+          send={send}
+          user={user}
+          savedClubRecords={savedClubRecords}
+          savedParties={savedParties}
+          onSignIn={onSignIn}
+        />
+        {isHostClaimed && roomState && roomState.activeGame !== 'lobby' && (
+          <BlindHostDrawer roomState={roomState} send={send} />
+        )}
+      </div>
+    );
+  }
+
   // ===================== JOIN FORM SCREEN =====================
   if (!joined || !me || !roomState) {
     return (
       <div className="phone-shell">
+        {modeSwitcher}
         <div className="glass-card phone-join-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -353,6 +455,7 @@ export function PhoneControllerView({
 
   return (
     <div className="phone-shell">
+      {modeSwitcher}
       {/* Compact Player Status Header */}
       <div
         className="glass-card"
@@ -1011,6 +1114,14 @@ export function PhoneControllerView({
           </div>
         );
       })()}
+
+      {isHostClaimed && roomState.activeGame !== 'lobby' && (
+        <BlindHostDrawer
+          roomState={roomState}
+          send={send}
+          onOpenFullRemote={() => setPhoneTab('host_remote')}
+        />
+      )}
     </div>
   );
 }

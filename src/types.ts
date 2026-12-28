@@ -14,6 +14,21 @@ export type AgeGroup = 'little' | 'kids' | 'teens' | 'adults' | 'seniors';
 
 export type BuzzerSoundId = 'airhorn' | 'bell' | 'laser' | 'ding' | 'fanfare';
 
+export type AiProviderId =
+  | 'gemini'
+  | 'openai'
+  | 'anthropic'
+  | 'groq'
+  | 'openrouter'
+  | 'openai_compatible';
+
+export interface AiClientConfig {
+  provider: AiProviderId;
+  apiKey: string;
+  model?: string;
+  baseUrl?: string;
+}
+
 export type GameId =
   | 'lobby'
   | 'icon_puzzle'
@@ -124,6 +139,12 @@ export interface RoomState {
   locationId: LocationId;
   roomLocked: boolean;
   activeGame: GameId;
+  hostRemote?: {
+    active: boolean;
+    hostName: string;
+    refereeOnly: boolean;
+    aiProvider: AiProviderId | null;
+  };
   players: Player[];
   buzzer: {
     status: 'locked' | 'armed' | 'arbitrating' | 'resolved';

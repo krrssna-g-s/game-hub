@@ -565,6 +565,25 @@ export function TVHostView({
                     >
                       {roomState.code}
                     </span>
+                    {roomState.hostRemote?.active && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '3px 9px',
+                          borderRadius: 999,
+                          background: 'rgba(16, 185, 129, 0.16)',
+                          border: '1px solid rgba(52, 211, 153, 0.45)',
+                          color: '#6ee7b7',
+                          fontSize: '0.7rem',
+                          fontWeight: 700
+                        }}
+                      >
+                        📱 {roomState.hostRemote.hostName}
+                        {roomState.hostRemote.aiProvider ? ` · ${roomState.hostRemote.aiProvider.toUpperCase()} AI` : ''}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => send({ type: 'toggle_room_lock' })}

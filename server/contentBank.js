@@ -2445,17 +2445,18 @@ export async function generateDynamicDeck({
   themeId = 'studio',
   locationId = 'us',
   ageGroups = ['kids', 'teens', 'adults'],
-  apiKey = ''
+  apiKey = '',
+  aiConfig = null
 }) {
-  const effectiveKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
+  const resolvedAi = resolveEffectiveAiConfig(aiConfig, apiKey);
   const cleanPrompt = String(promptText || '').trim().slice(0, 240);
   const desiredCount = clampRoundCount(count, 10);
   const categoryLabel = PACK_LABEL_MAP[packOrCategory] || packOrCategory || '';
 
-  if (effectiveKey) {
+  if (resolvedAi) {
     try {
-      const live = await callGeminiStructured({
-        apiKey: effectiveKey,
+      const live = await callAiStructured({
+        aiConfig: resolvedAi,
         gameType,
         promptText: cleanPrompt || (categoryLabel ? `Category: ${categoryLabel}` : ''),
         count: desiredCount,
@@ -2463,9 +2464,9 @@ export async function generateDynamicDeck({
         locationId,
         ageGroups
       });
-      if (live) return { source: 'gemini_live', ...live };
+      if (live) return { source: `${resolvedAi.provider}_live`, ...live };
     } catch (err) {
-      console.warn('Gemini live fallback to smart composer:', err?.message || err);
+      console.warn(`${resolvedAi.provider} live fallback to smart composer:`, err?.message || err);
     }
   }
 
@@ -2566,7 +2567,81 @@ function scrambleWordLetters(word) {
   return clean.join('  ');
 }
 
-async function callGeminiStructured({ apiKey, gameType, promptText, count = 10, themeId, locationId, ageGroups }) {
+const AI_PROVIDER_DEFAULTS = {
+  gemini: { model: 'gemini-2.5-flash', label: 'Gemini' },
+  openai: { model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1', label: 'OpenAI' },
+  anthropic: { model: 'claude-3-5-haiku-latest', label: 'Claude' },
+  groq: { model: 'llama-3.3-70b-versatile', baseUrl: 'https://api.groq.com/openai/v1', label: 'Groq' },
+  openrouter: { model: 'openai/gpt-4o-mini', baseUrl: 'https://openrouter.ai/api/v1', label: 'OpenRouter' },
+  openai_compatible: { model: 'gpt-4o-mini', baseUrl: '', label: 'Custom AI' }
+};
+
+function isSafePublicHttpsUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^127\.|^10\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^0\./.test(host) ||
+      host === '::1'
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveEffectiveAiConfig(aiConfig, legacyApiKey) {
+  if (aiConfig && typeof aiConfig === 'object' && typeof aiConfig.apiKey === 'string' && aiConfig.apiKey.trim()) {
+    const provider = AI_PROVIDER_DEFAULTS[aiConfig.provider] ? aiConfig.provider : 'gemini';
+    const def = AI_PROVIDER_DEFAULTS[provider];
+    const model = String(aiConfig.model || def.model || '').trim().slice(0, 80) || def.model;
+    const baseUrl =
+      provider === 'openai_compatible'
+        ? String(aiConfig.baseUrl || '').trim().replace(/\/+$/, '')
+        : def.baseUrl || '';
+    if (provider === 'openai_compatible' && !isSafePublicHttpsUrl(baseUrl)) {
+      return null;
+    }
+    return { provider, apiKey: aiConfig.apiKey.trim().slice(0, 200), model, baseUrl };
+  }
+  const cleanLegacy = String(legacyApiKey || '').trim();
+  if (cleanLegacy) {
+    return { provider: 'gemini', apiKey: cleanLegacy.slice(0, 200), model: AI_PROVIDER_DEFAULTS.gemini.model, baseUrl: '' };
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return { provider: 'gemini', apiKey: process.env.GEMINI_API_KEY.trim(), model: AI_PROVIDER_DEFAULTS.gemini.model, baseUrl: '' };
+  }
+  if (process.env.OPENAI_API_KEY) {
+    return { provider: 'openai', apiKey: process.env.OPENAI_API_KEY.trim(), model: AI_PROVIDER_DEFAULTS.openai.model, baseUrl: AI_PROVIDER_DEFAULTS.openai.baseUrl };
+  }
+  if (process.env.ANTHROPIC_API_KEY) {
+    return { provider: 'anthropic', apiKey: process.env.ANTHROPIC_API_KEY.trim(), model: AI_PROVIDER_DEFAULTS.anthropic.model, baseUrl: '' };
+  }
+  if (process.env.GROQ_API_KEY) {
+    return { provider: 'groq', apiKey: process.env.GROQ_API_KEY.trim(), model: AI_PROVIDER_DEFAULTS.groq.model, baseUrl: AI_PROVIDER_DEFAULTS.groq.baseUrl };
+  }
+  return null;
+}
+
+function extractJsonObject(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const match = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i) || trimmed.match(/(\{[\s\S]*\})/);
+    if (!match) return null;
+    return JSON.parse(match[1].trim());
+  }
+}
+
+async function callAiStructured({ aiConfig, gameType, promptText, count = 10, themeId, locationId, ageGroups }) {
   const regionNames = {
     us: 'United States',
     global: 'Global / International',
@@ -2582,38 +2657,96 @@ async function callGeminiStructured({ apiKey, gameType, promptText, count = 10, 
 
   let spec = '';
   if (gameType === 'icon_puzzle') {
-    spec = `Return valid JSON: {"items":[{"roundTitle":"string","prompt":"2 to 4 emojis joined with + (NO full answer words)","hint":"helpful clue","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase"]}]}. Generate exactly ${desiredCount} clever emoji/icon picture puzzles.`;
+    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","prompt":"2 to 4 emojis joined with + (NO full answer words)","hint":"helpful clue","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase"]}]}. Generate exactly ${desiredCount} clever emoji/icon picture puzzles.`;
   } else if (gameType === 'word_scramble') {
-    spec = `Return valid JSON: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles.`;
+    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles.`;
   } else if (gameType === 'gk_math') {
-    spec = `Return valid JSON: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified trivia questions.`;
+    spec = `Return valid JSON only: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified trivia questions.`;
   } else if (gameType === 'treasure') {
     spec =
-      'Return valid JSON: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 treasure hunt stops.';
+      'Return valid JSON only: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 treasure hunt stops.';
   } else {
     return null;
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${spec}\n\n${contextLine}` }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
-    })
-  });
-  if (!resp.ok) return null;
-  const json = await resp.json();
-  const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) return null;
-  const parsed = JSON.parse(rawText);
+  const fullPrompt = `${spec}\n\n${contextLine}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 22_000);
+  let rawText = '';
+
+  try {
+    if (aiConfig.provider === 'gemini') {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
+        })
+      });
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else if (aiConfig.provider === 'anthropic') {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': aiConfig.apiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: aiConfig.model,
+          max_tokens: 2400,
+          temperature: 0.8,
+          system: 'You are a family party game content generator. Always respond with valid JSON matching the requested schema and nothing else.',
+          messages: [{ role: 'user', content: fullPrompt }]
+        })
+      });
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      rawText = json?.content?.[0]?.text || '';
+    } else {
+      // OpenAI, Groq, OpenRouter, or Custom OpenAI-compatible HTTPS endpoint
+      const base = aiConfig.baseUrl || AI_PROVIDER_DEFAULTS.openai.baseUrl;
+      const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${aiConfig.apiKey}`
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: aiConfig.model,
+          temperature: 0.8,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: 'You are a family party game content generator. Output strictly valid JSON.' },
+            { role: 'user', content: fullPrompt }
+          ]
+        })
+      });
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      rawText = json?.choices?.[0]?.message?.content || '';
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const parsed = extractJsonObject(rawText);
+  if (!parsed) return null;
+  const providerLabel = AI_PROVIDER_DEFAULTS[aiConfig.provider]?.label || 'AI';
 
   if (gameType === 'icon_puzzle' && Array.isArray(parsed.items) && parsed.items.length > 0) {
     const items = parsed.items.slice(0, desiredCount).map((it, idx) => ({
-      id: `gem-ic-${Date.now()}-${idx}`,
+      id: `ai-ic-${Date.now()}-${idx}`,
       kind: 'emoji_clue',
-      roundTitle: String(it.roundTitle || 'AI Icon Puzzle').slice(0, 70),
+      roundTitle: String(it.roundTitle || `${providerLabel} Icon Puzzle`).slice(0, 70),
       prompt: String(it.prompt || '☀️ + 🌻').slice(0, 80),
       hint: String(it.hint || '').slice(0, 140),
       answer: String(it.answer || 'SUNFLOWER').toUpperCase().slice(0, 60),
@@ -2621,7 +2754,7 @@ async function callGeminiStructured({ apiKey, gameType, promptText, count = 10, 
         ? it.acceptedAnswers.map((a) => String(a).toLowerCase())
         : [String(it.answer || '').toLowerCase()]
     }));
-    return { label: promptText || 'Gemini Live Icons', items };
+    return { label: promptText || `${providerLabel} Live Icons`, items };
   }
 
   if (gameType === 'word_scramble' && Array.isArray(parsed.items) && parsed.items.length > 0) {

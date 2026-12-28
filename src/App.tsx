@@ -31,7 +31,8 @@ export function App() {
   const urlRoom = searchParams.get('room') || '';
   const inviteMatch = path.match(/^\/invite\/([^/]+)/i);
   const inviteCode = inviteMatch ? decodeURIComponent(inviteMatch[1]) : null;
-  const isPhoneRoute = path.startsWith('/play');
+  const isHostRemoteRoute = path.startsWith('/host');
+  const isPhoneRoute = path.startsWith('/play') || isHostRemoteRoute;
 
   const [mode, setMode] = useState<'host' | 'phone'>(isPhoneRoute ? 'phone' : 'host');
   const [showSplash, setShowSplash] = useState<boolean>(!isPhoneRoute && !inviteCode);
@@ -301,6 +302,7 @@ export function App() {
         ) : (
           <PhoneControllerView
             initialRoomCode={urlRoom || hostRoomCode}
+            defaultHostRemote={isHostRemoteRoute}
             roomState={roomState}
             playerId={playerId}
             connected={connected}
@@ -310,6 +312,10 @@ export function App() {
             lastError={lastError}
             send={send}
             getCorrectedNow={getCorrectedNow}
+            user={user}
+            savedClubRecords={savedClubRecords}
+            savedParties={savedParties}
+            onSignIn={handleSignIn}
           />
         )}
 

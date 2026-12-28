@@ -191,12 +191,19 @@ function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
     scrambleDeck: initialScrambleDeck,
     gkDeck: initialGkDeck,
     vaultCluesList: initialVault.clues,
+    aiConfig: null, // Volatile RAM only — never serialized to clients or persisted
     state: {
       code,
       themeId: safeTheme,
       locationId: safeLocation,
       roomLocked: false,
       activeGame: 'lobby',
+      hostRemote: {
+        active: false,
+        hostName: '',
+        refereeOnly: false,
+        aiProvider: null
+      },
       players: [],
       buzzer: {
         status: 'locked',
@@ -417,10 +424,12 @@ async function applyDeckSource(roomWrapper, {
   promptText = '',
   puzzleCount = 10,
   apiKey = '',
+  aiConfig = null,
   shuffle = true
 }) {
   const state = roomWrapper.state;
   const safeCount = Math.max(3, Math.min(30, Math.round(Number(puzzleCount) || 10)));
+  const effectiveAiConfig = aiConfig || roomWrapper.aiConfig || null;
 
   if (gameType === 'icon_puzzle') {
     if (sourceMode === 'available') {
@@ -442,7 +451,8 @@ async function applyDeckSource(roomWrapper, {
         themeId: state.themeId,
         locationId: state.locationId,
         ageGroups: getRoomAgeGroups(roomWrapper),
-        apiKey
+        apiKey,
+        aiConfig: effectiveAiConfig
       });
       if (Array.isArray(res.items) && res.items.length > 0) {
         roomWrapper.iconDeck = res.items;
@@ -482,7 +492,8 @@ async function applyDeckSource(roomWrapper, {
         themeId: state.themeId,
         locationId: state.locationId,
         ageGroups: getRoomAgeGroups(roomWrapper),
-        apiKey
+        apiKey,
+        aiConfig: effectiveAiConfig
       });
       if (Array.isArray(res.items) && res.items.length > 0) {
         roomWrapper.scrambleDeck = res.items;
@@ -521,7 +532,8 @@ async function applyDeckSource(roomWrapper, {
         themeId: state.themeId,
         locationId: state.locationId,
         ageGroups: getRoomAgeGroups(roomWrapper),
-        apiKey
+        apiKey,
+        aiConfig: effectiveAiConfig
       });
       if (Array.isArray(res.questions) && res.questions.length > 0) {
         roomWrapper.gkDeck = res.questions;
@@ -612,7 +624,18 @@ app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
   const ageGroups = Array.isArray(body.ageGroups)
     ? body.ageGroups.filter((a) => ALLOWED_AGE_GROUPS.has(a))
     : ['kids', 'teens', 'adults'];
-  const apiKey = typeof req.headers['x-gemini-key'] === 'string' ? req.headers['x-gemini-key'].trim() : '';
+  const headerKey =
+    (typeof req.headers['x-ai-key'] === 'string' && req.headers['x-ai-key'].trim()) ||
+    (typeof req.headers['x-gemini-key'] === 'string' && req.headers['x-gemini-key'].trim()) ||
+    '';
+  const aiConfig = headerKey
+    ? {
+        provider: typeof req.headers['x-ai-provider'] === 'string' ? req.headers['x-ai-provider'].trim() : 'gemini',
+        apiKey: headerKey,
+        model: typeof req.headers['x-ai-model'] === 'string' ? req.headers['x-ai-model'].trim() : '',
+        baseUrl: typeof req.headers['x-ai-base-url'] === 'string' ? req.headers['x-ai-base-url'].trim() : ''
+      }
+    : null;
 
   const result = await generateDynamicDeck({
     gameType: 'treasure',
@@ -621,7 +644,8 @@ app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
     themeId,
     locationId,
     ageGroups,
-    apiKey
+    apiKey: headerKey,
+    aiConfig
   });
   res.json(result);
 });
@@ -766,9 +790,21 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32 * 1024 });
 wss.on('connection', (ws) => {
   let currentRoom = null;
   let clientRole = 'guest';
+  let isHostRemote = false;
   let playerId = null;
   let msgCount = 0;
   let windowStart = Date.now();
+
+  function sanitizeAiConfig(rawCfg) {
+    if (!rawCfg || typeof rawCfg !== 'object') return null;
+    const apiKey = typeof rawCfg.apiKey === 'string' ? rawCfg.apiKey.trim().slice(0, 200) : '';
+    if (!apiKey) return null;
+    const allowedProviders = new Set(['gemini', 'openai', 'anthropic', 'groq', 'openrouter', 'openai_compatible']);
+    const provider = allowedProviders.has(rawCfg.provider) ? rawCfg.provider : 'gemini';
+    const model = typeof rawCfg.model === 'string' ? rawCfg.model.trim().slice(0, 80) : '';
+    const baseUrl = typeof rawCfg.baseUrl === 'string' ? rawCfg.baseUrl.trim().slice(0, 200) : '';
+    return { provider, apiKey, model, baseUrl };
+  }
 
   ws.on('message', async (raw) => {
     const now = Date.now();
@@ -803,6 +839,60 @@ wss.on('connection', (ws) => {
       wrapper.sockets.add(ws);
       ws.send(JSON.stringify({ type: 'attached', role: 'host', code: wrapper.state.code }));
       broadcastRoom(wrapper);
+      return;
+    }
+
+    // Mobile Host Remote claims an active TV room (Dual-Role or Referee-Only) + optional volatile RAM AI config
+    if (msg.type === 'host_claim_room') {
+      const code = sanitizeText(msg.code, 20).toUpperCase();
+      if (!code) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Enter the TV room code to claim Host Remote.' }));
+        return;
+      }
+      const wrapper = getOrCreateRoom(code, 'studio', 'us');
+      if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
+      currentRoom = wrapper;
+      isHostRemote = true;
+      wrapper.sockets.add(ws);
+
+      const hostName = sanitizeText(msg.hostName, 40) || 'Mobile Host';
+      const refereeOnly = Boolean(msg.refereeOnly);
+      if (msg.aiConfig !== undefined) {
+        wrapper.aiConfig = sanitizeAiConfig(msg.aiConfig);
+      }
+
+      wrapper.state.hostRemote = {
+        active: true,
+        hostName,
+        refereeOnly,
+        aiProvider: wrapper.aiConfig ? wrapper.aiConfig.provider : null
+      };
+
+      ws.send(JSON.stringify({ type: 'host_claimed', code: wrapper.state.code, aiProvider: wrapper.state.hostRemote.aiProvider }));
+      broadcastRoom(wrapper, { kind: 'host_paired', hostName, aiProvider: wrapper.state.hostRemote.aiProvider });
+      return;
+    }
+
+    if (msg.type === 'host_set_ai_config' && currentRoom && (clientRole === 'host' || isHostRemote)) {
+      currentRoom.aiConfig = sanitizeAiConfig(msg.aiConfig);
+      currentRoom.state.hostRemote = {
+        ...currentRoom.state.hostRemote,
+        aiProvider: currentRoom.aiConfig ? currentRoom.aiConfig.provider : null
+      };
+      broadcastRoom(currentRoom, { kind: 'ai_config_updated', aiProvider: currentRoom.state.hostRemote.aiProvider });
+      return;
+    }
+
+    if (msg.type === 'host_release_remote' && currentRoom && isHostRemote) {
+      isHostRemote = false;
+      currentRoom.aiConfig = null;
+      currentRoom.state.hostRemote = {
+        active: false,
+        hostName: '',
+        refereeOnly: false,
+        aiProvider: null
+      };
+      broadcastRoom(currentRoom, { kind: 'host_released' });
       return;
     }
 
@@ -912,9 +1002,9 @@ wss.on('connection', (ws) => {
     }
 
     // ============================================================
-    // Host Actions
+    // Host Actions (TV Host OR Paired Mobile Host Remote)
     // ============================================================
-    if (clientRole === 'host') {
+    if (clientRole === 'host' || isHostRemote) {
       if (msg.type === 'set_theme' && ALLOWED_THEMES.has(msg.themeId)) {
         state.themeId = msg.themeId;
         broadcastRoom(currentRoom, { kind: 'theme_changed', themeId: msg.themeId });
@@ -967,6 +1057,7 @@ wss.on('connection', (ws) => {
         const gameId = msg.gameId;
         state.activeGame = gameId;
         state.roomLocked = gameId !== 'lobby';
+        const reqAiConfig = sanitizeAiConfig(msg.aiConfig) || currentRoom.aiConfig || null;
 
         if (['icon_puzzle', 'word_scramble', 'gk_math', 'word_rush', 'vault'].includes(gameId)) {
           await applyDeckSource(currentRoom, {
@@ -978,6 +1069,7 @@ wss.on('connection', (ws) => {
             promptText: sanitizeText(msg.promptText, 240),
             puzzleCount: Number(msg.puzzleCount) || 10,
             apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
+            aiConfig: reqAiConfig,
             shuffle: msg.shuffle !== false
           });
         } else if (gameId === 'buzzer') {
