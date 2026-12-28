@@ -3150,6 +3150,7 @@ select.input {
 
 .modal-panel,
 .modal-card {
+  width: min(1240px, 100%);
   background: #1D1B1A;
   color: var(--ink);
   border-color: var(--border-strong);
@@ -3181,20 +3182,104 @@ select.input {
   color: var(--ink);
 }
 
+.treasure-wizard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.treasure-wizard-col {
+  background: rgba(34, 32, 31, 0.94);
+  border: 1px solid var(--surface-highest);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.treasure-venue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.treasure-venue-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.treasure-venue-btn.is-active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: rgba(255, 177, 196, 0.4);
+}
+
+.treasure-stop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.treasure-stop-btn {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--surface-highest);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.treasure-stop-btn:hover {
+  background: var(--surface-hover);
+}
+
+.treasure-stop-btn.is-active {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+}
+
 .treasure-spot-highlight {
   color: var(--secondary);
 }
 
 .treasure-kids-hint {
-  background: rgba(54, 73, 87, 0.45);
-  border-color: rgba(181, 201, 218, 0.35);
-  color: var(--tertiary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--surface-hover);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--secondary);
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
 .ms-badge {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
   border-color: rgba(255, 177, 196, 0.35);
+}
+
+@media (max-width: 1020px) {
+  .treasure-wizard-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1200px) {

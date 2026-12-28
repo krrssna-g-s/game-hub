@@ -744,6 +744,12 @@ app.use(
     immutable: true
   })
 );
+app.use(
+  '/images',
+  express.static(path.join(distDir, 'images'), {
+    maxAge: '1d'
+  })
+);
 app.use(express.static(distDir, { maxAge: 0 }));
 
 app.get('*', (req, res) => {

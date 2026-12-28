@@ -93,6 +93,7 @@ export function ScheduleAndPrepModal({
   const [huntDraft, setHuntDraft] = useState(() =>
     generateTreasureHuntPlan('home', roomState.themeId, ['kids', 'teens', 'adults'])
   );
+  const [selectedStopIdx, setSelectedStopIdx] = useState<number>(0);
 
   const handleGenerateAiHunt = async (mode: 'dynamic_ai' | 'custom_prompt', promptText = '') => {
     setBusy(true);
@@ -546,289 +547,422 @@ export function ScheduleAndPrepModal({
           </div>
         )}
 
-        {/* ==================== TAB 2: AI TREASURE HUNT HOST PREP ==================== */}
-        {tab === 'treasure' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <h3 style={{ margin: '0 0 4px', fontFamily: 'var(--font-display)', fontSize: '1.45rem', color: 'var(--ink)' }}>
-                  🗺️ Real-World Treasure & Scavenger Hunt Prep Assistant
-                </h3>
-                <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.88rem' }}>
-                  Start with available venue templates, generate dynamic clues with AI, or type your own custom occasion prompt.
-                </p>
-              </div>
+        {/* ==================== TAB 2: AI TREASURE HUNT HOST PREP (3-COL STITCH WIZARD) ==================== */}
+        {tab === 'treasure' && (() => {
+          const activeStop = huntDraft.clues[selectedStopIdx] || huntDraft.clues[0];
+          const venueLabels: Record<'home' | 'apartment' | 'backyard' | 'hall', string> = {
+            home: 'House',
+            apartment: 'Apartment',
+            backyard: 'Backyard',
+            hall: 'Party Hall'
+          };
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="treasure-wizard-grid no-print">
+                {/* Col 1: Hunt Setup */}
+                <div className="treasure-wizard-col">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.35rem', color: 'var(--ink)' }}>
+                      Hunt Setup
+                    </h3>
 
-              <div className="treasure-config-card">
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <button
-                    type="button"
-                    className={`btn ${huntSourceMode === 'available' ? 'btn-primary' : ''}`}
-                    style={{ padding: '8px 14px', fontSize: '0.84rem' }}
-                    onClick={() => setHuntSourceMode('available')}
-                  >
-                    1. Start with Available
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn ${huntSourceMode === 'dynamic_ai' ? 'btn-primary' : ''}`}
-                    style={{ padding: '8px 14px', fontSize: '0.84rem' }}
-                    onClick={() => {
-                      setHuntSourceMode('dynamic_ai');
-                      handleGenerateAiHunt('dynamic_ai');
-                    }}
-                  >
-                    ✨ 2. Generate Dynamic with AI
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn ${huntSourceMode === 'custom_prompt' ? 'btn-primary' : ''}`}
-                    style={{ padding: '8px 14px', fontSize: '0.84rem' }}
-                    onClick={() => setHuntSourceMode('custom_prompt')}
-                  >
-                    ✍️ 3. Custom Prompt
-                  </button>
-                </div>
+                    <div>
+                      <span className="label">Party Venue</span>
+                      <div className="treasure-venue-grid">
+                        {(['home', 'apartment', 'backyard', 'hall'] as const).map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            className={`treasure-venue-btn ${venue === v ? 'is-active' : ''}`}
+                            onClick={() => {
+                              setVenue(v);
+                              setHuntDraft(generateTreasureHuntPlan(v, huntTheme, huntAges));
+                              setSelectedStopIdx(0);
+                            }}
+                          >
+                            {venueLabels[v]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                {huntSourceMode === 'custom_prompt' && (
+                    <div>
+                      <span className="label">Theme</span>
+                      <div className="pill-select">
+                        {THEME_LIST.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className={`pill-option ${huntTheme === t.id ? 'selected' : ''}`}
+                            style={{ padding: '5px 11px', fontSize: '0.76rem' }}
+                            onClick={() => {
+                              setHuntTheme(t.id);
+                              setHuntDraft(generateTreasureHuntPlan(venue, t.id, huntAges));
+                              setSelectedStopIdx(0);
+                            }}
+                          >
+                            {t.emoji} {t.shortName}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="label">Age Groups</span>
+                      <div className="pill-select">
+                        {AGE_GROUPS.map((ag) => {
+                          const active = huntAges.includes(ag.id);
+                          return (
+                            <button
+                              key={ag.id}
+                              type="button"
+                              className={`treasure-venue-btn ${active ? 'is-active' : ''}`}
+                              style={{ padding: '5px 11px', borderRadius: 999, fontSize: '0.76rem' }}
+                              onClick={() => {
+                                const next = active
+                                  ? huntAges.length > 1
+                                    ? huntAges.filter((x) => x !== ag.id)
+                                    : huntAges
+                                  : [...huntAges, ag.id];
+                                setHuntAges(next);
+                                setHuntDraft(generateTreasureHuntPlan(venue, huntTheme, next));
+                                setSelectedStopIdx(0);
+                              }}
+                            >
+                              {ag.emoji} {ag.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {huntSourceMode === 'custom_prompt' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <input
+                          className="input"
+                          style={{ fontSize: '0.82rem', padding: '8px 11px' }}
+                          value={huntCustomPrompt}
+                          onChange={(e) => setHuntCustomPrompt(e.target.value)}
+                          placeholder="e.g. Maya's 10th birthday backyard unicorn hunt..."
+                        />
+                        <input
+                          type="password"
+                          className="input"
+                          style={{ fontSize: '0.78rem', padding: '7px 11px' }}
+                          value={huntApiKey}
+                          onChange={(e) => setHuntApiKey(e.target.value)}
+                          placeholder="Optional Gemini API Key (in-memory only)"
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={busy || !huntCustomPrompt.trim()}
+                          onClick={() => handleGenerateAiHunt('custom_prompt', huntCustomPrompt)}
+                        >
+                          Generate Custom Clues
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <input
-                        className="input"
-                        style={{ flex: '1 1 240px' }}
-                        value={huntCustomPrompt}
-                        onChange={(e) => setHuntCustomPrompt(e.target.value)}
-                        placeholder="e.g. Maya's 10th birthday unicorn & Lego hunt in our backyard..."
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={busy || !huntCustomPrompt.trim()}
-                        onClick={() => handleGenerateAiHunt('custom_prompt', huntCustomPrompt)}
-                      >
-                        Generate Clues
-                      </button>
-                    </div>
-                    <input
-                      type="password"
-                      className="input"
-                      style={{ fontSize: '0.82rem', padding: '8px 12px' }}
-                      value={huntApiKey}
-                      onChange={(e) => setHuntApiKey(e.target.value)}
-                      placeholder="Optional: Gemini API Key for live open-ended clue generation (in-memory only)"
-                    />
-                  </div>
-                )}
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-                  <div>
-                    <label className="label">Party Venue</label>
-                    <div className="pill-select">
-                      {(
-                        [
-                          { id: 'home', label: '🏠 House' },
-                          { id: 'apartment', label: '🏢 Apartment' },
-                          { id: 'backyard', label: '🌳 Backyard' },
-                          { id: 'hall', label: '🎉 Party Hall' }
-                        ] as const
-                      ).map((v) => (
-                        <button
-                          key={v.id}
-                          type="button"
-                          className={`pill-option ${venue === v.id ? 'selected' : ''}`}
-                          onClick={() => {
-                            setVenue(v.id);
-                            setHuntDraft(generateTreasureHuntPlan(v.id, huntTheme, huntAges));
-                          }}
-                        >
-                          {v.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="label">Theme</label>
-                    <div className="pill-select">
-                      {THEME_LIST.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          className={`pill-option ${huntTheme === t.id ? 'selected' : ''}`}
-                          onClick={() => {
-                            setHuntTheme(t.id);
-                            setHuntDraft(generateTreasureHuntPlan(venue, t.id, huntAges));
-                          }}
-                        >
-                          {t.emoji} {t.shortName}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ width: '100%' }}
+                      disabled={busy}
+                      onClick={() => {
+                        setHuntSourceMode('dynamic_ai');
+                        handleGenerateAiHunt('dynamic_ai');
+                      }}
+                    >
+                      ✨ Generate Dynamic AI Clues
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ width: '100%', fontSize: '0.78rem', padding: '7px 12px' }}
+                      onClick={() =>
+                        setHuntSourceMode((m) => (m === 'custom_prompt' ? 'available' : 'custom_prompt'))
+                      }
+                    >
+                      {huntSourceMode === 'custom_prompt' ? 'Hide Custom Topic' : '✍️ Custom Topic Prompt'}
+                    </button>
                   </div>
                 </div>
 
-                <div>
-                  <label className="label">Participating Age Groups</label>
-                  <div className="pill-select">
-                    {AGE_GROUPS.map((ag) => {
-                      const active = huntAges.includes(ag.id);
+                {/* Col 2: 5-Stop Route Map */}
+                <div className="treasure-wizard-col">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--ink)' }}>
+                      {huntDraft.clues.length}-Stop Route
+                    </span>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--secondary)' }}>
+                      {venueLabels[venue]}
+                    </span>
+                  </div>
+
+                  <div className="treasure-stop-list">
+                    {huntDraft.clues.map((c, idx) => {
+                      const isActive = idx === selectedStopIdx;
                       return (
                         <button
-                          key={ag.id}
+                          key={c.step}
                           type="button"
-                          className={`pill-option ${active ? 'selected' : ''}`}
-                          onClick={() => {
-                            const next = active
-                              ? huntAges.length > 1
-                                ? huntAges.filter((x) => x !== ag.id)
-                                : huntAges
-                              : [...huntAges, ag.id];
-                            setHuntAges(next);
-                            setHuntDraft(generateTreasureHuntPlan(venue, huntTheme, next));
-                          }}
+                          className={`treasure-stop-btn ${isActive ? 'is-active' : ''}`}
+                          onClick={() => setSelectedStopIdx(idx)}
                         >
-                          {ag.emoji} {ag.label}
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {c.step}. {c.hidingSpot}
+                          </span>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '0.86rem',
+                              fontWeight: 700,
+                              color: isActive ? 'var(--accent)' : 'var(--muted)',
+                              flexShrink: 0
+                            }}
+                          >
+                            {c.unlockCode}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Host Prep Checklist & Clue Slips */}
-            <div>
-              <h4 style={{ margin: '0 0 10px', color: 'var(--ink)', fontSize: '1.05rem', fontWeight: 800 }}>
-                📋 Private Host Setup Checklist — {huntDraft.title}
-              </h4>
-              <div className="treasure-clue-list">
-                {huntDraft.clues.map((c) => (
-                  <div key={c.step} className="treasure-clue-card">
-                    <div className="treasure-clue-top">
-                      <strong style={{ fontSize: '0.94rem', color: 'var(--ink)' }}>
-                        Stop #{c.step} · Hide Code Slip at:{' '}
-                        <span className="treasure-spot-highlight">{c.hidingSpot}</span>
-                      </strong>
-                      <span className="ms-badge">Code: {c.unlockCode}</span>
-                    </div>
-                    <div style={{ fontSize: '0.9rem', color: 'var(--ink-soft)', lineHeight: 1.45 }}>
-                      <strong>Clue ({c.hintStyle}):</strong> “{c.hint}”
-                    </div>
-                    <div className="treasure-kids-hint">
-                      <span>🚀</span>
-                      <span>
-                        <strong>Kids Hint:</strong> {c.kidsHint}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                {/* Col 3: Selected Stop Clue Preview & TV Launch */}
+                <div className="treasure-wizard-col">
+                  {activeStop && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            letterSpacing: '0.07em',
+                            color: 'var(--secondary)',
+                            textTransform: 'uppercase'
+                          }}
+                        >
+                          Active Stop Preview
+                        </span>
+                        <span
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: 8,
+                            background: 'var(--surface-hover)',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '0.84rem',
+                            fontWeight: 700,
+                            color: 'var(--accent)'
+                          }}
+                        >
+                          Code: {activeStop.unlockCode}
+                        </span>
+                      </div>
 
-            <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-lg"
-                onClick={() => {
-                  onLaunchTreasureLive(huntDraft.title, venue, huntDraft.clues);
-                  onClose();
-                }}
-              >
-                <Rocket size={17} /> Launch Live Hunt on TV
-              </button>
-              <button type="button" className="btn btn-success" disabled={busy} onClick={handleSaveTreasureHunt}>
-                <Save size={15} /> Save Prep Plan
-              </button>
-              <button type="button" className="btn" onClick={() => window.print()}>
-                <Printer size={15} /> Print Clue Codes
-              </button>
-            </div>
+                      <h4 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.3rem', color: 'var(--ink)', lineHeight: 1.25 }}>
+                        Stop #{activeStop.step} · {activeStop.hidingSpot}
+                      </h4>
 
-            {savedHunts.length > 0 && (
-              <div className="no-print" style={{ marginTop: 8 }}>
-                <div className="label">Your Saved Treasure Hunts</div>
-                {savedHunts.map((h) => (
-                  <div key={h.id} className="player-row">
-                    <div>
-                      <strong>{h.title}</strong> ({h.venue} · {h.clues.length} stops)
+                      <p style={{ margin: 0, fontSize: '0.96rem', color: 'var(--muted)', lineHeight: 1.55 }}>
+                        “{activeStop.hint}”
+                      </p>
+
+                      <div className="treasure-kids-hint">
+                        🚀 Kids Hint: {activeStop.kidsHint}
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-lg"
+                      style={{ width: '100%' }}
+                      onClick={() => {
+                        onLaunchTreasureLive(huntDraft.title, venue, huntDraft.clues);
+                        onClose();
+                      }}
+                    >
+                      <Rocket size={17} /> Launch Live Hunt on TV
+                    </button>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                       <button
                         type="button"
-                        className="btn btn-primary"
-                        onClick={() => {
-                          onLaunchTreasureLive(h.title, h.venue, h.clues);
-                          onClose();
-                        }}
+                        className="btn btn-danger"
+                        style={{ fontSize: '0.8rem', padding: '8px 10px' }}
+                        disabled={busy}
+                        onClick={handleSaveTreasureHunt}
                       >
-                        Launch
+                        <Save size={14} /> Save Prep Plan
                       </button>
-                      {h.id && (
-                        <button type="button" className="btn" onClick={() => handleDeleteDoc('treasureHunts', h.id!)}>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ fontSize: '0.8rem', padding: '8px 10px' }}
+                        onClick={() => window.print()}
+                      >
+                        <Printer size={14} /> Print Clue Codes
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {savedHunts.length > 0 && (
+                <div className="no-print" style={{ marginTop: 4 }}>
+                  <div className="label">Your Saved Treasure Hunts</div>
+                  {savedHunts.map((h) => (
+                    <div key={h.id} className="player-row">
+                      <div>
+                        <strong>{h.title}</strong> ({h.venue} · {h.clues.length} stops)
+                      </div>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => {
+                            onLaunchTreasureLive(h.title, h.venue, h.clues);
+                            onClose();
+                          }}
+                        >
+                          Launch
+                        </button>
+                        {h.id && (
+                          <button type="button" className="btn" onClick={() => handleDeleteDoc('treasureHunts', h.id!)}>
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* ==================== TAB 3: SESSION LEADERBOARD & FAMILY CLUBS ==================== */}
+        {tab === 'clubs' && (() => {
+          const sortedLive = [...roomState.players].sort((a, b) => b.score - a.score);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <span className="nc-orig-badge">FULL SESSION STANDINGS</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.86rem', color: 'var(--accent)', fontWeight: 700 }}>
+                      {roomState.code}
+                    </span>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                      · {roomState.players.length} Players Connected
+                    </span>
+                  </div>
+                  <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.55rem' }}>
+                    Wooplio Party Leaderboard
+                  </h3>
+                </div>
+              </div>
+
+              {sortedLive.length > 0 && (
+                <div className="treasure-wizard-grid">
+                  {sortedLive.slice(0, 3).map((p, idx) => (
+                    <div
+                      key={p.id}
+                      className="treasure-wizard-col"
+                      style={{
+                        borderColor: idx === 0 ? 'var(--accent)' : 'var(--surface-highest)',
+                        borderWidth: idx === 0 ? 2 : 1,
+                        flexDirection: 'row',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div
+                          style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: '50%',
+                            background: idx === 0 ? 'var(--accent)' : 'var(--surface-hover)',
+                            color: idx === 0 ? 'var(--on-accent)' : 'var(--secondary)',
+                            display: 'grid',
+                            placeItems: 'center',
+                            fontFamily: 'var(--font-display)',
+                            fontSize: '1.2rem',
+                            fontWeight: 800
+                          }}
+                        >
+                          #{idx + 1}
+                        </div>
+                        <div>
+                          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 700 }}>
+                            {p.avatar} {p.name}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                            {idx === 0 ? 'Session MVP' : p.isTeam ? 'Team' : 'Player'}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.3rem', fontWeight: 700, color: idx === 0 ? 'var(--accent)' : 'var(--ink)' }}>
+                          {p.score}
+                        </div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: idx === 0 ? 'var(--accent)' : 'var(--muted)' }}>
+                          {idx === 0 ? 'CHAMPION' : 'TOTAL PTS'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <input
+                  className="input"
+                  style={{ flex: '1 1 240px' }}
+                  value={clubName}
+                  onChange={(e) => setClubName(e.target.value)}
+                  placeholder="e.g. The Family Legends Club"
+                  maxLength={80}
+                />
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={handleSaveClubRecord}>
+                  <Save size={16} /> Save Tonight’s Scoreboard
+                </button>
+              </div>
+
+              <div>
+                <div className="label">Hall of Fame History ({savedClubRecords.length})</div>
+                {savedClubRecords.length === 0 ? (
+                  <p style={{ color: 'var(--muted)', fontSize: '0.86rem', margin: 0 }}>
+                    No saved matches yet. Sign in with Google when saving your first match to track family trophies and fastest-thumb records!
+                  </p>
+                ) : (
+                  savedClubRecords.map((rec) => (
+                    <div key={rec.id} className="player-row">
+                      <div>
+                        <strong>
+                          🏆 {rec.clubName} — Winner: {rec.winnerName}
+                        </strong>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                          Game: {rec.gameName} · Players: {rec.playerCount}
+                          {rec.fastestBuzzMs ? ` · ⚡ Fastest Thumb: ${rec.fastestBuzzMs} ms` : ''}
+                        </div>
+                      </div>
+                      {rec.id && (
+                        <button type="button" className="btn" onClick={() => handleDeleteDoc('clubRecords', rec.id!)}>
                           <Trash2 size={14} />
                         </button>
                       )}
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* ==================== TAB 3: FAMILY & FRIEND CLUBS ==================== */}
-        {tab === 'clubs' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.45rem' }}>
-              🏆 Persistent Family & Friend Clubs
-            </h3>
-            <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.86rem' }}>
-              Save tonight’s champion, leaderboard, and fastest millisecond buzz record to build your all-time family hall of fame!
-            </p>
-
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <input
-                className="input"
-                style={{ flex: '1 1 240px' }}
-                value={clubName}
-                onChange={(e) => setClubName(e.target.value)}
-                placeholder="e.g. The Sharma Family Club"
-                maxLength={80}
-              />
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={handleSaveClubRecord}>
-                <Save size={16} /> Save Tonight’s Scoreboard
-              </button>
             </div>
-
-            <div>
-              <div className="label">Hall of Fame History ({savedClubRecords.length})</div>
-              {savedClubRecords.length === 0 ? (
-                <p style={{ color: 'var(--muted)', fontSize: '0.86rem' }}>
-                  No saved matches yet. Sign in with Google when saving your first match to track family trophies and fastest-thumb records!
-                </p>
-              ) : (
-                savedClubRecords.map((rec) => (
-                  <div key={rec.id} className="player-row">
-                    <div>
-                      <strong>
-                        🏆 {rec.clubName} — Winner: {rec.winnerName}
-                      </strong>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                        Game: {rec.gameName} · Players: {rec.playerCount}
-                        {rec.fastestBuzzMs ? ` · ⚡ Fastest Thumb: ${rec.fastestBuzzMs} ms` : ''}
-                      </div>
-                    </div>
-                    {rec.id && (
-                      <button type="button" className="btn" onClick={() => handleDeleteDoc('clubRecords', rec.id!)}>
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
+          );
+        })()}
         </div>
       </div>
     </div>
