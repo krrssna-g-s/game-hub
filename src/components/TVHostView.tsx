@@ -14,6 +14,8 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Globe,
+  Home,
   KeyRound,
   LayoutGrid,
   Lightbulb,
@@ -359,11 +361,11 @@ export function TVHostView({
   };
 
   // =========================================================================
-  // SCREEN 1: WOOPLIO SMART TV HOST HUB (FROST COBALT BENTO LAYOUT)
+  // SCREEN 1: WOOPLIO NORDIC CORAL — CINEMA SMART TV HOST HUB
   // =========================================================================
   if (roomState.activeGame === 'lobby') {
     const queryLower = searchQuery.trim().toLowerCase();
-    const filteredCatalog = queryLower
+    const visibleCatalog = queryLower
       ? gameCatalog.filter(
           (g) =>
             g.title.toLowerCase().includes(queryLower) ||
@@ -372,313 +374,224 @@ export function TVHostView({
         )
       : gameCatalog;
 
-    const visibleFeatured = showAllGames
-      ? filteredCatalog
-      : filteredCatalog.slice(carouselOffset, carouselOffset + 4);
-    const maxOffset = Math.max(0, filteredCatalog.length - 4);
-
-    const topPicks = [
-      gameCatalog.find((g) => g.id === 'tambola') || gameCatalog[4],
-      gameCatalog.find((g) => g.id === 'memory') || gameCatalog[5]
-    ];
-    const upNextQueue = [
-      gameCatalog.find((g) => g.id === 'word_rush') || gameCatalog[6],
-      gameCatalog.find((g) => g.id === 'vault') || gameCatalog[7],
-      gameCatalog.find((g) => g.id === 'reflex') || gameCatalog[8]
-    ];
-
     const lobbySortedPlayers = [...roomState.players].sort((a, b) => b.score - a.score);
     const sessionLeader = lobbySortedPlayers[0] || null;
-    const selectedIdx = Math.max(0, gameCatalog.findIndex((g) => g.id === selectedGameId));
-    const activePackLabel =
-      activeCategoryOptions.find((o) => o.id === selectedCategory)?.label || location.shortName;
-    const sessionMetaText =
-      selectedGameId === 'tambola'
-        ? `${tambolaTicketsPerPlayer} ${tambolaTicketsPerPlayer === 1 ? 'Ticket' : 'Tickets'} · 90-Ball Housie`
-        : supportsDeckConfig
-          ? `${puzzleCount} Rounds · ${sourceMode === 'custom_prompt' ? 'Custom AI Prompt' : activePackLabel}`
-          : selectedGameMeta.badge;
 
-    const cycleGame = (delta: number) => {
-      const nextIdx = (selectedIdx + delta + gameCatalog.length) % gameCatalog.length;
-      setSelectedGameId(gameCatalog[nextIdx].id);
+    const cycleLocation = () => {
+      const idx = LOCATION_LIST.findIndex((l) => l.id === (roomState.locationId || 'us'));
+      const next = LOCATION_LIST[(idx + 1) % LOCATION_LIST.length];
+      send({ type: 'set_location', locationId: next.id as LocationId });
     };
 
-    const scrollToConfig = () => {
-      configDockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const handleGenerateAiAndStart = () => {
+      if (selectedGameId === 'treasure') {
+        onOpenTreasurePrep();
+        return;
+      }
+      setSourceMode('dynamic_ai');
+      send({
+        type: 'start_game',
+        gameId: selectedGameId,
+        sourceMode: 'dynamic_ai',
+        packOrCategory: selectedCategory,
+        promptText: customPrompt.trim(),
+        puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+        ticketsPerPlayer: tambolaTicketsPerPlayer,
+        apiKey: sessionApiKey.trim(),
+        shuffle: true
+      });
     };
 
     return (
-      <div className="tv-hub-shell">
-        <div className="tv-ambient-orb-tr" aria-hidden="true" />
-        <div className="tv-ambient-orb-bl" aria-hidden="true" />
-
-        {/* Top Smart TV Bar */}
-        <header className="tv-topbar no-print">
-          <div className="tv-topbar-left">
-            <div className="tv-brand-group">
-              <img src="/images/wooplio_frost_logo.jpg" alt="Wooplio" className="brand-logo-img" />
-              <div>
-                <div className="tv-brand-title">Wooplio</div>
-                <div className="tv-brand-sub">Living Room TV</div>
-              </div>
-            </div>
-
-            <div className="tv-room-pill">
-              <QrCode size={16} color="var(--accent)" />
-              <span className="tv-room-code-mono">{roomState.code}</span>
-              <span style={{ color: 'var(--border-strong)' }}>·</span>
-              <span className="tv-room-live-count">
-                {roomState.players.length} {roomState.players.length === 1 ? 'Player' : 'Players'} Live
-              </span>
-            </div>
-
-            <span className="tv-clock-label">{nowClock}</span>
+      <div className="nc-shell">
+        {/* Slim Left TV Icon Rail */}
+        <aside className="nc-rail no-print" aria-label="TV Navigation">
+          <div className="nc-rail-logo">
+            <img src="/images/wooplio_logo.jpg" alt="Wooplio" />
+            <span>TV</span>
           </div>
 
-          <div className="tv-topbar-right">
-            <div className="tv-search-box">
-              <Search size={16} color="var(--muted)" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCarouselOffset(0);
-                }}
-                placeholder="Search games or decks..."
-                aria-label="Search games or decks"
-              />
-            </div>
-
+          <nav className="nc-rail-nav">
             <button
               type="button"
-              className="btn"
-              style={{ padding: '8px 13px', fontSize: '0.82rem' }}
-              onClick={onSwitchToPhone}
-              title="Switch to Phone Controller"
+              className={`nc-rail-btn ${showLocationSettings ? 'is-active' : ''}`}
+              aria-label="Search Games"
+              title="Search Games"
+              onClick={() => setShowLocationSettings((v) => !v)}
             >
-              <Smartphone size={15} /> Phone
+              <Search size={20} />
             </button>
-
             <button
               type="button"
-              className="tv-icon-btn"
-              onClick={onOpenScheduler}
-              title="Schedule 24–48h Invite"
-              aria-label="Schedule 24 to 48 hour Invite"
+              className={`nc-rail-btn ${!showLocationSettings ? 'is-active' : ''}`}
+              aria-label="Home Stage"
+              title="Wooplio Home Stage"
+              onClick={() => {
+                setShowLocationSettings(false);
+                setSearchQuery('');
+              }}
             >
-              <CalendarClock size={18} />
+              <Home size={20} />
             </button>
-
             <button
               type="button"
-              className="tv-icon-btn"
+              className="nc-rail-btn"
+              aria-label="Treasure Hunt Prep"
+              title="Treasure & Scavenger Hunt Prep"
               onClick={onOpenTreasurePrep}
-              title="Treasure & Scavenger Hunt Prep Assistant"
-              aria-label="Treasure Hunt Prep Assistant"
             >
-              <Compass size={18} />
+              <Compass size={20} />
             </button>
-
             <button
               type="button"
-              className="tv-icon-btn"
-              onClick={onOpenClubs}
-              title="Clubs & Leaderboard Records"
-              aria-label="Clubs and Records"
+              className="nc-rail-btn"
+              aria-label="Schedule 24 to 48 hour Invite"
+              title="Schedule 24–48h Party Invite"
+              onClick={onOpenScheduler}
             >
-              <Trophy size={18} />
+              <CalendarClock size={20} />
             </button>
+            <button
+              type="button"
+              className="nc-rail-btn"
+              aria-label="Session Leaderboard & Clubs"
+              title="Session Leaderboard & Clubs"
+              onClick={onOpenClubs}
+            >
+              <Trophy size={20} />
+            </button>
+            <button
+              type="button"
+              className="nc-rail-btn"
+              aria-label={`Cycle Region (Current: ${location.shortName})`}
+              title={`Region: ${location.name} (Click to cycle)`}
+              onClick={cycleLocation}
+            >
+              <Globe size={20} />
+            </button>
+            <button
+              type="button"
+              className="nc-rail-btn"
+              aria-label="Switch to Phone Controller"
+              title="Switch to Phone Controller"
+              onClick={onSwitchToPhone}
+            >
+              <Smartphone size={20} />
+            </button>
+          </nav>
 
-            {user ? (
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '8px 13px', fontSize: '0.82rem' }}
-                onClick={onSignOut}
-                title="Sign Out"
-              >
-                <LogOut size={15} /> {user.displayName?.split(' ')[0] || 'Host'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '8px 13px', fontSize: '0.82rem' }}
-                onClick={onSignIn}
-                title="Sign in with Google"
-              >
-                <LogIn size={15} /> Sign In
-              </button>
-            )}
-          </div>
-        </header>
+          {user ? (
+            <button
+              type="button"
+              className="nc-rail-btn"
+              style={{ background: 'var(--surface-hover)', color: 'var(--accent)' }}
+              onClick={onSignOut}
+              aria-label="Sign Out"
+              title={`${user.displayName || 'Host'} · Sign Out`}
+            >
+              <LogOut size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="nc-rail-btn"
+              style={{ background: 'var(--surface-hover)', color: 'var(--ink)' }}
+              onClick={onSignIn}
+              aria-label="Host Sign In"
+              title="Sign in with Google"
+            >
+              <LogIn size={18} />
+            </button>
+          )}
+        </aside>
 
-        {/* Main Smart TV Content */}
-        <main className="tv-main">
-          {/* Row 1: Featured 4-Card Carousel ("Games You Might Like") */}
-          <section aria-label="Games You Might Like">
-            <div className="tv-section-head">
-              <div>
-                <h1 className="tv-section-title">
-                  {showAllGames ? 'All Wooplio Games' : 'Games You Might Like'}
-                </h1>
-                <p className="tv-section-sub">
-                  {location.flag} {location.name} · Based on your family &amp; party history
-                </p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {/* Main Cinema Stage */}
+        <main className="nc-main">
+          {/* Full-Bleed Billboard Hero */}
+          <section className="nc-billboard" aria-label="Featured Billboard">
+            <img
+              src={selectedGameMeta.thumb}
+              alt={selectedGameMeta.title}
+              className="nc-billboard-bg"
+            />
+            <div className="nc-billboard-scrim-x" aria-hidden="true" />
+            <div className="nc-billboard-scrim-y" aria-hidden="true" />
+
+            {/* Top Bar inside Billboard */}
+            <div className="nc-billboard-top">
+              <div className="nc-badges-row">
+                <span className="nc-orig-badge">WOOPLIO ORIGINAL</span>
+                <span className="nc-pill-dark">{selectedGameMeta.badge}</span>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-                  onClick={() => {
-                    setShowAllGames((v) => !v);
-                    setCarouselOffset(0);
-                  }}
+                  className="nc-pill-dark"
+                  style={{ cursor: 'pointer', color: 'var(--muted)' }}
+                  onClick={cycleLocation}
+                  title="Click to cycle regional favorites"
                 >
-                  {showAllGames ? 'Compact Carousel' : `View All (${gameCatalog.length})`}
+                  {location.flag} Region: {location.shortName}
                 </button>
-                {!showAllGames && (
-                  <>
-                    <button
-                      type="button"
-                      className="tv-icon-btn"
-                      style={{ width: 34, height: 34 }}
-                      aria-label="Previous games"
-                      disabled={carouselOffset === 0}
-                      onClick={() => setCarouselOffset((o) => Math.max(0, o - 2))}
-                    >
-                      <ChevronLeft size={17} />
-                    </button>
-                    <button
-                      type="button"
-                      className="tv-icon-btn"
-                      style={{ width: 34, height: 34 }}
-                      aria-label="Next games"
-                      disabled={carouselOffset >= maxOffset}
-                      onClick={() => setCarouselOffset((o) => Math.min(maxOffset, o + 2))}
-                    >
-                      <ChevronRight size={17} />
-                    </button>
-                  </>
+                {showLocationSettings && (
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter games..."
+                    aria-label="Filter games"
+                    className="input"
+                    style={{ width: 200, padding: '5px 12px', fontSize: '0.8rem', borderRadius: 999 }}
+                  />
                 )}
               </div>
-            </div>
 
-            <div className="tv-featured-grid">
-              {visibleFeatured.map((game) => {
-                const isSelected = selectedGameId === game.id;
-                return (
-                  <button
-                    key={game.id}
-                    type="button"
-                    className={`tv-featured-card ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => setSelectedGameId(game.id)}
-                    aria-pressed={isSelected}
-                  >
-                    <img src={game.thumb} alt={game.title} />
-                    <div className="tv-card-scrim" />
-                    {isSelected && <span className="tv-selected-pill">Selected</span>}
-                    <div className="tv-card-caption">
-                      <span className="tv-card-badge">{game.badge}</span>
-                      <span className="tv-card-title">{game.title}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Row 2: 4-Column Smart TV Bento Dashboard */}
-          <section aria-label="Party Dashboard" className="tv-bento-grid">
-            {/* Col 1: Top Picks This Week */}
-            <div className="tv-bento-col">
-              <div>
-                <h2 className="tv-col-title">Top Picks This Week</h2>
-                <p className="tv-col-sub">Most played in your room</p>
-              </div>
-              <div className="tv-picks-stack">
-                {topPicks.map((game) => {
-                  const isSelected = selectedGameId === game.id;
-                  return (
-                    <button
-                      key={game.id}
-                      type="button"
-                      className={`tv-pick-card ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedGameId(game.id)}
-                      aria-pressed={isSelected}
-                    >
-                      <img src={game.thumb} alt={game.title} />
-                      <div className="tv-card-scrim" />
-                      {isSelected && <span className="tv-selected-pill">Selected</span>}
-                      <div className="tv-pick-footer">
-                        <span className="tv-card-title" style={{ fontSize: '0.98rem' }}>
-                          {game.title}
-                        </span>
-                        <span className="tv-pick-chip">
-                          {game.id === 'tambola'
-                            ? `${tambolaTicketsPerPlayer}T · 90-Ball`
-                            : 'Zero Typing'}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Col 2: Social Party (Butter-Yellow Live Room Card) */}
-            <div className="tv-bento-col">
-              <div>
-                <h2 className="tv-col-title">Social Party</h2>
-                <p className="tv-col-sub">Scan QR to sync phones</p>
-              </div>
-
-              <div className="tv-social-card">
-                <div className="tv-social-top">
-                  <button
-                    type="button"
-                    className={`tv-lock-pill ${roomState.roomLocked ? 'is-locked' : ''}`}
-                    onClick={() => send({ type: 'toggle_room_lock' })}
-                    title="Toggle room lock for new joins"
-                  >
-                    {roomState.roomLocked ? <Lock size={13} /> : <Radio size={13} />}
-                    <span>{roomState.roomLocked ? 'Room Locked' : 'Room Open'}</span>
-                  </button>
-                  <span
-                    className="tv-room-code-mono"
-                    style={{
-                      background: '#FFFFFF',
-                      padding: '3px 10px',
-                      borderRadius: 999,
-                      fontSize: '0.78rem',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}
-                  >
-                    {roomState.code}
-                  </span>
-                </div>
-
-                <div className="tv-social-mid">
-                  <div style={{ minWidth: 0 }}>
-                    <h3
+              {/* Compact Floating Room & QR HUD */}
+              <div className="nc-qr-hud">
+                {qrDataUrl && (
+                  <div className="nc-qr-box">
+                    <img src={qrDataUrl} alt={`QR Code for room ${roomState.code}`} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span
                       style={{
-                        fontFamily: 'var(--font-display)',
-                        fontSize: '1.45rem',
-                        fontWeight: 800,
-                        margin: '0 0 4px',
-                        lineHeight: 1.1
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '1.15rem',
+                        fontWeight: 700,
+                        color: 'var(--accent)',
+                        fontVariantNumeric: 'tabular-nums',
+                        letterSpacing: '0.04em'
                       }}
                     >
-                      Watch &amp; Play
-                    </h3>
-                    <p style={{ margin: '0 0 8px', fontSize: '0.8rem', opacity: 0.82, fontWeight: 600 }}>
-                      {roomState.players.length > 0
-                        ? `${roomState.players.length} phone${roomState.players.length === 1 ? '' : 's'} synced with zero-lag buzzers.`
-                        : 'Scan QR on any phone — zero app install.'}
-                    </p>
+                      {roomState.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => send({ type: 'toggle_room_lock' })}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: roomState.roomLocked ? 'var(--secondary-container)' : 'var(--surface-highest)',
+                        color: roomState.roomLocked ? 'var(--on-secondary-container)' : 'var(--secondary)',
+                        fontSize: '0.72rem',
+                        fontWeight: 800
+                      }}
+                      title="Toggle room lock"
+                    >
+                      {roomState.roomLocked ? <Lock size={11} /> : <Unlock size={11} />}
+                      {roomState.roomLocked ? 'Locked' : 'Open'} · {roomState.players.length}{' '}
+                      {roomState.players.length === 1 ? 'Player' : 'Players'}
+                    </button>
+                  </div>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                    Scan on phone to join · 3D Buzzers ready
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <a
                       href={joinUrl}
                       target="_blank"
@@ -687,508 +600,285 @@ export function TVHostView({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 5,
-                        fontSize: '0.76rem',
-                        fontWeight: 800,
                         color: 'var(--accent)',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
                         textDecoration: 'none'
                       }}
                     >
-                      <ExternalLink size={13} /> Open Phone Tab
+                      <Smartphone size={13} /> Open Phone Controller
                     </a>
-                  </div>
-                  {qrDataUrl && (
-                    <img
-                      src={qrDataUrl}
-                      alt={`QR Code to join room ${roomState.code}`}
-                      className="tv-social-qr"
-                    />
-                  )}
-                </div>
-
-                <div className="tv-social-inset">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    {roomState.players.length > 0 ? (
-                      <div className="tv-avatar-stack">
-                        {roomState.players.slice(0, 4).map((p) => (
-                          <span
-                            key={p.id}
-                            className="tv-avatar-dot"
-                            style={{ background: p.color }}
-                            title={p.name}
-                          >
-                            {p.avatar}
-                          </span>
-                        ))}
-                        {roomState.players.length > 4 && (
-                          <span
-                            className="tv-avatar-dot"
-                            style={{ background: 'var(--surface-hover)', color: 'var(--ink)', fontSize: '0.72rem' }}
-                          >
-                            +{roomState.players.length - 4}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                        <Users size={13} /> Waiting for phones
-                      </span>
-                    )}
-                    <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--secondary)' }}>
-                      {roomState.players.length > 0 ? 'Ready' : 'Open'}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ width: '100%', padding: '10px 14px', fontSize: '0.88rem' }}
-                    onClick={handleStartSelectedGame}
-                  >
-                    <Play size={16} fill="currentColor" /> Start Party Round
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Col 3: Up Next Queue */}
-            <div className="tv-bento-col">
-              <div>
-                <h2 className="tv-col-title">Up Next Queue</h2>
-                <p className="tv-col-sub">Tap to select on TV</p>
-              </div>
-              <div className="tv-queue-list">
-                {upNextQueue.map((game) => {
-                  const isSelected = selectedGameId === game.id;
-                  return (
                     <button
-                      key={game.id}
                       type="button"
-                      className={`tv-queue-card ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedGameId(game.id)}
-                      aria-pressed={isSelected}
+                      onClick={() => setVoiceEnabled((v) => !v)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--muted)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0
+                      }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <img src={game.thumb} alt={game.title} className="tv-queue-thumb" />
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              fontSize: '0.9rem',
-                              color: 'var(--ink)',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}
-                          >
-                            {game.title}
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--muted)', fontWeight: 600 }}>
-                            {game.badge}
-                          </div>
-                        </div>
-                      </div>
-                      <span className="tv-queue-play" aria-hidden="true">
-                        <Play size={16} fill="currentColor" />
-                      </span>
+                      {voiceEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                      {voiceEnabled ? 'Voice ON' : 'Muted'}
                     </button>
-                  );
-                })}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Col 4: Royal Cobalt Navigation Tiles + Berry-Crimson Session Leader */}
-            <div className="tv-bento-col">
+            {/* Bottom Billboard Content + Inline Config Bar + CTAs */}
+            <div className="nc-hero-content">
               <div>
-                <h2 className="tv-col-title">Navigation</h2>
-                <p className="tv-col-sub">Navigate your TV</p>
-              </div>
-
-              <div className="tv-nav-grid">
-                <button
-                  type="button"
-                  className={`tv-nav-tile ${showAllGames ? 'is-highlighted' : ''}`}
-                  onClick={() => setShowAllGames((v) => !v)}
-                >
-                  <LayoutGrid size={20} />
-                  <span>All Games</span>
-                </button>
-                <button
-                  type="button"
-                  className="tv-nav-tile"
-                  onClick={() => {
-                    setSourceMode('dynamic_ai');
-                    scrollToConfig();
-                  }}
-                >
-                  <Sparkles size={20} />
-                  <span>AI Mode</span>
-                </button>
-                <button
-                  type="button"
-                  className="tv-nav-tile"
-                  onClick={onOpenTreasurePrep}
-                >
-                  <Compass size={20} />
-                  <span>Treasure Prep</span>
-                </button>
-                <button
-                  type="button"
-                  className={`tv-nav-tile ${showLocationSettings ? 'is-highlighted' : ''}`}
-                  onClick={() => {
-                    setShowLocationSettings((v) => !v);
-                    scrollToConfig();
-                  }}
-                >
-                  <SlidersHorizontal size={20} />
-                  <span>Settings</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="tv-leader-card"
-                onClick={onOpenClubs}
-                title="View Session Leaderboard & Family Clubs"
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', opacity: 0.9 }}>
-                    SESSION LEADER
-                  </div>
-                  <div
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1.08rem',
-                      fontWeight: 700,
-                      marginTop: 2,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
-                    }}
-                  >
+                <h1 className="nc-hero-title">{selectedGameMeta.title}</h1>
+                <div className="nc-hero-meta" style={{ marginTop: 6 }}>
+                  <span style={{ color: 'var(--accent)' }}>98% Party Match</span>
+                  <span style={{ color: 'var(--muted)' }}>·</span>
+                  <span>2–100 Players</span>
+                  <span style={{ color: 'var(--muted)' }}>·</span>
+                  <span style={{ color: 'var(--secondary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Trophy size={14} />
                     {sessionLeader
                       ? `#1 ${sessionLeader.name} · ${sessionLeader.score} pts`
                       : 'Ready for Round 1'}
-                  </div>
-                </div>
-                <Trophy size={26} style={{ flexShrink: 0 }} />
-              </button>
-            </div>
-          </section>
-
-          {/* Round Setup & Regional Pack Configuration Dock (Preserves all host controls!) */}
-          <section ref={configDockRef} className="tv-config-dock" aria-label="Round Setup and Packs">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <img
-                  src={selectedGameMeta.thumb}
-                  alt={selectedGameMeta.title}
-                  style={{ width: 46, height: 46, borderRadius: 12, objectFit: 'cover', display: 'block' }}
-                />
-                <div>
-                  <div className="label" style={{ marginBottom: 1 }}>
-                    Round Setup · {location.flag} {location.shortName}
-                  </div>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', margin: 0 }}>
-                    {selectedGameMeta.title}
-                  </h2>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <select
-                  aria-label="Theme Palette"
-                  className="input"
-                  style={{ width: 'auto', padding: '7px 12px', fontSize: '0.8rem', borderRadius: 999 }}
-                  value={roomState.themeId}
-                  onChange={(e) => send({ type: 'set_theme', themeId: e.target.value as ThemeId })}
-                >
-                  {THEME_LIST.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.emoji} {t.shortName}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ padding: '10px 22px', fontSize: '0.92rem' }}
-                  onClick={handleStartSelectedGame}
-                >
-                  <Play size={16} fill="currentColor" /> Start Game
-                </button>
-              </div>
-            </div>
-
-            {/* Region / Location Selector */}
-            <div className="setup-section-row">
-              <div className="label" style={{ marginBottom: 0 }}>
-                Location &amp; Regional Favorites
-              </div>
-              <div className="pill-select">
-                {LOCATION_LIST.map((loc) => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    className={`pill-option ${roomState.locationId === loc.id ? 'selected' : ''}`}
-                    style={{ padding: '5px 11px', fontSize: '0.78rem' }}
-                    onClick={() => send({ type: 'set_location', locationId: loc.id as LocationId })}
+                  </span>
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: 5,
+                      border: '1px solid var(--surface-bright)',
+                      color: 'var(--muted)',
+                      fontSize: '0.72rem'
+                    }}
                   >
-                    {loc.flag} {loc.shortName}
-                  </button>
-                ))}
+                    3D PHONE BUZZER
+                  </span>
+                </div>
+                <p className="nc-hero-desc" style={{ marginTop: 6 }}>
+                  {selectedGameMeta.desc}
+                </p>
               </div>
-            </div>
 
-            {(supportsDeckConfig || supportsSourceOnly) && (
-              <>
-                <div className="setup-section-row">
-                  <div className="label" style={{ marginBottom: 0 }}>
-                    Puzzle Source
-                  </div>
-                  <div className="pill-select">
+              {/* Inline Round Configuration Bar */}
+              {(supportsDeckConfig || supportsSourceOnly) && (
+                <div className="nc-config-bar">
+                  <div className="nc-seg-group" role="group" aria-label="Puzzle Source">
                     <button
                       type="button"
-                      className={`pill-option ${sourceMode === 'available' ? 'selected' : ''}`}
+                      className={`nc-seg-btn ${sourceMode === 'available' ? 'is-active' : ''}`}
                       onClick={() => setSourceMode('available')}
                     >
-                      <BookOpen size={14} /> 1. Start with Available
+                      Ready Deck
                     </button>
                     <button
                       type="button"
-                      className={`pill-option ${sourceMode === 'dynamic_ai' ? 'selected' : ''}`}
+                      className={`nc-seg-btn ${sourceMode === 'dynamic_ai' ? 'is-active' : ''}`}
                       onClick={() => setSourceMode('dynamic_ai')}
                     >
-                      <Sparkles size={14} /> 2. Generate Dynamic with AI
+                      AI Dynamic
                     </button>
                     <button
                       type="button"
-                      className={`pill-option ${sourceMode === 'custom_prompt' ? 'selected' : ''}`}
+                      className={`nc-seg-btn ${sourceMode === 'custom_prompt' ? 'is-active' : ''}`}
                       onClick={() => setSourceMode('custom_prompt')}
                     >
-                      <Wand2 size={14} /> 3. Custom Prompt
-                    </button>
-                    <button
-                      type="button"
-                      className="pill-option"
-                      onClick={() => setShowKeyInput((v) => !v)}
-                      title="Optional Gemini API key for live open-ended LLM generation"
-                    >
-                      <KeyRound size={14} /> {sessionApiKey ? 'Gemini Key Ready' : 'Optional AI Key'}
+                      Custom Prompt
                     </button>
                   </div>
-                </div>
 
-                {supportsDeckConfig && sourceMode !== 'custom_prompt' && (
-                  <div className="setup-section-row">
-                    <div className="label" style={{ marginBottom: 0 }}>
-                      Category / Regional Movie, Actor &amp; Character Pack
-                    </div>
-                    <div className="pill-select">
+                  {supportsDeckConfig && sourceMode !== 'custom_prompt' && (
+                    <>
                       {activeCategoryOptions.map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
-                          className={`pill-option ${selectedCategory === opt.id ? 'selected' : ''}`}
+                          className={`nc-chip ${selectedCategory === opt.id ? 'is-active' : ''}`}
                           onClick={() => setSelectedCategory(opt.id)}
                         >
                           {opt.emoji} {opt.label}
                         </button>
                       ))}
-                    </div>
-                  </div>
-                )}
+                    </>
+                  )}
 
-                {sourceMode === 'custom_prompt' && (
-                  <div className="setup-section-row">
-                    <div className="label" style={{ marginBottom: 0 }}>
-                      Describe Your Custom Topic
-                    </div>
-                    <input
-                      className="input"
-                      value={customPrompt}
-                      onChange={(e) => setCustomPrompt(e.target.value)}
-                      placeholder="e.g., 90s Telugu hit movies, Marvel superheroes, Disney songs, Cricket legends, or Space facts..."
-                      maxLength={220}
-                    />
-                  </div>
-                )}
-
-                {supportsDeckConfig && (
-                  <div className="setup-section-row">
-                    <div className="label" style={{ marginBottom: 0 }}>
-                      Number of Puzzles This Round
-                    </div>
-                    <div className="count-chip-row">
+                  {supportsDeckConfig && (
+                    <>
+                      <span style={{ color: 'var(--muted)', padding: '0 4px' }}>|</span>
                       {PUZZLE_COUNT_PRESETS.map((n) => (
                         <button
                           key={n}
                           type="button"
-                          className={`pill-option ${puzzleCount === n ? 'selected' : ''}`}
+                          className={`nc-chip ${puzzleCount === n ? 'is-active' : ''}`}
                           onClick={() => setPuzzleCount(n)}
                         >
-                          {n} Puzzles
+                          {n} Rounds
                         </button>
                       ))}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 4 }}>
-                        <label
-                          htmlFor="custom-puzzle-count"
-                          style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--muted)' }}
-                        >
-                          Custom:
-                        </label>
-                        <input
-                          id="custom-puzzle-count"
-                          type="number"
-                          min={3}
-                          max={30}
-                          className="input"
-                          style={{ width: 78, padding: '6px 10px', textAlign: 'center' }}
-                          value={puzzleCount}
-                          onChange={(e) =>
-                            setPuzzleCount(Math.max(3, Math.min(30, Number(e.target.value) || 10)))
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
+                      <input
+                        aria-label="Custom puzzle count"
+                        type="number"
+                        min={3}
+                        max={30}
+                        className="input"
+                        style={{ width: 64, padding: '4px 8px', fontSize: '0.78rem', textAlign: 'center', borderRadius: 999 }}
+                        value={puzzleCount}
+                        onChange={(e) =>
+                          setPuzzleCount(Math.max(3, Math.min(30, Number(e.target.value) || 10)))
+                        }
+                      />
+                    </>
+                  )}
 
-                {showKeyInput && (
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <input
-                      type="password"
-                      className="input"
-                      style={{ flex: '1 1 280px' }}
-                      value={sessionApiKey}
-                      onChange={(e) => setSessionApiKey(e.target.value)}
-                      placeholder="Optional: Paste Gemini API Key for live open-ended AI (session memory only)"
-                    />
-                    <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                      Leave blank to use our built-in curated &amp; smart puzzle engine for free!
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-
-            {selectedGameId === 'tambola' && (
-              <div className="setup-section-row">
-                <div className="label" style={{ marginBottom: 0 }}>
-                  Tickets per Player (Authentic 3×9 Grid · 15 Numbers Each · 6 Prize Slots)
+                  <button
+                    type="button"
+                    className="nc-chip"
+                    onClick={() => setShowKeyInput((v) => !v)}
+                    title="Optional Gemini API Key"
+                  >
+                    <KeyRound size={12} style={{ marginRight: 4 }} />
+                    {sessionApiKey ? 'AI Key Set' : 'AI Key'}
+                  </button>
                 </div>
-                <div className="pill-select">
+              )}
+
+              {sourceMode === 'custom_prompt' && (supportsDeckConfig || supportsSourceOnly) && (
+                <input
+                  className="input"
+                  style={{ maxWidth: 620, padding: '8px 14px', fontSize: '0.86rem' }}
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  placeholder="Describe your custom topic (e.g. 90s Telugu hits, Marvel heroes, Disney songs, Space facts)..."
+                  maxLength={220}
+                />
+              )}
+
+              {showKeyInput && (
+                <input
+                  type="password"
+                  className="input"
+                  style={{ maxWidth: 480, padding: '7px 12px', fontSize: '0.82rem' }}
+                  value={sessionApiKey}
+                  onChange={(e) => setSessionApiKey(e.target.value)}
+                  placeholder="Optional: Paste Gemini API Key for live open-ended AI (session memory only)"
+                />
+              )}
+
+              {selectedGameId === 'tambola' && (
+                <div className="nc-config-bar">
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--muted)' }}>
+                    Tickets per Player (3×9 · 6 Prize Slots):
+                  </span>
                   {[1, 2, 3].map((cnt) => (
                     <button
                       key={cnt}
                       type="button"
-                      className={`pill-option ${tambolaTicketsPerPlayer === cnt ? 'selected' : ''}`}
+                      className={`nc-chip ${tambolaTicketsPerPlayer === cnt ? 'is-active' : ''}`}
                       onClick={() => setTambolaTicketsPerPlayer(cnt)}
                     >
                       🎫 {cnt} {cnt === 1 ? 'Ticket' : 'Tickets'}
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
 
-            {roomState.players.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                {roomState.players.map((p) => (
-                  <span key={p.id} className="tag" style={{ background: 'var(--surface-subtle)' }}>
-                    {p.avatar} {p.name} · <strong style={{ color: 'var(--accent)' }}>{p.score} pts</strong>
-                  </span>
-                ))}
+              {/* Primary CTAs */}
+              <div className="nc-cta-row">
+                <button type="button" className="nc-btn-play" onClick={handleStartSelectedGame}>
+                  <Play size={18} fill="currentColor" /> Play Now
+                </button>
+                <button type="button" className="nc-btn-sec" onClick={handleGenerateAiAndStart}>
+                  <Sparkles size={16} color="var(--accent)" /> Generate with AI
+                </button>
+                <button
+                  type="button"
+                  className="nc-btn-sec"
+                  style={{ color: 'var(--secondary)' }}
+                  onClick={onOpenClubs}
+                >
+                  <Trophy size={16} /> Session Leaderboard
+                </button>
+                <button type="button" className="nc-btn-sec" onClick={onOpenTreasurePrep}>
+                  <Compass size={16} /> Treasure Prep
+                </button>
               </div>
-            )}
+            </div>
+          </section>
 
-            <div style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 600 }}>
-              🔒 Starting locks the room so no new players join mid-round · 💡 Hints stay hidden until you ask
+          {/* Bottom 5x2 Poster-Thumb Lineup Grid (All 10 Games on One TV Screen) */}
+          <section className="nc-lineup" aria-label="Tonight's Lineup">
+            <div className="nc-lineup-head">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', margin: 0 }}>
+                  Tonight&apos;s Lineup
+                </h2>
+                <span
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: 5,
+                    background: 'var(--surface-hover)',
+                    color: 'var(--accent)',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.05em'
+                  }}
+                >
+                  TOP {visibleCatalog.length} PARTY PICKS
+                </span>
+              </div>
+              <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontWeight: 600 }}>
+                🔒 Starting locks room · 💡 Hints stay hidden until requested
+              </span>
+            </div>
+
+            <div className="nc-poster-grid">
+              {visibleCatalog.map((game, idx) => {
+                const isSelected = selectedGameId === game.id;
+                return (
+                  <button
+                    key={game.id}
+                    type="button"
+                    className={`nc-poster-card ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => setSelectedGameId(game.id)}
+                    aria-pressed={isSelected}
+                  >
+                    <img src={game.thumb} alt={game.title} />
+                    <div className="nc-poster-scrim" />
+                    <span className="nc-poster-num">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="nc-poster-tag">
+                      {isSelected ? 'Selected' : game.emoji}
+                    </span>
+                    <div className="nc-poster-caption">
+                      <span
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          color: isSelected ? 'var(--accent)' : 'var(--secondary)'
+                        }}
+                      >
+                        {game.badge}
+                      </span>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          fontSize: '0.9rem',
+                          color: 'var(--ink)',
+                          lineHeight: 1.2
+                        }}
+                      >
+                        {game.title}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
         </main>
-
-        {/* Bottom Floating Frosted Session Bar */}
-        <footer className="tv-session-bar no-print">
-          <div className="tv-session-left">
-            <img src={selectedGameMeta.thumb} alt={selectedGameMeta.title} className="tv-session-thumb" />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--ink)' }}>
-                {selectedGameMeta.title}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 600 }}>
-                {sessionMetaText}
-              </div>
-            </div>
-          </div>
-
-          <div className="tv-session-center">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button
-                type="button"
-                className="tv-icon-btn"
-                style={{ width: 34, height: 34 }}
-                aria-label="Previous game"
-                onClick={() => cycleGame(-1)}
-              >
-                <SkipBack size={16} />
-              </button>
-              <button
-                type="button"
-                className="tv-play-circle"
-                aria-label="Start selected game"
-                onClick={handleStartSelectedGame}
-              >
-                <Play size={18} fill="currentColor" />
-              </button>
-              <button
-                type="button"
-                className="tv-icon-btn"
-                style={{ width: 34, height: 34 }}
-                aria-label="Next game"
-                onClick={() => cycleGame(1)}
-              >
-                <SkipForward size={16} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)' }}>
-                {String(selectedIdx + 1).padStart(2, '0')}
-              </span>
-              <div className="tv-progress-track">
-                <div
-                  className="tv-progress-fill"
-                  style={{ width: `${((selectedIdx + 1) / gameCatalog.length) * 100}%` }}
-                />
-              </div>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)' }}>
-                {String(gameCatalog.length).padStart(2, '0')}
-              </span>
-            </div>
-          </div>
-
-          <div className="tv-session-right">
-            <button
-              type="button"
-              className="tv-icon-btn"
-              style={{ width: 36, height: 36 }}
-              onClick={() => setVoiceEnabled((v) => !v)}
-              aria-label={voiceEnabled ? 'Mute voice host' : 'Enable voice host'}
-              title={voiceEnabled ? 'Voice Host ON' : 'Voice Host OFF'}
-            >
-              {voiceEnabled ? <Volume2 size={17} color="var(--accent)" /> : <VolumeX size={17} />}
-            </button>
-            <button
-              type="button"
-              className="btn"
-              style={{ padding: '7px 12px', fontSize: '0.78rem' }}
-              onClick={() => send({ type: 'toggle_room_lock' })}
-            >
-              {roomState.roomLocked ? <Lock size={14} /> : <Unlock size={14} />}
-              {roomState.roomLocked ? 'Locked' : 'Open'}
-            </button>
-          </div>
-        </footer>
       </div>
     );
   }

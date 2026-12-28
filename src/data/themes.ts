@@ -22,21 +22,21 @@ export interface ThemeConfig {
 export const THEMES: Record<ThemeId, ThemeConfig> = {
   studio: {
     id: 'studio',
-    name: 'Wooplio Frost Cobalt',
-    shortName: 'Frost Cobalt',
-    emoji: '✨',
-    tagline: 'Airy Frosted Daylight & Royal Cobalt 10-Foot Smart TV Stage',
+    name: 'Wooplio Nordic Coral',
+    shortName: 'Nordic Coral',
+    emoji: '🎬',
+    tagline: 'Obsidian 4K Smart TV Cinema Stage with Warm Sandstone & Nordic Coral',
     bgImage: '/backgrounds/prism-white.jpg',
     scrimGradient:
-      'linear-gradient(180deg, rgba(244, 246, 251, 0.78) 0%, rgba(244, 246, 251, 0.90) 100%)',
-    cardBg: '#FFFFFF',
-    accent: '#1E26B8',
-    accentDark: '#161D94',
-    accentSecondary: '#A32446',
-    badgeBg: '#E3EBFA',
-    badgeText: '#163366',
+      'linear-gradient(180deg, rgba(17, 15, 14, 0.96) 0%, rgba(10, 9, 8, 0.99) 100%)',
+    cardBg: '#22201F',
+    accent: '#DED2C8',
+    accentDark: '#C8B9AC',
+    accentSecondary: '#FFB1C4',
+    badgeBg: '#792B45',
+    badgeText: '#FFD9E1',
     particles: ['✦', '◇', '○', '✧'],
-    confettiColors: ['#1E26B8', '#A32446', '#FCE494', '#2B4C8C', '#10b981'],
+    confettiColors: ['#DED2C8', '#FFB1C4', '#B5C9DA', '#792B45', '#ECE0D6'],
     bingoGreeting: 'Eyes on your cards — calling the next lucky number!'
   },
   alabaster: {

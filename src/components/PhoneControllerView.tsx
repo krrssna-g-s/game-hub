@@ -141,29 +141,37 @@ export function PhoneControllerView({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img
-                src="/images/wooplio_frost_logo.jpg"
+                src="/images/wooplio_logo.jpg"
                 alt="Wooplio"
-                style={{ width: 38, height: 38, borderRadius: 11, objectFit: 'cover' }}
+                style={{ width: 38, height: 38, borderRadius: 10, objectFit: 'cover' }}
               />
               <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.1 }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.08rem', lineHeight: 1.1 }}>
                   Wooplio
                 </div>
                 <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 600 }}>
-                  Mobile Controller
+                  Phone Controller
                 </div>
               </div>
             </div>
-            <span className="tag" style={{ background: '#E3EBFA', color: '#163366', borderColor: 'transparent' }}>
-              No App Needed
+            <span
+              className="tag"
+              style={{
+                background: '#282524',
+                color: '#FFB1C4',
+                borderColor: '#494645',
+                fontFamily: 'var(--font-mono)'
+              }}
+            >
+              {roomCode || 'LIVE'}
             </span>
           </div>
           <div style={{ marginBottom: 16 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', margin: '0 0 4px' }}>
-              Join Living Room TV
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', margin: '0 0 4px' }}>
+              Join the Game Room
             </h2>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
-              Enter the room code shown on your TV · Play solo or as a mixed-age couch team
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
+              Zero install · Play solo or as a couch team
             </p>
           </div>
 

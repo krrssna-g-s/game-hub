@@ -179,18 +179,18 @@ export function App() {
       </div>
 
       <div className="main-layer">
-        {/* Show Top Header on Phone / Invite views; TV Host uses its dedicated Smart TV Hub bar */}
+        {/* Show Top Header on Phone / Invite views; TV Host uses its dedicated Smart TV Cinema Rail */}
         {(inviteCode || mode === 'phone') && (
           <header className="topbar no-print">
             <div className="brand">
               <img
-                src="/images/wooplio_frost_logo.jpg"
+                src="/images/wooplio_logo.jpg"
                 alt="Wooplio"
                 className="brand-logo-img"
               />
               <div>
                 <h1>Wooplio</h1>
-                <small>Mobile Controller · 3D Millisecond Buzzers</small>
+                <small>Phone Controller · 3D Millisecond Buzzers</small>
               </div>
             </div>
 
@@ -233,9 +233,9 @@ export function App() {
               margin: '14px auto 0',
               padding: '12px 16px',
               borderRadius: 14,
-              background: '#FFF3C4',
-              border: '1.5px solid #FCE494',
-              color: '#161822',
+              background: '#282524',
+              border: '1.5px solid #792B45',
+              color: '#FFD9E1',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -277,9 +277,9 @@ export function App() {
             <div className="container" style={{ textAlign: 'center', paddingTop: 96 }}>
               <div className="glass-card" style={{ maxWidth: 480, margin: '0 auto' }}>
                 <img
-                  src="/images/wooplio_frost_logo.jpg"
+                  src="/images/wooplio_logo.jpg"
                   alt="Wooplio"
-                  style={{ width: 64, height: 64, borderRadius: 16, margin: '0 auto 12px', display: 'block', objectFit: 'cover' }}
+                  style={{ width: 72, height: 72, borderRadius: 16, margin: '0 auto 12px', display: 'block', objectFit: 'cover' }}
                 />
                 <h2 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px' }}>
                   Launching Wooplio Smart TV...

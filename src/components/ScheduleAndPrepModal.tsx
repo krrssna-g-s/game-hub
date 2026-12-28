@@ -698,7 +698,7 @@ export function ScheduleAndPrepModal({
 
             {/* Host Prep Checklist & Clue Slips */}
             <div>
-              <h4 style={{ margin: '0 0 10px', color: '#0f172a', fontSize: '1.05rem', fontWeight: 800 }}>
+              <h4 style={{ margin: '0 0 10px', color: 'var(--ink)', fontSize: '1.05rem', fontWeight: 800 }}>
                 📋 Private Host Setup Checklist — {huntDraft.title}
               </h4>
               <div className="treasure-clue-list">
