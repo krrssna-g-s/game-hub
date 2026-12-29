@@ -973,6 +973,7 @@ export function PhoneControllerView({
         const mem = roomState.memory;
         const mySub = mem.submissions[me.id];
         const submitted = Boolean(mySub);
+        const targetLen = mem.patternLength || mem.pattern.length || (mem.gridSize === 5 ? 8 : mem.gridSize === 4 ? 6 : 4);
         return (
           <div className="phone-question-card">
             <h3 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>
@@ -982,7 +983,7 @@ export function PhoneControllerView({
                   ? mySub.correct
                     ? 'Exact Match! 🎉'
                     : 'Pattern Submitted!'
-                  : `Tap ${mem.pattern.length} tiles you saw! (${memoryPicked.length}/${mem.pattern.length})`}
+                  : `Tap ${targetLen} tiles you saw! (${memoryPicked.length}/${targetLen})`}
             </h3>
             <div
               className="memory-grid"
@@ -1003,7 +1004,7 @@ export function PhoneControllerView({
                     onClick={() =>
                       setMemoryPicked((prev) => {
                         if (prev.includes(idx)) return prev.filter((x) => x !== idx);
-                        if (prev.length >= mem.pattern.length) return prev;
+                        if (prev.length >= targetLen) return prev;
                         return [...prev, idx];
                       })
                     }

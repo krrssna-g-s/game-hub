@@ -562,6 +562,7 @@ function broadcastRoom(roomWrapper, extraEvent = null) {
     },
     memory: {
       ...st.memory,
+      patternLength: Array.isArray(st.memory.pattern) ? st.memory.pattern.length : 0,
       pattern: st.memory.phase === 'recall' ? [] : st.memory.pattern
     },
     vault: {
@@ -1696,6 +1697,58 @@ wss.on('connection', (ws) => {
               p.tambolaTickets = tickets;
               p.tambolaTicket = tickets[0];
               p.tambolaMarked = [];
+            });
+          } else if (gameId === 'treasure') {
+            if (!Array.isArray(state.treasure.clues) || state.treasure.clues.length === 0) {
+              state.treasure.clues = [
+                {
+                  step: 1,
+                  hidingSpot: 'Under a living-room couch cushion',
+                  hint: 'Where everyone sits to watch the big screen, lift the soft square where lost coins have been.',
+                  kidsHint: 'Look under a soft cushion on the couch!',
+                  hintStyle: 'Rhyme',
+                  unlockCode: '104'
+                },
+                {
+                  step: 2,
+                  hidingSpot: 'Behind the TV remote or media stand',
+                  hint: 'I change every channel with buttons in rows; peek right beside where the movie glow shows.',
+                  kidsHint: 'Check right next to the TV remote!',
+                  hintStyle: 'Rhyme',
+                  unlockCode: '218'
+                },
+                {
+                  step: 3,
+                  hidingSpot: 'Inside or beside a bookshelf',
+                  hint: 'Silent adventures stand tall in a line—search near the stories to find the next sign.',
+                  kidsHint: 'Look by the books on the shelf!',
+                  hintStyle: 'Rhyme',
+                  unlockCode: '352'
+                },
+                {
+                  step: 4,
+                  hidingSpot: 'Near the front door shoe rack',
+                  hint: 'Pairs wait in order before you go out; check by the laces to figure this out.',
+                  kidsHint: 'Look near the shoes by the front door!',
+                  hintStyle: 'Rhyme',
+                  unlockCode: '476'
+                },
+                {
+                  step: 5,
+                  hidingSpot: 'On or beside the kitchen fridge',
+                  hint: 'Cold treats and magnets live here every day—claim the grand prize where the snacks always stay!',
+                  kidsHint: 'Check the front or side of the fridge!',
+                  hintStyle: 'Rhyme',
+                  unlockCode: '590'
+                }
+              ];
+              state.treasure.title = 'Quick Living-Room Treasure Hunt';
+              state.treasure.venue = 'House';
+            }
+            state.treasure.active = true;
+            state.treasure.winnerName = null;
+            state.players.forEach((p) => {
+              p.treasureStep = 0;
             });
           }
 

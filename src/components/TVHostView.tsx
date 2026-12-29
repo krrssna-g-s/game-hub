@@ -1974,7 +1974,12 @@ export function TVHostView({
                       : rx.phase === 'waiting'
                         ? '#f59e0b'
                         : '#1D1B1A',
-                color: rx.phase === 'idle' ? 'var(--ink)' : '#ffffff',
+                color:
+                  rx.phase === 'go' || rx.phase === 'waiting'
+                    ? '#110F0E'
+                    : rx.phase === 'idle'
+                      ? 'var(--ink)'
+                      : '#ffffff',
                 border: rx.phase === 'idle' ? '1px solid var(--surface-bright)' : 'none',
                 fontFamily: 'var(--font-display)',
                 fontSize: 'clamp(2rem, 4.5vw, 3.2rem)',

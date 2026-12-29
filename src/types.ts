@@ -190,6 +190,7 @@ export interface RoomState {
     phase: 'memorize' | 'recall' | 'reveal';
     gridSize: number;
     pattern: number[];
+    patternLength?: number;
     startedAt: number | null;
     submissions: Record<string, { correct: boolean; timeMs: number; matched: number }>;
   };
