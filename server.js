@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import zlib from 'node:zlib';
+import compression from 'compression';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import {
@@ -37,92 +37,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
-
-// Built-in gzip response compression middleware for JS/CSS/HTML/JSON/SVG/text
-const COMPRESSIBLE_RE =
-  /^(text\/(html|css|javascript|plain|xml|calendar)|application\/(javascript|json|xml|x-javascript)|image\/svg\+xml)/i;
-
-app.use((req, res, next) => {
-  if (req.method === 'HEAD') return next();
-  const acceptEncoding = String(req.headers['accept-encoding'] || '');
-  if (!/\bgzip\b/i.test(acceptEncoding)) return next();
-
-  const origWrite = res.write.bind(res);
-  const origEnd = res.end.bind(res);
-  let gzipStream = null;
-  let decided = false;
-  let shouldCompress = false;
-
-  function decide() {
-    if (decided) return;
-    decided = true;
-    if (res.statusCode < 200 || res.statusCode === 204 || res.statusCode === 304) return;
-    if (res.getHeader('Content-Encoding')) return;
-    const contentType = String(res.getHeader('Content-Type') || '');
-    if (!COMPRESSIBLE_RE.test(contentType)) return;
-    const contentLength = Number(res.getHeader('Content-Length'));
-    if (Number.isFinite(contentLength) && contentLength > 0 && contentLength < 512) return;
-
-    shouldCompress = true;
-    res.setHeader('Content-Encoding', 'gzip');
-    res.removeHeader('Content-Length');
-    const existingVary = res.getHeader('Vary');
-    if (!existingVary) {
-      res.setHeader('Vary', 'Accept-Encoding');
-    } else if (!String(existingVary).toLowerCase().includes('accept-encoding')) {
-      res.setHeader('Vary', `${existingVary}, Accept-Encoding`);
-    }
-
-    gzipStream = zlib.createGzip({ level: zlib.constants.Z_BEST_SPEED });
-    gzipStream.on('data', (chunk) => {
-      origWrite(chunk);
-    });
-    gzipStream.on('end', () => {
-      origEnd();
-    });
-    gzipStream.on('error', () => {
-      if (!res.writableEnded) origEnd();
-    });
-  }
-
-  res.write = function compressedWrite(chunk, encoding, callback) {
-    decide();
-    if (shouldCompress && gzipStream) {
-      return gzipStream.write(chunk, encoding, callback);
-    }
-    return origWrite(chunk, encoding, callback);
-  };
-
-  res.end = function compressedEnd(chunk, encoding, callback) {
-    decide();
-    if (shouldCompress && gzipStream) {
-      if (typeof chunk === 'function') {
-        callback = chunk;
-        chunk = undefined;
-        encoding = undefined;
-      } else if (typeof encoding === 'function') {
-        callback = encoding;
-        encoding = undefined;
-      }
-      if (callback) res.once('finish', callback);
-      if (chunk !== undefined) {
-        gzipStream.end(chunk, encoding);
-      } else {
-        gzipStream.end();
-      }
-      return res;
-    }
-    return origEnd(chunk, encoding, callback);
-  };
-
-  res.on('close', () => {
-    if (gzipStream && !gzipStream.destroyed) {
-      gzipStream.destroy();
-    }
-  });
-
-  next();
-});
+app.use(compression());
 
 const CSP_HEADER = [
   "default-src 'self'",
@@ -614,6 +529,18 @@ function redactGkQuestion(question, revealed, showHint) {
   };
 }
 
+function redactGkAnswers(answers, revealed, playerId = null) {
+  if (revealed || !answers) return answers || {};
+  const redacted = {};
+  for (const [id, ans] of Object.entries(answers)) {
+    redacted[id] = {
+      optionIndex: playerId && id === playerId ? ans.optionIndex : -1,
+      answered: true
+    };
+  }
+  return redacted;
+}
+
 function broadcastRoom(roomWrapper, extraEvent = null) {
   const st = roomWrapper.state;
   const now = Date.now();
@@ -630,7 +557,8 @@ function broadcastRoom(roomWrapper, extraEvent = null) {
     },
     gkMath: {
       ...st.gkMath,
-      question: redactGkQuestion(st.gkMath.question, st.gkMath.revealed, st.gkMath.showHint)
+      question: redactGkQuestion(st.gkMath.question, st.gkMath.revealed, st.gkMath.showHint),
+      answers: redactGkAnswers(st.gkMath.answers, st.gkMath.revealed, null)
     },
     memory: {
       ...st.memory,
@@ -670,6 +598,10 @@ function broadcastRoom(roomWrapper, extraEvent = null) {
           : {};
       const playerState = {
         ...baseState,
+        gkMath: {
+          ...baseState.gkMath,
+          answers: redactGkAnswers(st.gkMath.answers, st.gkMath.revealed, pid)
+        },
         treasure: {
           ...baseState.treasure,
           clues: redactedTreasureClues
