@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.WooplioTV" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#110F0E</item>
+        <item name="android:colorBackground">#110F0E</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

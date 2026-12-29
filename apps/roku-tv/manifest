@@ -1,0 +1,20 @@
+# Wooplio TV — Roku Channel Manifest
+title=Wooplio TV
+major_version=1
+minor_version=0
+build_version=1
+
+# HD & FHD SceneGraph UI
+ui_resolutions=fhd,hd
+
+# Splash screen (Nordic Coral Dark)
+splash_color=#110F0E
+splash_min_time=1200
+
+# Channel Store & Home Screen icons (add your PNG assets under images/)
+# mm_icon_focus_hd=pkg:/images/channel-poster_hd.png
+# mm_icon_focus_fhd=pkg:/images/channel-poster_fhd.png
+# splash_screen_hd=pkg:/images/splash_hd.png
+# splash_screen_fhd=pkg:/images/splash_fhd.png
+
+bs_const=debug=false

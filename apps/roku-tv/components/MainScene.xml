@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+
+    <children>
+        <!-- Nordic Coral Dark Canvas (1920x1080 FHD coordinates) -->
+        <Rectangle id="bg" width="1920" height="1080" color="0x110F0EFF" />
+
+        <!-- Top HUD Bar -->
+        <Rectangle id="topBar" translation="[0, 0]" width="1920" height="124" color="0x1B1716FF" />
+        <Rectangle id="topDivider" translation="[0, 124]" width="1920" height="3" color="0xFF6B4A66" />
+
+        <Label id="brandTitle"
+               translation="[64, 34]"
+               width="460"
+               height="60"
+               text="WOOPLIO TV"
+               color="0xFFF7F2FF"
+               font="font:LargeBoldSystemFont" />
+
+        <Label id="joinHint"
+               translation="[560, 26]"
+               width="760"
+               height="36"
+               text="JOIN ON PHONE: wooplio.app/play"
+               color="0xC7BBB4FF"
+               font="font:SmallBoldSystemFont" />
+
+        <Label id="roomCodeLabel"
+               translation="[560, 62]"
+               width="760"
+               height="50"
+               text="ROOM: CONNECTING..."
+               color="0xFF6B4AFF"
+               font="font:MediumBoldSystemFont" />
+
+        <Label id="statusBadge"
+               translation="[1420, 44]"
+               width="436"
+               height="44"
+               horizAlign="right"
+               text="Connecting to wooplio.com..."
+               color="0xF5B971FF"
+               font="font:SmallBoldSystemFont" />
+
+        <!-- Left Panel: Game Launcher -->
+        <Rectangle id="leftPanel" translation="[48, 156]" width="420" height="820" color="0x1A1615FF" />
+        <Label id="menuHeader"
+               translation="[76, 180]"
+               width="364"
+               height="40"
+               text="SELECT GAME"
+               color="0xFF6B4AFF"
+               font="font:SmallBoldSystemFont" />
+
+        <LabelList id="gameList"
+                   translation="[72, 236]"
+                   itemSize="[372, 82]"
+                   numRows="6"
+                   color="0xE8DDD6FF"
+                   focusedColor="0x110F0EFF"
+                   focusBitmapUri=""
+                   vertFocusAnimationStyle="floatingFocus" />
+
+        <!-- Center Stage: Live Game Display -->
+        <Rectangle id="stagePanel" translation="[496, 156]" width="964" height="820" color="0x1E1A18FF" />
+
+        <Label id="stageGameTitle"
+               translation="[540, 186]"
+               width="876"
+               height="48"
+               text="LIVING ROOM LOBBY"
+               color="0xFF6B4AFF"
+               font="font:MediumBoldSystemFont" />
+
+        <Label id="stagePrompt"
+               translation="[540, 290]"
+               width="876"
+               height="240"
+               horizAlign="center"
+               vertAlign="center"
+               wrap="true"
+               text="Open wooplio.app/play on your phone and enter the Room Code above to join!"
+               color="0xFFF7F2FF"
+               font="font:LargeBoldSystemFont" />
+
+        <Label id="stageHint"
+               translation="[540, 560]"
+               width="876"
+               height="84"
+               horizAlign="center"
+               wrap="true"
+               text=""
+               color="0xF5B971FF"
+               font="font:MediumSystemFont" />
+
+        <Label id="stageAnswer"
+               translation="[540, 668]"
+               width="876"
+               height="92"
+               horizAlign="center"
+               wrap="true"
+               text=""
+               color="0x5CE1A4FF"
+               font="font:MediumBoldSystemFont" />
+
+        <Label id="stageBuzzer"
+               translation="[540, 796]"
+               width="876"
+               height="136"
+               horizAlign="center"
+               wrap="true"
+               text=""
+               color="0xA9C8FFFF"
+               font="font:SmallBoldSystemFont" />
+
+        <!-- Right Panel: Live Players & Leaderboard -->
+        <Rectangle id="rightPanel" translation="[1488, 156]" width="384" height="820" color="0x1A1615FF" />
+        <Label id="playersHeader"
+               translation="[1516, 180]"
+               width="328"
+               height="40"
+               text="PLAYERS (0)"
+               color="0xFF6B4AFF"
+               font="font:SmallBoldSystemFont" />
+
+        <Label id="playersBody"
+               translation="[1516, 236]"
+               width="328"
+               height="710"
+               wrap="true"
+               text="Waiting for phones to join..."
+               color="0xE8DDD6FF"
+               font="font:SmallSystemFont" />
+
+        <!-- Bottom Remote Legend -->
+        <Rectangle id="bottomBar" translation="[0, 1004]" width="1920" height="76" color="0x161312FF" />
+        <Label id="remoteLegend"
+               translation="[64, 1024]"
+               width="1792"
+               height="38"
+               horizAlign="center"
+               text="UP/DOWN: Pick Game   •   OK: Launch / Reveal / Draw   •   LEFT/RIGHT: Prev / Next   •   PLAY: Hint / Arm Buzzer   •   BACK: Lobby"
+               color="0xB8ABA4FF"
+               font="font:SmallSystemFont" />
+
+        <!-- Polling Timer (1.2s) -->
+        <Timer id="pollTimer" repeat="true" duration="1.2" />
+    </children>
+</component>

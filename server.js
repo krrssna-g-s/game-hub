@@ -1141,6 +1141,168 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
   res.send(ics);
 });
 
+// ============================================================
+// Native Smart TV HTTP Room Bridge (Roku BrightScript / SceneGraph)
+// Shares the exact same live rooms Map with WebSocket phones!
+// ============================================================
+app.post('/api/tv/rooms', rateLimit(30), (req, res) => {
+  const requestedCode = sanitizeText(req.body?.code || '', 20).toUpperCase();
+  const themeId = ALLOWED_THEMES.has(req.body?.themeId) ? req.body.themeId : 'studio';
+  const locationId = ALLOWED_LOCATIONS.has(req.body?.locationId) ? req.body.locationId : 'us';
+  const code = requestedCode || generateRoomCode('PLAY');
+  const wrapper = getOrCreateRoom(code, themeId, locationId);
+  if (!wrapper.tvHttpToken) {
+    wrapper.tvHttpToken = crypto.randomBytes(16).toString('hex');
+  }
+  wrapper.lastActivityAt = Date.now();
+  const joinUrl = `${CANONICAL_ORIGIN}/play?room=${encodeURIComponent(wrapper.state.code)}`;
+  res.status(201).json({
+    code: wrapper.state.code,
+    tvToken: wrapper.tvHttpToken,
+    joinUrl,
+    state: wrapper.state,
+    serverTime: Date.now()
+  });
+});
+
+app.get('/api/tv/rooms/:code/state', rateLimit(180), (req, res) => {
+  const code = sanitizeText(req.params.code, 20).toUpperCase();
+  const wrapper = rooms.get(code);
+  if (!wrapper) {
+    return res.status(404).json({ error: 'Room not found', code: 'ROOM_NOT_FOUND' });
+  }
+  wrapper.lastActivityAt = Date.now();
+  res.json({
+    state: {
+      ...wrapper.state,
+      vault: {
+        ...wrapper.state.vault,
+        targetCode: wrapper.state.vault.unlocked ? wrapper.state.vault.targetCode : '****'
+      }
+    },
+    serverTime: Date.now()
+  });
+});
+
+app.post('/api/tv/rooms/:code/action', rateLimit(120), async (req, res) => {
+  try {
+    const code = sanitizeText(req.params.code, 20).toUpperCase();
+    const wrapper = rooms.get(code);
+    if (!wrapper) {
+      return res.status(404).json({ error: 'Room not found', code: 'ROOM_NOT_FOUND' });
+    }
+    const token = String(req.headers['x-tv-token'] || '');
+    if (!wrapper.tvHttpToken || token !== wrapper.tvHttpToken) {
+      return res.status(403).json({ error: 'Invalid TV token' });
+    }
+    wrapper.lastActivityAt = Date.now();
+    const state = wrapper.state;
+    const type = String(req.body?.type || '');
+
+    if (type === 'toggle_room_lock') {
+      state.roomLocked = !state.roomLocked;
+    } else if (type === 'start_game' && ALLOWED_GAMES.has(req.body?.gameId)) {
+      clearRoomTimers(wrapper);
+      const gameId = req.body.gameId;
+      state.activeGame = gameId;
+      state.roomLocked = gameId !== 'lobby';
+      if (gameId === 'icon_puzzle' || gameId === 'word_scramble' || gameId === 'gk_math') {
+        await applyDeckSource(wrapper, {
+          gameType: gameId,
+          sourceMode: 'available',
+          packOrCategory: sanitizeText(req.body?.packOrCategory || 'regional', 40),
+          puzzleCount: Math.max(3, Math.min(30, Number(req.body?.puzzleCount) || 10)),
+          shuffle: true
+        });
+      } else if (gameId === 'buzzer') {
+        armBuzzerForRound(state);
+      } else if (gameId === 'tambola') {
+        state.tambola.calledNumbers = [];
+        state.tambola.currentNumber = null;
+        state.tambola.lastBanner = null;
+        state.tambola.claims = {
+          early5: null,
+          corners: null,
+          topLine: null,
+          middleLine: null,
+          bottomLine: null,
+          fullHouse: null
+        };
+      }
+    } else if (type === 'icon_next' || type === 'icon_prev') {
+      const dir = type === 'icon_next' ? 1 : -1;
+      const len = Math.max(1, wrapper.iconDeck.length);
+      state.iconPuzzle.index = (state.iconPuzzle.index + dir + len) % len;
+      state.iconPuzzle.currentItem = wrapper.iconDeck[state.iconPuzzle.index] || null;
+      state.iconPuzzle.revealed = false;
+      state.iconPuzzle.showHint = false;
+      state.iconPuzzle.solvedBy = null;
+      armBuzzerForRound(state);
+    } else if (type === 'icon_toggle_hint') {
+      state.iconPuzzle.showHint = !state.iconPuzzle.showHint;
+    } else if (type === 'icon_reveal') {
+      state.iconPuzzle.revealed = !state.iconPuzzle.revealed;
+      if (state.iconPuzzle.revealed) state.buzzer.status = 'locked';
+    } else if (type === 'scramble_next' || type === 'scramble_prev') {
+      const dir = type === 'scramble_next' ? 1 : -1;
+      const len = Math.max(1, wrapper.scrambleDeck.length);
+      state.wordScramble.index = (state.wordScramble.index + dir + len) % len;
+      state.wordScramble.currentItem = wrapper.scrambleDeck[state.wordScramble.index] || null;
+      state.wordScramble.revealed = false;
+      state.wordScramble.showHint = false;
+      state.wordScramble.solvedBy = null;
+      armBuzzerForRound(state);
+    } else if (type === 'scramble_toggle_hint') {
+      state.wordScramble.showHint = !state.wordScramble.showHint;
+    } else if (type === 'scramble_reveal') {
+      state.wordScramble.revealed = !state.wordScramble.revealed;
+      if (state.wordScramble.revealed) state.buzzer.status = 'locked';
+    } else if (type === 'gk_next' || type === 'gk_prev') {
+      const dir = type === 'gk_next' ? 1 : -1;
+      state.gkMath.index = Math.max(0, state.gkMath.index + dir);
+      state.gkMath.question = pickGkQuestionForRoom(wrapper);
+      state.gkMath.showHint = false;
+      state.gkMath.revealed = false;
+      state.gkMath.answers = {};
+      state.gkMath.questionStartedAt = Date.now();
+      armBuzzerForRound(state);
+    } else if (type === 'gk_toggle_hint') {
+      state.gkMath.showHint = !state.gkMath.showHint;
+    } else if (type === 'gk_reveal') {
+      state.gkMath.revealed = true;
+      state.buzzer.status = 'locked';
+    } else if (type === 'tambola_draw') {
+      const calledSet = new Set(state.tambola.calledNumbers);
+      const remaining = [];
+      for (let i = 1; i <= 90; i++) if (!calledSet.has(i)) remaining.push(i);
+      if (remaining.length > 0) {
+        const picked = remaining[crypto.randomInt(0, remaining.length)];
+        state.tambola.calledNumbers.push(picked);
+        state.tambola.currentNumber = picked;
+        state.tambola.lastBanner = null;
+      }
+    } else if (type === 'buzzer_arm') {
+      armBuzzerForRound(state);
+    } else if (type === 'buzzer_lock') {
+      state.buzzer.status = 'locked';
+      state.buzzer.entries = [];
+      state.buzzer.activeResponderIndex = 0;
+    } else if (type === 'award_points') {
+      const target = state.players.find((p) => p.id === req.body?.playerId);
+      const delta = Math.max(-500, Math.min(500, Math.round(Number(req.body?.delta) || 0)));
+      if (target) target.score = Math.max(0, target.score + delta);
+    } else {
+      return res.status(400).json({ error: 'Unsupported action type' });
+    }
+
+    broadcastRoom(wrapper, { kind: 'tv_http_action', action: type });
+    res.json({ ok: true, state: wrapper.state, serverTime: Date.now() });
+  } catch (err) {
+    console.error('[tv-http] action error:', err?.message || err);
+    res.status(500).json({ error: 'Failed to process TV action' });
+  }
+});
+
 const distDir = path.join(__dirname, 'dist');
 app.use(
   '/assets',

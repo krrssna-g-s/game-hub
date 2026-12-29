@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["TEAM_ID.com.wooplio.app"],
+        "components": [
+          { "/": "/play*" },
+          { "/": "/host*" },
+          { "/": "/invite/*" }
+        ]
+      }
+    ]
+  }
+}

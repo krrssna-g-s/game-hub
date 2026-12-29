@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WooplioApiTask" extends="Task">
+    <interface>
+        <field id="baseUrl" type="string" value="https://wooplio.com" />
+        <field id="requestType" type="string" value="" />
+        <field id="roomCode" type="string" value="" />
+        <field id="tvToken" type="string" value="" />
+        <field id="actionPayload" type="assocarray" />
+        <field id="response" type="assocarray" alwaysNotify="true" />
+        <field id="errorMessage" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/WooplioApiTask.brs" />
+</component>
