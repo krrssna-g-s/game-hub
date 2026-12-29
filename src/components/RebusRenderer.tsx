@@ -1,3 +1,5 @@
+import { Fragment, useState } from 'react';
+import { parseClueTokens, type ClueToken } from '../data/conceptIcons';
 import type { PuzzleCardItem } from '../types';
 
 interface Props {
@@ -8,11 +10,42 @@ interface Props {
   revealed?: boolean;
 }
 
+function VectorClueTile({ token, accent }: { token: ClueToken; accent: string }) {
+  const [stage, setStage] = useState<'primary' | 'fallback' | 'text'>(
+    token.primaryUrl ? 'primary' : token.fallbackUrl ? 'fallback' : 'text'
+  );
+
+  const activeUrl = stage === 'primary' ? token.primaryUrl : stage === 'fallback' ? token.fallbackUrl : null;
+
+  return (
+    <div className="icon-clue-tile" style={{ ['--tile-accent' as string]: accent }} aria-label={token.label}>
+      {activeUrl ? (
+        <img
+          src={activeUrl}
+          alt={token.label}
+          className="icon-clue-svg"
+          draggable={false}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            if (stage === 'primary' && token.fallbackUrl) {
+              setStage('fallback');
+            } else {
+              setStage('text');
+            }
+          }}
+        />
+      ) : (
+        <span className="icon-clue-fallback-emoji">{token.fallbackEmoji}</span>
+      )}
+    </div>
+  );
+}
+
 export function RebusRenderer({ item, accent, compact = false, showHint = false, revealed = false }: Props) {
   const stageClass = `rebus-stage ${compact ? 'is-compact' : ''}`;
 
   if (item.kind === 'emoji_clue') {
-    const tokenCount = Math.max(4, item.prompt.split(/\s+/).filter(Boolean).length);
+    const tokens = parseClueTokens(item.prompt);
     const media = item.media;
     const clueImages = media?.clueImages || [];
     const showRevealPoster = revealed && Boolean(media?.revealPosterUrl);
@@ -58,11 +91,20 @@ export function RebusRenderer({ item, accent, compact = false, showHint = false,
         ) : null}
 
         <div
-          className="emoji-clue-big"
+          className="icon-clue-row"
           aria-label="Icon puzzle clue"
-          style={{ ['--clue-units' as string]: tokenCount }}
+          style={{ ['--clue-count' as string]: Math.max(2, tokens.length) }}
         >
-          {item.prompt}
+          {tokens.map((tok, idx) => (
+            <Fragment key={`${item.id}-${tok.raw}-${idx}`}>
+              {idx > 0 && (
+                <span className="icon-clue-plus" style={{ color: accent }} aria-hidden="true">
+                  +
+                </span>
+              )}
+              <VectorClueTile token={tok} accent={accent} />
+            </Fragment>
+          ))}
         </div>
         {showHint && item.hint && (
           <div className="arena-hint-banner" role="status">

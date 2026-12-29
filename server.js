@@ -1177,9 +1177,22 @@ app.get('/api/tv/rooms/:code/state', rateLimit(180), (req, res) => {
     return res.status(404).json({ error: 'Room not found', code: 'ROOM_NOT_FOUND' });
   }
   wrapper.lastActivityAt = Date.now();
+  const rokuIconItem = wrapper.state.iconPuzzle?.currentItem
+    ? {
+        ...wrapper.state.iconPuzzle.currentItem,
+        prompt: String(wrapper.state.iconPuzzle.currentItem.prompt || '').replace(
+          /\{\{\s*([a-z0-9_]+)\s*\}\}/gi,
+          (_, key) => key.replace(/_/g, ' ').toUpperCase()
+        )
+      }
+    : null;
   res.json({
     state: {
       ...wrapper.state,
+      iconPuzzle: {
+        ...wrapper.state.iconPuzzle,
+        currentItem: rokuIconItem
+      },
       vault: {
         ...wrapper.state.vault,
         targetCode: wrapper.state.vault.unlocked ? wrapper.state.vault.targetCode : '****'

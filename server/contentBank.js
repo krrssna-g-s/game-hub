@@ -813,7 +813,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
     kind: 'emoji_clue',
     roundTitle: 'Indian / Bollywood Movies',
-    prompt: '🚂  +  🌻  +  💑',
+    prompt: '{{mustard_train}}  +  🌻  +  💑',
     hint: 'Iconic SRK & Kajol romance (“Ja Simran, ja!”)',
     answer: 'DILWALE DULHANIA LE JAYENGE',
     acceptedAnswers: ['ddlj', 'dilwale dulhania le jayenge']
@@ -1022,7 +1022,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
     kind: 'emoji_clue',
     roundTitle: 'Indian / Bollywood Movies',
-    prompt: '⛏️  +  🥇  +  👑',
+    prompt: '{{gold_mine}}  +  🥇  +  👑',
     hint: 'Pan-Indian Kannada action epic starring Yash as Rocky Bhai in the gold mines',
     answer: 'KGF',
     acceptedAnswers: ['kgf', 'kgf chapter 1', 'kgf chapter 2', 'kolar gold fields']
@@ -1046,7 +1046,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
     kind: 'emoji_clue',
     roundTitle: 'Telugu Movies',
-    prompt: '🌊  +  👶  +  ⚔️',
+    prompt: '{{waterfall}}  +  👶  +  ⚔️',
     hint: 'SS Rajamouli’s Mahishmati epic starring Prabhas (“Why did Kattappa…?”)',
     answer: 'BAAHUBALI',
     acceptedAnswers: ['baahubali', 'bahubali', 'baahubali the beginning']
@@ -1068,7 +1068,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
     kind: 'emoji_clue',
     roundTitle: 'Telugu Movies',
-    prompt: '🪵  +  🪓  +  🔥',
+    prompt: '{{sandalwood_axe}}  +  🔥  +  🕺',
     hint: 'Allu Arjun’s red sandalwood action hit (“Thaggede Le!”)',
     answer: 'PUSHPA',
     acceptedAnswers: ['pushpa', 'pushpa the rise', 'pushpa the rule']
@@ -1378,7 +1378,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
     kind: 'emoji_clue',
     roundTitle: 'Tamil Movies',
-    prompt: '🛺  +  🕶️  +  👑',
+    prompt: '{{auto_rickshaw}}  +  {{sunglasses_flip}}  +  👑',
     hint: 'Rajinikanth plays a humble auto driver with a legendary Mumbai underworld past',
     answer: 'BAASHA',
     acceptedAnswers: ['baasha', 'basha', 'baashha']
@@ -1457,7 +1457,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
     roundTitle: 'Actors & Stars',
-    prompt: '👑  +  🎬  +  🤗',
+    prompt: '👑  +  {{mustard_train}}  +  🤗',
     hint: 'Bollywood’s “King Khan” famous for his open-arms signature pose',
     answer: 'SHAH RUKH KHAN',
     acceptedAnswers: ['shah rukh khan', 'srk', 'shahrukh khan']
@@ -1468,7 +1468,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
     roundTitle: 'Actors & Stars',
-    prompt: '🕶️  +  🔄  +  ⚡',
+    prompt: '{{sunglasses_flip}}  +  🤖  +  👑',
     hint: 'Superstar of Tamil cinema famous for flipping sunglasses in style',
     answer: 'RAJINIKANTH',
     acceptedAnswers: ['rajinikanth', 'rajini', 'superstar rajinikanth']
@@ -1501,7 +1501,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
     roundTitle: 'Actors & Stars',
-    prompt: '⚔️  +  👑  +  🚀',
+    prompt: '{{waterfall}}  +  ⚔️  +  👑',
     hint: 'Pan-Indian Telugu superstar of Baahubali, Salaar & Kalki',
     answer: 'PRABHAS',
     acceptedAnswers: ['prabhas']
@@ -1523,7 +1523,7 @@ export const ICON_PUZZLE_BANK = [
     regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'emoji_clue',
     roundTitle: 'Actors & Stars',
-    prompt: '🕺  +  🔥  +  🪓',
+    prompt: '{{sandalwood_axe}}  +  🔥  +  🕺',
     hint: 'National Award-winning Telugu “Icon Star” of Pushpa',
     answer: 'ALLU ARJUN',
     acceptedAnswers: ['allu arjun', 'bunny']
