@@ -17,7 +17,12 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
   const [introKey, setIntroKey] = useState(0);
   const [introSoundPlayed, setIntroSoundPlayed] = useState(false);
 
-  const joinUrl = `${window.location.origin}/play?room=${encodeURIComponent(roomCode)}`;
+  const h = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  const joinBase =
+    h === 'wooplio.com' || h === 'www.wooplio.com' || h === 'wooplio.app' || h === 'www.wooplio.app'
+      ? 'https://wooplio.app'
+      : window.location.origin;
+  const joinUrl = `${joinBase}/play?room=${encodeURIComponent(roomCode)}`;
 
   useEffect(() => {
     QRCode.toDataURL(joinUrl, {
@@ -165,7 +170,7 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
                 {roomCode}
               </div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink)', marginBottom: 4 }}>
-                wooplio-tv.cloud.run/play
+                wooplio.app/play
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
                 Zero app install · 3D millisecond buzzers ready

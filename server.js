@@ -26,7 +26,7 @@ const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 const CANONICAL_ORIGIN = (
   process.env.PUBLIC_ORIGIN ||
-  (process.env.K_SERVICE ? 'https://wooplio-tv.cloud.run' : `http://localhost:${PORT}`)
+  (process.env.K_SERVICE ? 'https://wooplio.app' : `http://localhost:${PORT}`)
 ).replace(/\/+$/, '');
 const ARBITRATION_WINDOW_MS = 180;
 const MAX_ROOMS = 250;
@@ -1180,6 +1180,10 @@ function isAllowedWsOrigin(origin) {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return (
+      host === 'wooplio.com' ||
+      host === 'www.wooplio.com' ||
+      host === 'wooplio.app' ||
+      host === 'www.wooplio.app' ||
       host === 'wooplio-tv.cloud.run' ||
       host.endsWith('.run.app') ||
       host === 'localhost' ||

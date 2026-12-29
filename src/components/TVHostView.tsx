@@ -181,7 +181,12 @@ export function TVHostView({
   }, [voiceEnabled]);
 
   const joinUrl = useMemo(() => {
-    return `${window.location.origin}/play?room=${encodeURIComponent(roomState.code)}`;
+    const h = window.location.hostname.toLowerCase();
+    const base =
+      h === 'wooplio.com' || h === 'www.wooplio.com' || h === 'wooplio.app' || h === 'www.wooplio.app'
+        ? 'https://wooplio.app'
+        : window.location.origin;
+    return `${base}/play?room=${encodeURIComponent(roomState.code)}`;
   }, [roomState.code]);
 
   useEffect(() => {
