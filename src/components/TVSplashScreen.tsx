@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Gamepad2, Play, QrCode, Sparkles, Trophy, Tv, Zap } from 'lucide-react';
-import { unlockAudio } from '../utils/sound';
+import { Gamepad2, Play, QrCode, RotateCcw, Sparkles, Trophy, Tv, Volume2, Zap } from 'lucide-react';
+import { playEnterHubChime, playWooplioIntroSound, unlockAudio } from '../utils/sound';
+import { WooplioAnimatedLogo } from './WooplioAnimatedLogo';
 
 interface Props {
   roomCode: string;
@@ -13,6 +14,8 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
   const [exiting, setExiting] = useState(false);
   const [showQr, setShowQr] = useState(true);
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [introKey, setIntroKey] = useState(0);
+  const [introSoundPlayed, setIntroSoundPlayed] = useState(false);
 
   const joinUrl = `${window.location.origin}/play?room=${encodeURIComponent(roomCode)}`;
 
@@ -26,9 +29,27 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
       .catch(() => {});
   }, [joinUrl]);
 
+  // Attempt synchronized studio intro sound on mount (plays automatically on TVs/browsers allowing autoplay)
+  useEffect(() => {
+    const played = playWooplioIntroSound();
+    if (played) {
+      setIntroSoundPlayed(true);
+    }
+  }, []);
+
+  const handleReplayIntro = () => {
+    unlockAudio();
+    setIntroKey((k) => k + 1);
+    setTimeout(() => {
+      const ok = playWooplioIntroSound();
+      if (ok) setIntroSoundPlayed(true);
+    }, 20);
+  };
+
   const handleEnter = () => {
     if (exiting) return;
     unlockAudio();
+    playEnterHubChime();
     setExiting(true);
     setTimeout(() => {
       onEnter();
@@ -84,10 +105,16 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
       <section className="nc-splash-center">
         <div className="nc-splash-logo-wrap">
           <div className="nc-splash-logo-ring" aria-hidden="true" />
-          <div className="nc-splash-logo-frame">
-            <img src="/images/wooplio_logo.jpg" alt="Wooplio Logo" />
-            <div className="nc-splash-sheen" aria-hidden="true" />
-          </div>
+          <button
+            type="button"
+            className="nc-splash-logo-frame nc-splash-logo-btn"
+            onClick={handleReplayIntro}
+            aria-label="Replay Wooplio animated logo intro with sound"
+            title="Click to replay logo intro with sound"
+          >
+            <WooplioAnimatedLogo key={introKey} size={172} />
+            <div key={`sheen-${introKey}`} className="nc-splash-sheen" aria-hidden="true" />
+          </button>
         </div>
 
         <div className="nc-splash-copy">
@@ -106,6 +133,15 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
           >
             <Play size={20} fill="currentColor" />
             <span>Enter Game Hub</span>
+          </button>
+
+          <button
+            type="button"
+            className="nc-btn-sec nc-splash-cta-sec"
+            onClick={handleReplayIntro}
+          >
+            {introSoundPlayed ? <RotateCcw size={17} color="var(--accent)" /> : <Volume2 size={18} color="var(--accent)" />}
+            <span>{introSoundPlayed ? 'Replay Intro' : 'Play Intro Sound'}</span>
           </button>
 
           <button

@@ -96,6 +96,103 @@ export function playSuccessChime(): void {
   playBuzzerSound('fanfare');
 }
 
+/**
+ * Synchronized ~1.85s studio logo-construction sound for Wooplio TV Splash Screen.
+ * Returns true if AudioContext was running (played immediately), false if blocked by autoplay policy.
+ */
+export function playWooplioIntroSound(): boolean {
+  const ctx = getCtx();
+  if (!ctx) return false;
+  if (ctx.state !== 'running') {
+    ctx.resume().catch(() => {});
+    return false;
+  }
+
+  const now = ctx.currentTime + 0.02;
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.85, now);
+  master.connect(ctx.destination);
+
+  const playNote = (
+    freq: number,
+    startOffset: number,
+    dur: number,
+    type: OscillatorType,
+    peakGain: number,
+    endFreq?: number,
+    attack = 0.015
+  ) => {
+    const t0 = now + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(peakGain, t0 + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  };
+
+  // 1. Warm cinema sub-swell as the squircle bezel materializes (0.00s - 0.55s)
+  playNote(110, 0.0, 0.55, 'sine', 0.16, 130.81, 0.14);
+  playNote(220, 0.04, 0.45, 'triangle', 0.05, 261.63, 0.12);
+
+  // 2. Three ascending geometric plucks as the W arms construct (0.18s, 0.38s, 0.58s)
+  playNote(261.63, 0.18, 0.28, 'triangle', 0.18); // C4
+  playNote(329.63, 0.38, 0.28, 'triangle', 0.19); // E4
+  playNote(392.0, 0.58, 0.32, 'triangle', 0.2);   // G4
+
+  // 3. Mint heartbeat pulse wave laser-trace glide (0.72s - 1.18s)
+  playNote(523.25, 0.72, 0.42, 'sine', 0.11, 1046.5, 0.06);
+  playNote(783.99, 0.80, 0.34, 'triangle', 0.06, 1318.5, 0.05);
+
+  // 4. Tactile gamepad D-pad pod snap-in (0.98s)
+  playNote(440, 0.98, 0.11, 'sine', 0.17, 880, 0.006);
+
+  // 5. Three crystalline sparkle twinkles (1.24s, 1.36s, 1.48s)
+  playNote(987.77, 1.24, 0.32, 'sine', 0.12, undefined, 0.008);  // B5
+  playNote(1174.66, 1.36, 0.34, 'sine', 0.12, undefined, 0.008); // D6
+  playNote(1318.51, 1.48, 0.44, 'sine', 0.14, undefined, 0.008); // E6
+
+  // 6. Signature Wooplio warm Major-9th studio bloom chord (1.26s - 2.15s)
+  playNote(130.81, 1.26, 0.92, 'sine', 0.15, undefined, 0.06);     // C3 bass
+  playNote(261.63, 1.26, 0.88, 'triangle', 0.09, undefined, 0.06); // C4
+  playNote(392.0, 1.28, 0.84, 'sine', 0.08, undefined, 0.06);      // G4
+  playNote(493.88, 1.30, 0.82, 'sine', 0.07, undefined, 0.06);     // B4
+  playNote(587.33, 1.32, 0.80, 'sine', 0.06, undefined, 0.06);     // D5
+  playNote(659.25, 1.34, 0.82, 'sine', 0.08, undefined, 0.06);     // E5
+
+  return true;
+}
+
+export function playEnterHubChime(): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.01;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq, idx) => {
+    const t0 = now + idx * 0.055;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.linearRampToValueAtTime(0.16, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.36);
+  });
+}
+
 export function vibratePhone(pattern: number | number[] = 40): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {

@@ -3536,12 +3536,188 @@ select.input {
   animation: splashLogoFloat 4.5s ease-in-out 0.7s infinite alternate;
 }
 
-.nc-splash-logo-frame img {
-  width: 156px;
-  height: 156px;
-  border-radius: 16px;
-  object-fit: cover;
+.nc-splash-logo-frame img,
+.wooplio-anim-svg {
+  width: 172px;
+  height: 172px;
+  border-radius: 18px;
   display: block;
+}
+
+.nc-splash-logo-btn {
+  cursor: pointer;
+  appearance: none;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.nc-splash-logo-btn:hover {
+  transform: scale(1.03);
+  border-color: var(--accent);
+}
+
+/* Synchronized Piece-by-Piece Wooplio Logo Construction (~1.8s) */
+.wl-part-frame {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wlFrameIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0s both;
+}
+
+.wl-part-arm-left {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: wlArmDrop 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.wl-part-arm-mid {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: wlArmRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
+}
+
+.wl-part-arm-right {
+  transform-box: fill-box;
+  transform-origin: top right;
+  animation: wlArmDropRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.56s both;
+}
+
+.wl-part-pulse {
+  stroke-dasharray: 460;
+  stroke-dashoffset: 460;
+  animation: wlPulseTrace 0.62s cubic-bezier(0.32, 0, 0.18, 1) 0.72s forwards;
+}
+
+.wl-part-dpad {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wlDpadSnap 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.96s both;
+}
+
+.wl-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wl-sparkle-1 {
+  animation:
+    wlSparklePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1.24s both,
+    wlSparkleTwinkle 3.2s ease-in-out 2.0s infinite;
+}
+
+.wl-sparkle-2 {
+  animation:
+    wlSparklePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1.36s both,
+    wlSparkleTwinkle 3.2s ease-in-out 2.45s infinite;
+}
+
+.wl-sparkle-3 {
+  animation:
+    wlSparklePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1.48s both,
+    wlSparkleTwinkle 3.2s ease-in-out 2.9s infinite;
+}
+
+@keyframes wlFrameIn {
+  from {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wlArmDrop {
+  from {
+    opacity: 0;
+    transform: translate(-22px, -30px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes wlArmRise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scaleY(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes wlArmDropRight {
+  from {
+    opacity: 0;
+    transform: translate(22px, -30px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes wlPulseTrace {
+  from {
+    stroke-dashoffset: 460;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wlDpadSnap {
+  from {
+    opacity: 0;
+    transform: scale(0.25) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wlSparklePop {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wlSparkleTwinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-part-frame,
+  .wl-part-arm-left,
+  .wl-part-arm-mid,
+  .wl-part-arm-right,
+  .wl-part-dpad,
+  .wl-sparkle-1,
+  .wl-sparkle-2,
+  .wl-sparkle-3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .wl-part-pulse {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 .nc-splash-sheen {
@@ -3549,7 +3725,7 @@ select.input {
   inset: 0;
   background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.24) 50%, transparent 80%);
   transform: translateX(-140%);
-  animation: splashSheen 3.8s ease-in-out 0.9s infinite;
+  animation: splashSheen 3.8s ease-in-out 1.55s infinite;
   pointer-events: none;
 }
 
