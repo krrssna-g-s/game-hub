@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   ChevronDown,
@@ -122,9 +122,24 @@ export function saveStoredAiConfig(cfg: AiClientConfig) {
   }
 }
 
+function getBaseUrlError(cfg: AiClientConfig): string | null {
+  if (cfg.provider !== 'openai_compatible') return null;
+  const trimmed = (cfg.baseUrl || '').trim();
+  if (!trimmed) {
+    return cfg.apiKey.trim()
+      ? 'Base URL is required for Custom OpenAI-Compatible and must start with https://.'
+      : null;
+  }
+  if (!trimmed.toLowerCase().startsWith('https://')) {
+    return 'Base URL must start with https:// (e.g. https://api.together.xyz/v1).';
+  }
+  return null;
+}
+
 export function toWireAiConfig(cfg: AiClientConfig): AiClientConfig | null {
   const key = cfg.apiKey.trim();
   if (!key) return null;
+  if (getBaseUrlError(cfg)) return null;
   return {
     provider: cfg.provider,
     apiKey: key,
@@ -142,38 +157,50 @@ const HOST_GAMES: { id: GameId; emoji: string; title: string; subtitle: string }
   { id: 'memory', emoji: '🧠', title: 'Memory Clash', subtitle: 'Pattern Grid' },
   { id: 'word_rush', emoji: '⚡', title: 'Word Rush 45s', subtitle: '9-Letter Sprint' },
   { id: 'vault', emoji: '🔐', title: 'Vault Breakers', subtitle: 'Co-op Heist' },
-  { id: 'reflex', emoji: '⏱️', title: 'Reflex Duel', subtitle: 'Millisecond' }
+  { id: 'reflex', emoji: '⏱️', title: 'Reflex Duel', subtitle: 'Millisecond' },
+  { id: 'treasure', emoji: '🗺️', title: 'Treasure Hunt', subtitle: 'Clue Trail' }
 ];
 
 const ICON_PACKS = [
   { id: 'regional', label: 'Regional Favorites' },
-  { id: 'hollywood', label: 'Hollywood & Disney Movies' },
+  { id: 'hollywood', label: 'Hollywood Movies' },
+  { id: 'disney', label: 'Disney & Pixar' },
   { id: 'bollywood', label: 'Bollywood Movies & Stars' },
-  { id: 'tollywood', label: 'Telugu (Tollywood) Hits' },
-  { id: 'kollywood', label: 'Tamil (Kollywood) Hits' },
+  { id: 'telugu', label: 'Telugu Movies' },
+  { id: 'tamil', label: 'Tamil Movies' },
   { id: 'actors', label: 'Famous Actors & Icons' },
   { id: 'characters', label: 'Superheroes & Cartoons' },
-  { id: 'rebus', label: 'Visual Rebus Wordplay' }
+  { id: 'kids', label: 'Kids & Animals' },
+  { id: 'holidays', label: 'Holidays & Seasons' },
+  { id: 'rebus', label: 'Visual Rebus Wordplay' },
+  { id: 'all', label: 'All Mix' }
 ];
 
 const SCRAMBLE_PACKS = [
   { id: 'regional', label: 'Regional Favorites' },
   { id: 'hollywood', label: 'Hollywood Movies' },
+  { id: 'disney', label: 'Disney & Pixar' },
   { id: 'bollywood', label: 'Bollywood Movies' },
-  { id: 'tollywood', label: 'Telugu Movies' },
-  { id: 'kollywood', label: 'Tamil Movies' },
+  { id: 'telugu', label: 'Telugu Movies' },
+  { id: 'tamil', label: 'Tamil Movies' },
   { id: 'actors', label: 'Actors & Stars' },
   { id: 'characters', label: 'Characters & Heroes' },
-  { id: 'kids', label: 'Kids & Family Mix' }
+  { id: 'party', label: 'Party & Food' },
+  { id: 'kids', label: 'Kids & Family Mix' },
+  { id: 'holidays', label: 'Holidays & Seasons' },
+  { id: 'all', label: 'All Mix' }
 ];
 
 const GK_CATEGORIES = [
   { id: 'Location & World Mix', label: 'Location & World Mix' },
   { id: 'Geography & Landmarks', label: 'Geography & Landmarks' },
+  { id: 'History & Pioneers', label: 'History & Pioneers' },
+  { id: 'Civics & Government', label: 'Civics & Government' },
   { id: 'Science & Space', label: 'Science & Space' },
-  { id: 'Movies & Pop Culture', label: 'Movies & Pop Culture' },
-  { id: 'History & Civics', label: 'History & Civics' }
+  { id: 'Sports & Pop Culture', label: 'Sports & Pop Culture' }
 ];
+
+const ROUND_PRESETS = [5, 10, 15, 20];
 
 interface MobileHostRemoteProps {
   roomCode: string;
@@ -215,6 +242,9 @@ export function MobileHostRemote({
   const [aiConfig, setAiConfig] = useState<AiClientConfig>(() => loadStoredAiConfig());
   const [showKey, setShowKey] = useState(false);
   const [aiSavedNote, setAiSavedNote] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [launching, setLaunching] = useState(false);
+  const launchTimerRef = useRef<number | null>(null);
 
   // Game arrangement state
   const [selectedGame, setSelectedGame] = useState<GameId>('icon_puzzle');
@@ -222,7 +252,16 @@ export function MobileHostRemote({
   const [packOrCategory, setPackOrCategory] = useState('regional');
   const [customPrompt, setCustomPrompt] = useState('');
   const [puzzleCount, setPuzzleCount] = useState(10);
+  const [puzzleCountDraft, setPuzzleCountDraft] = useState('10');
   const [ticketsPerPlayer, setTicketsPerPlayer] = useState(1);
+
+  useEffect(() => {
+    return () => {
+      if (launchTimerRef.current !== null) {
+        window.clearTimeout(launchTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (user?.displayName && hostName === 'Host') {
@@ -243,6 +282,7 @@ export function MobileHostRemote({
     [aiConfig.provider]
   );
 
+  const baseUrlError = getBaseUrlError(aiConfig);
   const wireAi = toWireAiConfig(aiConfig);
   const supportsDeck = selectedGame === 'icon_puzzle' || selectedGame === 'word_scramble' || selectedGame === 'gk_math';
   const packOptions =
@@ -254,7 +294,26 @@ export function MobileHostRemote({
           ? GK_CATEGORIES
           : [];
 
+  const handleProviderChange = (nextProvider: AiProviderId) => {
+    const stored = loadStoredAiConfig();
+    const hasStoredForProvider = stored.provider === nextProvider && Boolean(stored.apiKey.trim());
+    setAiError(null);
+    setAiSavedNote(null);
+    setAiConfig({
+      provider: nextProvider,
+      apiKey: hasStoredForProvider ? stored.apiKey : '',
+      model: hasStoredForProvider ? stored.model || '' : '',
+      baseUrl: hasStoredForProvider ? stored.baseUrl || '' : ''
+    });
+  };
+
   const handleSaveAi = () => {
+    if (baseUrlError) {
+      setAiError(baseUrlError);
+      setAiSavedNote(null);
+      return;
+    }
+    setAiError(null);
     saveStoredAiConfig(aiConfig);
     if (isClaimed) {
       send({ type: 'host_set_ai_config', aiConfig: wireAi });
@@ -270,6 +329,7 @@ export function MobileHostRemote({
   const handleClearAi = () => {
     const cleared: AiClientConfig = { provider: aiConfig.provider, apiKey: '', model: '', baseUrl: '' };
     setAiConfig(cleared);
+    setAiError(null);
     saveStoredAiConfig(cleared);
     if (isClaimed) {
       send({ type: 'host_set_ai_config', aiConfig: null });
@@ -278,7 +338,37 @@ export function MobileHostRemote({
     setTimeout(() => setAiSavedNote(null), 3000);
   };
 
+  const handleClaimClick = () => {
+    if (baseUrlError) {
+      setAiError(baseUrlError);
+      setActiveTab('ai');
+      return;
+    }
+    setAiError(null);
+    onClaimRoom(hostName.trim() || 'Host', refereeOnly, wireAi);
+  };
+
   const handleLaunchOnTV = () => {
+    if (launching) return;
+    if (baseUrlError) {
+      setAiError(baseUrlError);
+      setActiveTab('ai');
+      return;
+    }
+    setAiError(null);
+    setLaunching(true);
+    if (launchTimerRef.current !== null) {
+      window.clearTimeout(launchTimerRef.current);
+    }
+    launchTimerRef.current = window.setTimeout(() => {
+      setLaunching(false);
+      launchTimerRef.current = null;
+    }, 600);
+
+    const safeRounds = Math.max(3, Math.min(30, Math.round(Number(puzzleCountDraft) || puzzleCount || 10)));
+    setPuzzleCount(safeRounds);
+    setPuzzleCountDraft(String(safeRounds));
+
     if (!isClaimed) {
       onClaimRoom(hostName.trim() || 'Host', refereeOnly, wireAi);
     }
@@ -288,7 +378,7 @@ export function MobileHostRemote({
       sourceMode,
       packOrCategory,
       promptText: customPrompt.trim(),
-      puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+      puzzleCount: safeRounds,
       ticketsPerPlayer,
       aiConfig: wireAi,
       shuffle: true
@@ -378,7 +468,7 @@ export function MobileHostRemote({
               className="btn btn-primary"
               style={{ flex: 1, justifyContent: 'center' }}
               disabled={!connected || !roomCode.trim()}
-              onClick={() => onClaimRoom(hostName.trim() || 'Host', refereeOnly, wireAi)}
+              onClick={handleClaimClick}
             >
               <Tv size={15} /> {connected ? 'Claim TV Remote' : 'Connecting...'}
             </button>
@@ -505,14 +595,28 @@ export function MobileHostRemote({
 
           {/* Region Selector */}
           <div>
-            <label className="label">2. Regional Content Pack</label>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <label className="label" style={{ marginBottom: 6 }}>2. Regional Content Pack</label>
+              {!isClaimed && (
+                <span style={{ fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 600, marginBottom: 6 }}>
+                  Claim TV first
+                </span>
+              )}
+            </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {LOCATION_LIST.map((loc) => (
                 <button
                   key={loc.id}
                   type="button"
+                  disabled={!isClaimed}
+                  title={!isClaimed ? 'Claim TV first' : undefined}
                   className={`pill-option ${(roomState?.locationId || 'us') === loc.id ? 'selected' : ''}`}
-                  style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                  style={{
+                    padding: '5px 10px',
+                    fontSize: '0.76rem',
+                    opacity: !isClaimed ? 0.5 : 1,
+                    cursor: !isClaimed ? 'not-allowed' : 'pointer'
+                  }}
                   onClick={() => send({ type: 'set_location', locationId: loc.id as LocationId })}
                 >
                   {loc.flag} {loc.shortName}
@@ -526,7 +630,7 @@ export function MobileHostRemote({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div>
                 <label className="label">3. Puzzle Source</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
                   <button
                     type="button"
                     className={`pill-option ${sourceMode === 'available' ? 'selected' : ''}`}
@@ -555,11 +659,12 @@ export function MobileHostRemote({
               </div>
 
               {supportsDeck && packOptions.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 96px', gap: 8 }}>
-                  <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
                     <label className="label">Pack / Category</label>
                     <select
-                      className="select"
+                      className="input"
+                      style={{ maxWidth: '100%' }}
                       value={packOrCategory}
                       onChange={(e) => setPackOrCategory(e.target.value)}
                     >
@@ -570,19 +675,47 @@ export function MobileHostRemote({
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="label">Rounds</label>
-                    <select
-                      className="select"
-                      value={puzzleCount}
-                      onChange={(e) => setPuzzleCount(Number(e.target.value))}
-                    >
-                      {[5, 10, 15, 20].map((n) => (
-                        <option key={n} value={n}>
+                  <div style={{ minWidth: 0 }}>
+                    <label className="label">Rounds (3–30)</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      {ROUND_PRESETS.map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`pill-option ${puzzleCount === n ? 'selected' : ''}`}
+                          style={{ padding: '6px 10px', fontSize: '0.78rem' }}
+                          onClick={() => {
+                            setPuzzleCount(n);
+                            setPuzzleCountDraft(String(n));
+                          }}
+                        >
                           {n}
-                        </option>
+                        </button>
                       ))}
-                    </select>
+                      <input
+                        className="input"
+                        type="number"
+                        inputMode="numeric"
+                        min={3}
+                        max={30}
+                        aria-label="Custom round count (3 to 30)"
+                        value={puzzleCountDraft}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setPuzzleCountDraft(raw);
+                          const parsed = Number(raw);
+                          if (Number.isFinite(parsed) && parsed >= 3 && parsed <= 30) {
+                            setPuzzleCount(Math.round(parsed));
+                          }
+                        }}
+                        onBlur={() => {
+                          const clamped = Math.max(3, Math.min(30, Math.round(Number(puzzleCountDraft) || puzzleCount || 10)));
+                          setPuzzleCount(clamped);
+                          setPuzzleCountDraft(String(clamped));
+                        }}
+                        style={{ width: 76, padding: '6px 10px', fontSize: '0.84rem', textAlign: 'center' }}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -613,7 +746,7 @@ export function MobileHostRemote({
           {selectedGame === 'tambola' && (
             <div>
               <label className="label">Tickets Per Player</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
                 {[1, 2, 3].map((n) => (
                   <button
                     key={n}
@@ -633,10 +766,10 @@ export function MobileHostRemote({
             type="button"
             className="btn btn-primary btn-lg"
             style={{ width: '100%', justifyContent: 'center' }}
-            disabled={!connected || !roomCode.trim()}
+            disabled={!connected || !roomCode.trim() || launching}
             onClick={handleLaunchOnTV}
           >
-            <Play size={17} /> Launch {HOST_GAMES.find((g) => g.id === selectedGame)?.title} on TV
+            <Play size={17} /> {launching ? 'Launching on TV...' : `Launch ${HOST_GAMES.find((g) => g.id === selectedGame)?.title} on TV`}
           </button>
         </div>
       )}
@@ -654,18 +787,13 @@ export function MobileHostRemote({
             </div>
           </div>
 
-          <div>
+          <div style={{ minWidth: 0 }}>
             <label className="label">AI Provider</label>
             <select
-              className="select"
+              className="input"
+              style={{ maxWidth: '100%' }}
               value={aiConfig.provider}
-              onChange={(e) =>
-                setAiConfig((prev) => ({
-                  ...prev,
-                  provider: e.target.value as AiProviderId,
-                  model: ''
-                }))
-              }
+              onChange={(e) => handleProviderChange(e.target.value as AiProviderId)}
             >
               {AI_PROVIDERS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -682,7 +810,10 @@ export function MobileHostRemote({
                 className="input"
                 type={showKey ? 'text' : 'password'}
                 value={aiConfig.apiKey}
-                onChange={(e) => setAiConfig((prev) => ({ ...prev, apiKey: e.target.value }))}
+                onChange={(e) => {
+                  setAiError(null);
+                  setAiConfig((prev) => ({ ...prev, apiKey: e.target.value }));
+                }}
                 placeholder={activeProviderMeta.keyPlaceholder}
                 autoComplete="off"
               />
@@ -713,14 +844,29 @@ export function MobileHostRemote({
               <input
                 className="input"
                 value={aiConfig.baseUrl || ''}
-                onChange={(e) => setAiConfig((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                onChange={(e) => {
+                  setAiError(null);
+                  setAiConfig((prev) => ({ ...prev, baseUrl: e.target.value }));
+                }}
                 placeholder="https://api.together.xyz/v1"
+                aria-invalid={Boolean(baseUrlError)}
               />
+              {(baseUrlError || aiError) && (
+                <div role="alert" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#fca5a5', marginTop: 6 }}>
+                  {aiError || baseUrlError}
+                </div>
+              )}
             </div>
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn btn-primary" style={{ flex: 1, justifyContent: 'center' }} onClick={handleSaveAi}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ flex: 1, justifyContent: 'center' }}
+              disabled={Boolean(baseUrlError)}
+              onClick={handleSaveAi}
+            >
               <KeyRound size={15} /> Save on Phone{isClaimed ? ' & Sync TV' : ''}
             </button>
             {aiConfig.apiKey && (
@@ -729,6 +875,12 @@ export function MobileHostRemote({
               </button>
             )}
           </div>
+
+          {!activeProviderMeta.needsBaseUrl && aiError && (
+            <div role="alert" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#fca5a5' }}>
+              {aiError}
+            </div>
+          )}
 
           {aiSavedNote && (
             <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#34d399' }}>{aiSavedNote}</div>
@@ -875,6 +1027,25 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
   const [expanded, setExpanded] = useState(false);
   const game = roomState.activeGame;
   const activeResponder = roomState.buzzer.entries[roomState.buzzer.activeResponderIndex] || null;
+  const canPassResponder = roomState.buzzer.activeResponderIndex + 1 < roomState.buzzer.entries.length;
+
+  const isHintShown =
+    game === 'icon_puzzle'
+      ? roomState.iconPuzzle.showHint
+      : game === 'word_scramble'
+        ? roomState.wordScramble.showHint
+        : game === 'gk_math'
+          ? roomState.gkMath.showHint
+          : false;
+
+  const isAnswerRevealed =
+    game === 'icon_puzzle'
+      ? roomState.iconPuzzle.revealed
+      : game === 'word_scramble'
+        ? roomState.wordScramble.revealed
+        : game === 'gk_math'
+          ? roomState.gkMath.revealed
+          : false;
 
   return (
     <div className={`blind-host-drawer ${expanded ? 'is-open' : ''}`}>
@@ -921,7 +1092,7 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
                   })
                 }
               >
-                <Lightbulb size={15} /> Hint
+                <Lightbulb size={15} /> {isHintShown ? 'Hide Hint' : 'Hint'}
               </button>
               <button
                 type="button"
@@ -933,7 +1104,8 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
                   })
                 }
               >
-                <Eye size={15} /> Reveal TV
+                {isAnswerRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
+                {isAnswerRevealed ? 'Hide Answer' : 'Reveal TV'}
               </button>
               <button
                 type="button"
@@ -950,7 +1122,7 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
           )}
 
           {/* Buzzer Stage Controls */}
-          {(game === 'buzzer' || game === 'icon_puzzle' || game === 'word_scramble') && (
+          {(game === 'buzzer' || game === 'icon_puzzle' || game === 'word_scramble' || game === 'gk_math') && (
             <div className="blind-btn-row">
               <button type="button" className="btn" onClick={() => send({ type: 'buzzer_arm' })}>
                 Arm Buzzer
@@ -967,7 +1139,20 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
                   >
                     +100 {activeResponder.playerName}
                   </button>
-                  <button type="button" className="btn" onClick={() => send({ type: 'buzzer_pass_next' })}>
+                  <button
+                    type="button"
+                    className="btn"
+                    title={`Undo 100 points for ${activeResponder.playerName}`}
+                    onClick={() => send({ type: 'award_points', playerId: activeResponder.playerId, delta: -100 })}
+                  >
+                    -100
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!canPassResponder}
+                    onClick={() => send({ type: 'buzzer_pass_next' })}
+                  >
                     Pass
                   </button>
                 </>
@@ -980,6 +1165,13 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
             <div className="blind-btn-row">
               <button type="button" className="btn btn-primary" style={{ flex: 1, justifyContent: 'center' }} onClick={() => send({ type: 'tambola_draw' })}>
                 🎱 Draw Next Ball
+              </button>
+              <button
+                type="button"
+                className={`btn ${roomState.tambola.autoCall ? 'btn-amber' : ''}`}
+                onClick={() => send({ type: 'tambola_toggle_auto' })}
+              >
+                {roomState.tambola.autoCall ? 'Pause Auto-Call' : 'Auto-Call'}
               </button>
               <button type="button" className="btn" onClick={() => send({ type: 'tambola_reset' })}>
                 <RotateCcw size={14} /> Reset
@@ -996,6 +1188,9 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
               <button type="button" className="btn" onClick={() => send({ type: 'memory_start', gridSize: 4 })}>
                 4×4 Round
               </button>
+              <button type="button" className="btn" onClick={() => send({ type: 'memory_start', gridSize: 5 })}>
+                5×5 Round
+              </button>
               <button type="button" className="btn" onClick={() => send({ type: 'memory_reveal' })}>
                 Reveal
               </button>
@@ -1009,7 +1204,7 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
                 ⚡ Start 45s Sprint
               </button>
               <button type="button" className="btn" onClick={() => send({ type: 'word_rush_toggle_hint' })}>
-                <Lightbulb size={14} /> Hint
+                <Lightbulb size={14} /> {roomState.wordRush.showHint ? 'Hide Hint' : 'Hint'}
               </button>
             </div>
           )}

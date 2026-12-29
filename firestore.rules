@@ -3,20 +3,20 @@ rules_version = '2';
 // Assumed Data Model:
 // 1. Collection parties (ID: auto-generated) -> fields:
 //    inviteCode: string (required, 1..20, ^[A-Z0-9-]+$), title: string (required, 1..100),
-//    themeId: string (required, enum of 6 themes), hostName: string (required, 1..60),
+//    themeId: string (required, enum of 8 themes), hostName: string (required, 1..60),
 //    startTimeIso: string (required, 1..40), validHours: number (required, 24 or 48),
-//    games: list (required, size 1..12), rsvpCount: number (optional, 0..200),
+//    games: list (required, size 1..12, allowed game IDs), rsvpCount: int (optional, 0..200),
 //    ownerId: string (required, immutable, == request.auth.uid on create),
 //    createdAt: string (required, immutable, 1..40)
 // 2. Collection treasureHunts (ID: auto-generated) -> fields:
 //    title: string (required, 1..100), venue: string (required, enum home/apartment/backyard/hall),
-//    themeId: string (required, enum of 6 themes), ageGroups: list (required, size 1..5),
+//    themeId: string (required, enum of 8 themes), ageGroups: list (required, size 1..5, allowed age group IDs),
 //    clues: list (required, size 1..10), ownerId: string (required, immutable),
 //    createdAt: string (required, immutable, 1..40)
 // 3. Collection clubRecords (ID: auto-generated) -> fields:
 //    clubName: string (required, 1..80), gameName: string (required, 1..80),
-//    themeId: string (required, enum of 6 themes), winnerName: string (required, 1..80),
-//    fastestBuzzMs: number (optional, 0..60000), playerCount: number (required, 1..100),
+//    themeId: string (required, enum of 8 themes), winnerName: string (required, 1..80),
+//    fastestBuzzMs: number (optional, 0..600000), playerCount: int (required, 1..100),
 //    standings: list (required, size 0..20), ownerId: string (required, immutable),
 //    createdAt: string (required, immutable, 1..40)
 //
@@ -54,7 +54,7 @@ service cloud.firestore {
     }
 
     function isValidTheme(val) {
-      return val is string && val in ['new_year', 'diwali', 'christmas', 'halloween', 'valentine', 'thanksgiving'];
+      return val is string && val in ['studio', 'alabaster', 'new_year', 'diwali', 'christmas', 'halloween', 'valentine', 'thanksgiving'];
     }
 
     function isValidParty(data) {
@@ -92,7 +92,19 @@ service cloud.firestore {
         && data.games is list
         && data.games.size() >= 1
         && data.games.size() <= 12
-        && (!('rsvpCount' in data) || (data.rsvpCount is number && data.rsvpCount >= 0 && data.rsvpCount <= 200))
+        && data.games.hasOnly([
+          'icon_puzzle',
+          'word_scramble',
+          'buzzer',
+          'tambola',
+          'gk_math',
+          'memory',
+          'word_rush',
+          'vault',
+          'reflex',
+          'treasure'
+        ])
+        && (!('rsvpCount' in data) || (data.rsvpCount is int && data.rsvpCount >= 0 && data.rsvpCount <= 200))
         && isNonEmptyString(data.ownerId, 128)
         && isNonEmptyString(data.createdAt, 40);
     }
@@ -123,6 +135,7 @@ service cloud.firestore {
         && data.ageGroups is list
         && data.ageGroups.size() >= 1
         && data.ageGroups.size() <= 5
+        && data.ageGroups.hasOnly(['little', 'kids', 'teens', 'adults', 'seniors'])
         && data.clues is list
         && data.clues.size() >= 1
         && data.clues.size() <= 10
@@ -156,8 +169,8 @@ service cloud.firestore {
         && isNonEmptyString(data.gameName, 80)
         && isValidTheme(data.themeId)
         && isNonEmptyString(data.winnerName, 80)
-        && (!('fastestBuzzMs' in data) || (data.fastestBuzzMs is number && data.fastestBuzzMs >= 0 && data.fastestBuzzMs <= 60000))
-        && data.playerCount is number
+        && (!('fastestBuzzMs' in data) || (data.fastestBuzzMs is number && data.fastestBuzzMs >= 0 && data.fastestBuzzMs <= 600000))
+        && data.playerCount is int
         && data.playerCount >= 1
         && data.playerCount <= 100
         && data.standings is list

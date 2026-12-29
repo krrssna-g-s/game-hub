@@ -15,6 +15,22 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/firebase/') || id.includes('/@firebase/')) {
+            return 'vendor-firebase';
+          }
+          if (id.includes('/lucide-react/')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('/qrcode/') || id.includes('/canvas-confetti/')) {
+            return 'vendor-media';
+          }
+        }
+      }
+    }
   }
 });

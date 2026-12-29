@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Gamepad2, Play, QrCode, Sparkles, Trophy, Tv, Zap } from 'lucide-react';
+import { unlockAudio } from '../utils/sound';
 
 interface Props {
   roomCode: string;
@@ -10,7 +11,7 @@ interface Props {
 
 export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
   const [exiting, setExiting] = useState(false);
-  const [showQr, setShowQr] = useState(false);
+  const [showQr, setShowQr] = useState(true);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   const joinUrl = `${window.location.origin}/play?room=${encodeURIComponent(roomCode)}`;
@@ -27,15 +28,20 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
 
   const handleEnter = () => {
     if (exiting) return;
+    unlockAudio();
     setExiting(true);
     setTimeout(() => {
       onEnter();
     }, 340);
   };
 
-  // Allow TV remote OK / Enter / Space to enter immediately
+  // Allow TV remote OK / Enter / Space to enter immediately, and Escape to hide QR
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowQr(false);
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag !== 'BUTTON' && tag !== 'A') {
@@ -121,6 +127,9 @@ export function TVSplashScreen({ roomCode, playerCount, onEnter }: Props) {
               </div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)', margin: '2px 0 4px' }}>
                 {roomCode}
+              </div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink)', marginBottom: 4 }}>
+                wooplio-tv.cloud.run/play
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
                 Zero app install · 3D millisecond buzzers ready

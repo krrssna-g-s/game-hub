@@ -108,6 +108,7 @@ export interface GKQuestion {
     question: string;
     options: string[];
     correctIndex: number;
+    hint?: string;
   };
 }
 
@@ -181,7 +182,7 @@ export interface RoomState {
     question: GKQuestion | null;
     showHint: boolean;
     revealed: boolean;
-    answers: Record<string, { optionIndex: number; correct: boolean; timeMs: number }>;
+    answers: Record<string, { optionIndex: number; correct: boolean; timeMs: number; usesKidsVariant?: boolean }>;
     questionStartedAt: number | null;
   };
   memory: {
@@ -211,6 +212,7 @@ export interface RoomState {
     unlocked: boolean;
     endsAt: number | null;
     cluesByPlayer: Record<string, { label: string; clue: string; dialIndex: number }>;
+    cluesListByPlayer?: Record<string, { label: string; clue: string; dialIndex: number }[]>;
     attempts: number;
   };
   reflex: {

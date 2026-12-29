@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { CheckCircle2, Gamepad2, KeyRound, Lock, Send, Sparkles, Tv, Volume2, Wifi } from 'lucide-react';
 import type {
@@ -10,7 +10,7 @@ import type {
   ScheduledPartyDoc
 } from '../types';
 import { AGE_GROUPS, AVATARS, BUZZER_SOUNDS, LOCATIONS, THEMES } from '../data/themes';
-import { playBuzzerSound, playErrorBuzz, playSuccessChime, vibratePhone } from '../utils/sound';
+import { playBuzzerSound, playErrorBuzz, playSuccessChime, unlockAudio, vibratePhone } from '../utils/sound';
 import { ArcadeBuzzer3D, type Buzzer3DVariant } from './ArcadeBuzzer3D';
 import { RebusRenderer } from './RebusRenderer';
 import { BlindHostDrawer, MobileHostRemote } from './MobileHostRemote';
@@ -18,6 +18,7 @@ import { BlindHostDrawer, MobileHostRemote } from './MobileHostRemote';
 interface Props {
   initialRoomCode: string;
   defaultHostRemote?: boolean;
+  isHostRemoteClaimed?: boolean;
   roomState: RoomState | null;
   playerId: string | null;
   connected: boolean;
@@ -36,6 +37,7 @@ interface Props {
 export function PhoneControllerView({
   initialRoomCode,
   defaultHostRemote = false,
+  isHostRemoteClaimed,
   roomState,
   playerId,
   connected,
@@ -54,6 +56,7 @@ export function PhoneControllerView({
     defaultHostRemote ? 'host_remote' : 'player'
   );
   const [isHostClaimed, setIsHostClaimed] = useState(false);
+  const effectiveHostClaimed = isHostRemoteClaimed ?? isHostClaimed;
   const [refereeOnly, setRefereeOnly] = useState(false);
 
   const [roomCode, setRoomCode] = useState(initialRoomCode || '');
@@ -68,9 +71,9 @@ export function PhoneControllerView({
   // Per-game phone state
   const [puzzleGuess, setPuzzleGuess] = useState('');
   const [autoMarkTambola, setAutoMarkTambola] = useState(false);
-  const [manualMarked, setManualMarked] = useState<number[]>([]);
   const [memoryPicked, setMemoryPicked] = useState<number[]>([]);
   const [wordDraft, setWordDraft] = useState('');
+  const [wordRushSecondsLeft, setWordRushSecondsLeft] = useState(0);
   const [treasureCode, setTreasureCode] = useState('');
   const [useKidsQuiz, setUseKidsQuiz] = useState(false);
   const [nowTs, setNowTs] = useState(Date.now());
@@ -79,7 +82,14 @@ export function PhoneControllerView({
     if (earlyLockoutUntil > Date.now()) {
       playErrorBuzz();
       vibratePhone([80, 50, 80]);
-      const id = setInterval(() => setNowTs(Date.now()), 120);
+      setNowTs(Date.now());
+      const id = setInterval(() => {
+        const now = Date.now();
+        setNowTs(now);
+        if (now >= earlyLockoutUntil) {
+          clearInterval(id);
+        }
+      }, 120);
       return () => clearInterval(id);
     }
   }, [earlyLockoutUntil]);
@@ -92,23 +102,63 @@ export function PhoneControllerView({
     setPuzzleGuess('');
   }, [roomState?.iconPuzzle.index, roomState?.wordScramble.index, roomState?.activeGame]);
 
+  const wordRushActive = roomState?.activeGame === 'word_rush' && Boolean(roomState?.wordRush.active);
+  const wordRushEndsAt = roomState?.wordRush.endsAt ?? null;
+  const wordRushLettersKey = roomState?.wordRush.letters.join('') || '';
+
   useEffect(() => {
-    if ((roomState?.tambola.calledNumbers.length || 0) === 0) {
-      setManualMarked([]);
+    setWordDraft('');
+  }, [wordRushEndsAt, wordRushLettersKey, roomState?.activeGame]);
+
+  useEffect(() => {
+    if (!wordRushActive || !wordRushEndsAt) {
+      setWordRushSecondsLeft(0);
+      return;
     }
-  }, [roomState?.tambola.calledNumbers.length]);
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((wordRushEndsAt - getCorrectedNow()) / 1000));
+      setWordRushSecondsLeft(remaining);
+      return remaining;
+    };
+    update();
+    const id = setInterval(() => {
+      if (update() <= 0) {
+        clearInterval(id);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [wordRushActive, wordRushEndsAt, getCorrectedNow]);
 
   const me = useMemo(() => {
     if (!roomState || !playerId) return null;
     return roomState.players.find((p) => p.id === playerId) || null;
   }, [roomState, playerId]);
 
+  const initializedKidsPlayerRef = useRef<string | null>(null);
   useEffect(() => {
-    if (me) {
-      const hasKid = me.ageGroups.includes('kids') || me.ageGroups.includes('little');
-      setUseKidsQuiz(hasKid && !me.ageGroups.includes('adults') && !me.ageGroups.includes('teens'));
+    if (!playerId) {
+      initializedKidsPlayerRef.current = null;
+      return;
     }
-  }, [me]);
+    if (initializedKidsPlayerRef.current === playerId) return;
+    if (!me) return;
+    initializedKidsPlayerRef.current = playerId;
+    const hasKid = me.ageGroups.includes('kids') || me.ageGroups.includes('little');
+    setUseKidsQuiz(hasKid && !me.ageGroups.includes('adults') && !me.ageGroups.includes('teens'));
+  }, [playerId, me]);
+
+  const myMemorySub =
+    roomState?.activeGame === 'memory' && playerId
+      ? roomState.memory.submissions[playerId]
+      : undefined;
+  const chimedMemoryRoundRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!roomState || roomState.activeGame !== 'memory') return;
+    if (myMemorySub?.correct && chimedMemoryRoundRef.current !== roomState.memory.round) {
+      chimedMemoryRoundRef.current = roomState.memory.round;
+      playSuccessChime();
+    }
+  }, [roomState?.activeGame, roomState?.memory.round, myMemorySub?.correct]);
 
   const theme = THEMES[roomState?.themeId || 'studio'] || THEMES.studio;
   const location = LOCATIONS[roomState?.locationId || 'us'] || LOCATIONS.us;
@@ -131,6 +181,7 @@ export function PhoneControllerView({
     const cleanCode = roomCode.trim().toUpperCase();
     const cleanName = name.trim() || (isTeam ? location.teamNames[0] : 'Player 1');
     if (!cleanCode) return;
+    unlockAudio();
     playBuzzerSound(buzzerSound);
     send({
       type: 'player_join',
@@ -150,6 +201,8 @@ export function PhoneControllerView({
   };
 
   const handleBuzz = () => {
+    if (!connected) return;
+    unlockAudio();
     const correctedTs = getCorrectedNow();
     vibratePhone(55);
     if (roomState?.buzzer.status === 'armed' || roomState?.buzzer.status === 'arbitrating') {
@@ -194,7 +247,7 @@ export function PhoneControllerView({
         className={`phone-mode-btn ${phoneTab === 'host_remote' ? 'is-active' : ''}`}
         onClick={() => setPhoneTab('host_remote')}
       >
-        <Tv size={14} /> Host Remote {isHostClaimed ? '●' : ''}
+        <Tv size={14} /> Host Remote {effectiveHostClaimed ? '●' : ''}
       </button>
     </div>
   );
@@ -215,7 +268,7 @@ export function PhoneControllerView({
           onRoomCodeChange={setRoomCode}
           roomState={roomState}
           connected={connected}
-          isClaimed={isHostClaimed}
+          isClaimed={effectiveHostClaimed}
           refereeOnly={refereeOnly}
           onRefereeOnlyChange={setRefereeOnly}
           onClaimRoom={handleClaimRoom}
@@ -227,7 +280,7 @@ export function PhoneControllerView({
           savedParties={savedParties}
           onSignIn={onSignIn}
         />
-        {isHostClaimed && roomState && roomState.activeGame !== 'lobby' && (
+        {effectiveHostClaimed && roomState && roomState.activeGame !== 'lobby' && (
           <BlindHostDrawer roomState={roomState} send={send} />
         )}
       </div>
@@ -427,8 +480,14 @@ export function PhoneControllerView({
   const bz = roomState.buzzer;
   const myBuzzIdx = bz.entries.findIndex((e) => e.playerId === me.id);
   const myBuzz = myBuzzIdx >= 0 ? bz.entries[myBuzzIdx] : null;
-  const isFirst = bz.status === 'resolved' && myBuzzIdx === 0;
-  const isRunnerUp = bz.status === 'resolved' && myBuzzIdx > 0;
+  const isFirst = bz.status === 'resolved' && myBuzzIdx >= 0 && myBuzzIdx === bz.activeResponderIndex;
+  const isPassed = bz.status === 'resolved' && myBuzzIdx >= 0 && myBuzzIdx < bz.activeResponderIndex;
+  const isRunnerUp = bz.status === 'resolved' && myBuzzIdx > bz.activeResponderIndex;
+  const buzzerDisabled =
+    !connected ||
+    inLockout ||
+    bz.status === 'resolved' ||
+    (bz.status === 'arbitrating' && myBuzzIdx >= 0);
 
   let buzzerVariant: Buzzer3DVariant = 'locked';
   let buzzerHeadline = 'LOCKED';
@@ -439,12 +498,20 @@ export function PhoneControllerView({
     buzzerSublabel = 'Early buzz penalty (1.5s)';
   } else if (isFirst) {
     buzzerVariant = 'winner';
-    buzzerHeadline = 'YOU’RE #1!';
+    buzzerHeadline = bz.activeResponderIndex === 0 ? 'YOU’RE #1!' : 'YOUR TURN!';
     buzzerSublabel = 'Speak your answer loud!';
+  } else if (isPassed) {
+    buzzerVariant = 'locked';
+    buzzerHeadline = 'PASSED';
+    buzzerSublabel = 'Host passed to next player';
   } else if (isRunnerUp && myBuzz) {
     buzzerVariant = 'runnerup';
     buzzerHeadline = `#${myBuzzIdx + 1} IN QUEUE`;
     buzzerSublabel = `+${myBuzz.deltaMs}ms behind #1`;
+  } else if (bz.status === 'arbitrating' && myBuzzIdx >= 0) {
+    buzzerVariant = 'runnerup';
+    buzzerHeadline = 'BUZZED IN!';
+    buzzerSublabel = 'Syncing fastest buzz...';
   } else if (bz.status === 'armed' || bz.status === 'arbitrating') {
     buzzerVariant = 'armed';
     buzzerHeadline = 'BUZZ IN!';
@@ -473,8 +540,17 @@ export function PhoneControllerView({
           </span>
           <div>
             <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>{me.name}</div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Wifi size={12} color="#10b981" /> {roomState.code} · {rttMs}ms
+            <div
+              style={{
+                fontSize: '0.74rem',
+                color: connected ? 'var(--muted)' : '#fda4af',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5
+              }}
+            >
+              <Wifi size={12} color={connected ? '#10b981' : '#f43f5e'} />{' '}
+              {connected ? `${roomState.code} · ${rttMs}ms` : 'Reconnecting…'}
             </div>
           </div>
         </div>
@@ -533,7 +609,7 @@ export function PhoneControllerView({
               {deck.revealed && item && (
                 <div className="arena-answer-banner" style={{ padding: '10px 18px', width: '100%' }}>
                   <div className="arena-answer-label">Answer</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', color: '#064e3b' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', color: '#d1fae5' }}>
                     {item.answer}
                   </div>
                 </div>
@@ -546,7 +622,7 @@ export function PhoneControllerView({
               headline={buzzerHeadline}
               sublabel={buzzerSublabel}
               ledReadout={ledReadout}
-              disabled={inLockout || bz.status === 'resolved'}
+              disabled={buzzerDisabled}
               onPress={handleBuzz}
             />
 
@@ -591,7 +667,7 @@ export function PhoneControllerView({
             headline={buzzerHeadline}
             sublabel={buzzerSublabel}
             ledReadout={ledReadout}
-            disabled={inLockout || bz.status === 'resolved'}
+            disabled={buzzerDisabled}
             onPress={handleBuzz}
           />
         </>
@@ -603,6 +679,7 @@ export function PhoneControllerView({
         const q = gk.question;
         const myAns = gk.answers[me.id];
         const activeQ = useKidsQuiz && q?.kidsVariant ? q.kidsVariant : q;
+        const activeHint = useKidsQuiz ? q?.kidsVariant?.hint || q?.hint : q?.hint;
 
         return (
           <>
@@ -614,6 +691,7 @@ export function PhoneControllerView({
                 {q?.kidsVariant && (
                   <button
                     type="button"
+                    disabled={Boolean(myAns)}
                     className={`pill-option ${useKidsQuiz ? 'selected' : ''}`}
                     style={{ padding: '4px 10px', fontSize: '0.74rem' }}
                     onClick={() => setUseKidsQuiz((v) => !v)}
@@ -628,21 +706,22 @@ export function PhoneControllerView({
                   <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', margin: '4px 0' }}>
                     {activeQ.question}
                   </h3>
-                  {gk.showHint && q?.hint && (
+                  {gk.showHint && activeHint && (
                     <div className="arena-hint-banner" style={{ fontSize: '0.9rem', padding: '8px 14px' }}>
-                      💡 Hint: {q.hint}
+                      💡 Hint: {activeHint}
                     </div>
                   )}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8, width: '100%' }}>
                     {activeQ.options.map((opt, idx) => {
                       const picked = myAns?.optionIndex === idx;
                       const showRight = gk.revealed && idx === activeQ.correctIndex;
+                      const showWrong = gk.revealed && picked && !myAns?.correct;
                       return (
                         <button
                           key={idx}
                           type="button"
                           disabled={Boolean(myAns) || gk.revealed}
-                          className={`btn ${showRight ? 'btn-success' : picked ? 'btn-primary' : ''}`}
+                          className={`btn ${showRight ? 'btn-success' : showWrong ? 'btn-danger' : picked ? 'btn-primary' : ''}`}
                           style={{ justifyContent: 'flex-start', padding: '12px 14px', borderRadius: 14 }}
                           onClick={() => {
                             vibratePhone(35);
@@ -664,7 +743,7 @@ export function PhoneControllerView({
               headline={buzzerHeadline}
               sublabel="Or buzz in to answer aloud!"
               ledReadout={ledReadout}
-              disabled={inLockout || bz.status === 'resolved'}
+              disabled={buzzerDisabled}
               onPress={handleBuzz}
             />
           </>
@@ -722,7 +801,7 @@ export function PhoneControllerView({
                     height: 44,
                     borderRadius: '50%',
                     background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
-                    color: '#ffffff',
+                    color: 'var(--on-accent)',
                     display: 'grid',
                     placeItems: 'center',
                     fontFamily: 'var(--font-display)',
@@ -815,10 +894,7 @@ export function PhoneControllerView({
                             );
                           }
                           const isCalled = calledSet.has(num);
-                          const isMarked =
-                            (autoMarkTambola && isCalled) ||
-                            serverMarked.has(num) ||
-                            manualMarked.includes(num);
+                          const isMarked = (autoMarkTambola && isCalled) || serverMarked.has(num);
                           return (
                             <button
                               key={`${tIdx}-${rIdx}-${cIdx}`}
@@ -829,11 +905,6 @@ export function PhoneControllerView({
                               aria-pressed={isMarked}
                               onClick={() => {
                                 vibratePhone(25);
-                                setManualMarked((prev) =>
-                                  prev.includes(num)
-                                    ? prev.filter((x) => x !== num)
-                                    : [...prev, num]
-                                );
                                 send({ type: 'tambola_mark', number: num });
                               }}
                             >
@@ -900,15 +971,18 @@ export function PhoneControllerView({
       {/* GAME 6: MEMORY CLASH */}
       {roomState.activeGame === 'memory' && (() => {
         const mem = roomState.memory;
-        const submitted = Boolean(mem.submissions[me.id]);
+        const mySub = mem.submissions[me.id];
+        const submitted = Boolean(mySub);
         return (
           <div className="phone-question-card">
             <h3 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>
               {mem.phase === 'memorize'
                 ? 'Watch the TV Screen!'
                 : submitted
-                  ? 'Pattern Submitted!'
-                  : `Tap ${mem.pattern.length} tiles you saw!`}
+                  ? mySub.correct
+                    ? 'Exact Match! 🎉'
+                    : 'Pattern Submitted!'
+                  : `Tap ${mem.pattern.length} tiles you saw! (${memoryPicked.length}/${mem.pattern.length})`}
             </h3>
             <div
               className="memory-grid"
@@ -916,16 +990,22 @@ export function PhoneControllerView({
             >
               {Array.from({ length: mem.gridSize * mem.gridSize }, (_, idx) => {
                 const isPicked = memoryPicked.includes(idx);
+                const row = Math.floor(idx / mem.gridSize) + 1;
+                const col = (idx % mem.gridSize) + 1;
                 return (
                   <button
                     key={idx}
                     type="button"
                     disabled={mem.phase !== 'recall' || submitted}
+                    aria-label={`Memory tile row ${row} column ${col}`}
+                    aria-pressed={isPicked}
                     className={`memory-tile ${isPicked ? 'picked' : ''}`}
                     onClick={() =>
-                      setMemoryPicked((prev) =>
-                        prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
-                      )
+                      setMemoryPicked((prev) => {
+                        if (prev.includes(idx)) return prev.filter((x) => x !== idx);
+                        if (prev.length >= mem.pattern.length) return prev;
+                        return [...prev, idx];
+                      })
                     }
                   />
                 );
@@ -936,7 +1016,7 @@ export function PhoneControllerView({
                 type="button"
                 className="btn btn-primary btn-lg"
                 onClick={() => {
-                  playSuccessChime();
+                  vibratePhone(35);
                   send({ type: 'memory_submit', cells: memoryPicked });
                 }}
               >
@@ -953,18 +1033,40 @@ export function PhoneControllerView({
         const myWords = wr.submissions[me.id] || [];
         return (
           <div className="phone-question-card">
-            <div className="scramble-tiles" style={{ gap: 6 }}>
-              {wr.letters.map((ch, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="scramble-tile"
-                  style={{ minWidth: 42, height: 48, fontSize: '1.35rem', cursor: 'pointer' }}
-                  onClick={() => setWordDraft((w) => w + ch)}
-                >
-                  {ch}
-                </button>
-              ))}
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
+                ⚡ Word Rush 45s
+              </span>
+              <span
+                className="tag"
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 800,
+                  color: wr.active && wordRushSecondsLeft <= 10 ? '#fda4af' : 'var(--ink)',
+                  borderColor: wr.active && wordRushSecondsLeft <= 10 ? '#f43f5e' : undefined
+                }}
+              >
+                {wr.active ? `⏱️ ${wordRushSecondsLeft}s` : 'Time’s Up'}
+              </span>
+            </div>
+            <div
+              className="rebus-stage is-compact"
+              style={{ width: '100%', ['--tile-count' as string]: Math.max(4, wr.letters.length) }}
+            >
+              <div className="scramble-tiles" style={{ gap: 6 }}>
+                {wr.letters.map((ch, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={!wr.active}
+                    className="scramble-tile"
+                    style={{ height: 48, fontSize: '1.35rem', cursor: wr.active ? 'pointer' : 'not-allowed' }}
+                    onClick={() => setWordDraft((w) => w + ch)}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
             </div>
             {wr.showHint && (
               <div className="arena-hint-banner" style={{ fontSize: '0.86rem', padding: '8px 12px' }}>
@@ -987,10 +1089,32 @@ export function PhoneControllerView({
                 placeholder="Type 3+ letter word..."
                 disabled={!wr.active}
               />
-              <button type="submit" className="btn btn-primary" disabled={!wr.active}>
+              <button type="submit" className="btn btn-primary" disabled={!wr.active} aria-label="Submit word">
                 <Send size={16} />
               </button>
             </form>
+            <div style={{ display: 'flex', gap: 8, width: '100%', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                disabled={!wr.active || wordDraft.length === 0}
+                aria-label="Backspace letter"
+                onClick={() => setWordDraft((w) => w.slice(0, -1))}
+              >
+                ⌫ Backspace
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                disabled={!wr.active || wordDraft.length === 0}
+                aria-label="Clear word draft"
+                onClick={() => setWordDraft('')}
+              >
+                Clear
+              </button>
+            </div>
             {myWords.length > 0 && (
               <div className="pill-select">
                 {myWords.map((w) => (
@@ -1007,20 +1131,36 @@ export function PhoneControllerView({
       {/* GAME 8: VAULT BREAKERS */}
       {roomState.activeGame === 'vault' && (() => {
         const v = roomState.vault;
-        const myClue = v.cluesByPlayer[me.id];
+        const myClues =
+          v.cluesListByPlayer?.[me.id] && v.cluesListByPlayer[me.id].length > 0
+            ? v.cluesListByPlayer[me.id]
+            : v.cluesByPlayer[me.id]
+              ? [v.cluesByPlayer[me.id]]
+              : [];
         return (
           <div className="phone-question-card">
             <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
-              🔐 Your Private Secret Clue
+              🔐 {myClues.length > 1 ? `Your ${myClues.length} Secret Clues` : 'Your Private Secret Clue'}
             </span>
-            <p style={{ fontWeight: 800, fontSize: '1.05rem', margin: 0 }}>
-              {myClue ? `${myClue.label}: ${myClue.clue}` : 'Share clues aloud to spin the 4 dials!'}
-            </p>
+            {myClues.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', textAlign: 'left' }}>
+                {myClues.map((c, idx) => (
+                  <p key={`${c.dialIndex}-${idx}`} style={{ fontWeight: 800, fontSize: '1rem', margin: 0 }}>
+                    {c.label}: {c.clue}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontWeight: 800, fontSize: '1.05rem', margin: 0 }}>
+                Share clues aloud to spin the 4 dials!
+              </p>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, width: '100%' }}>
               {v.dials.map((digit, i) => (
                 <button
                   key={i}
                   type="button"
+                  disabled={v.unlocked}
                   className="btn btn-lg"
                   style={{ flexDirection: 'column', borderRadius: 16, padding: 12 }}
                   onClick={() => send({ type: 'vault_dial', dialIndex: i, digit: (digit + 1) % 10 })}
@@ -1078,14 +1218,20 @@ export function PhoneControllerView({
         const tr = roomState.treasure;
         const step = me.treasureStep || 0;
         const clue = tr.clues[step];
+        const isKidsPlayer = me.ageGroups.includes('kids') || me.ageGroups.includes('little');
+        const clueText = isKidsPlayer && clue?.kidsHint ? clue.kidsHint : clue?.hint;
         return (
           <div className="phone-question-card">
             <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
-              🗺️ Clue {Math.min(step + 1, tr.clues.length)} / {tr.clues.length}
+              🗺️ {tr.clues.length > 0 ? `Clue ${Math.min(step + 1, tr.clues.length)} / ${tr.clues.length}` : 'Treasure Hunt'}
             </span>
-            {clue ? (
+            {tr.clues.length === 0 ? (
+              <p style={{ fontSize: '0.96rem', color: 'var(--muted)', margin: 0 }}>
+                Waiting for host to start the treasure hunt clues...
+              </p>
+            ) : clue ? (
               <>
-                <p style={{ fontSize: '1.08rem', fontWeight: 700, margin: 0 }}>{clue.hint}</p>
+                <p style={{ fontSize: '1.08rem', fontWeight: 700, margin: 0 }}>{clueText}</p>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -1097,6 +1243,7 @@ export function PhoneControllerView({
                 >
                   <input
                     className="input"
+                    inputMode="numeric"
                     value={treasureCode}
                     onChange={(e) => setTreasureCode(e.target.value)}
                     placeholder="Enter 3-digit hiding spot code..."
@@ -1107,7 +1254,7 @@ export function PhoneControllerView({
                 </form>
               </>
             ) : (
-              <h3 style={{ fontFamily: 'var(--font-display)', color: '#047857' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', color: '#6ee7b7' }}>
                 🏆 You finished all treasure stops!
               </h3>
             )}
@@ -1115,7 +1262,7 @@ export function PhoneControllerView({
         );
       })()}
 
-      {isHostClaimed && roomState.activeGame !== 'lobby' && (
+      {effectiveHostClaimed && roomState.activeGame !== 'lobby' && (
         <BlindHostDrawer
           roomState={roomState}
           send={send}

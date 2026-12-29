@@ -23,17 +23,9 @@ export enum OperationType {
 }
 
 export interface FirestoreErrorInfo {
-  error: string;
+  code: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: { providerId?: string | null; email?: string | null }[];
-  };
 }
 
 export function handleFirestoreError(
@@ -41,26 +33,20 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
-  const u = auth.currentUser;
+  const code =
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code
+      : 'unknown';
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    code,
     operationType,
-    path,
-    authInfo: {
-      userId: u?.uid,
-      email: u?.email,
-      emailVerified: u?.emailVerified,
-      isAnonymous: u?.isAnonymous,
-      tenantId: u?.tenantId,
-      providerInfo:
-        u?.providerData?.map((p) => ({
-          providerId: p.providerId,
-          email: p.email
-        })) || []
-    }
+    path
   };
-  console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  console.error('Firestore Error:', errInfo);
+  throw new Error('Unable to save right now. Please sign in and try again.');
 }
 
 export function isEmbeddedIframe(): boolean {
@@ -98,10 +84,24 @@ export async function signInWithGooglePopup(): Promise<{
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
     if (
-      isEmbeddedIframe() ||
-      code === 'auth/popup-blocked' ||
       code === 'auth/popup-closed-by-user' ||
-      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/cancelled-popup-request'
+    ) {
+      return {
+        user: null,
+        needsExternalBrowser: false,
+        errorMessage: 'Sign-in cancelled.'
+      };
+    }
+    if (code === 'auth/network-request-failed') {
+      return {
+        user: null,
+        needsExternalBrowser: false,
+        errorMessage: 'Network error — check your connection and try again.'
+      };
+    }
+    if (
+      code === 'auth/popup-blocked' ||
       code === 'auth/unauthorized-domain'
     ) {
       return {
@@ -115,11 +115,23 @@ export async function signInWithGooglePopup(): Promise<{
     }
     return {
       user: null,
+      needsExternalBrowser: false,
       errorMessage: err instanceof Error ? err.message : 'Sign-in failed'
     };
   }
 }
 
 export async function signOutHost(): Promise<void> {
-  await signOut(auth);
+  try {
+    await signOut(auth);
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      typeof (err as { code?: unknown }).code === 'string'
+        ? (err as { code: string }).code
+        : 'unknown';
+    console.error('Sign-out failed:', { code });
+  }
 }

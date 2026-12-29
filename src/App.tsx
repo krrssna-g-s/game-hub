@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore';
-import { LogIn, LogOut, Smartphone, Tv } from 'lucide-react';
+import { LogIn, LogOut } from 'lucide-react';
 import {
   auth,
   db,
@@ -14,21 +14,59 @@ import {
 import { useGameSocket } from './hooks/useGameSocket';
 import { THEMES } from './data/themes';
 import type { ClubRecordDoc, ScheduledPartyDoc, TreasureHuntDoc } from './types';
-import { TVHostView } from './components/TVHostView';
 import { TVSplashScreen } from './components/TVSplashScreen';
-import { PhoneControllerView } from './components/PhoneControllerView';
-import { ScheduleAndPrepModal } from './components/ScheduleAndPrepModal';
-import { InviteLobbyView } from './components/InviteLobbyView';
+
+const TVHostView = lazy(() =>
+  import('./components/TVHostView').then((m) => ({ default: m.TVHostView }))
+);
+const PhoneControllerView = lazy(() =>
+  import('./components/PhoneControllerView').then((m) => ({ default: m.PhoneControllerView }))
+);
+const ScheduleAndPrepModal = lazy(() =>
+  import('./components/ScheduleAndPrepModal').then((m) => ({ default: m.ScheduleAndPrepModal }))
+);
+const InviteLobbyView = lazy(() =>
+  import('./components/InviteLobbyView').then((m) => ({ default: m.InviteLobbyView }))
+);
+
+const TV_ROOM_STORAGE_KEY = 'wooplio_tv_room';
 
 function makeInitialRoomCode(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `PLAY-${num}`;
 }
 
+function getOrCreateHostRoomCode(urlRoom: string): string {
+  const normalizedUrlRoom = urlRoom.trim().toUpperCase();
+  if (normalizedUrlRoom) {
+    try {
+      window.sessionStorage.setItem(TV_ROOM_STORAGE_KEY, normalizedUrlRoom);
+    } catch {
+      // ignore storage quota / private mode restrictions
+    }
+    return normalizedUrlRoom;
+  }
+  try {
+    const stored = window.sessionStorage.getItem(TV_ROOM_STORAGE_KEY);
+    if (stored && stored.trim()) {
+      return stored.trim().toUpperCase();
+    }
+  } catch {
+    // ignore storage quota / private mode restrictions
+  }
+  const fresh = makeInitialRoomCode();
+  try {
+    window.sessionStorage.setItem(TV_ROOM_STORAGE_KEY, fresh);
+  } catch {
+    // ignore storage quota / private mode restrictions
+  }
+  return fresh;
+}
+
 export function App() {
   const path = window.location.pathname;
   const searchParams = useMemo(() => new URLSearchParams(window.location.search), []);
-  const urlRoom = searchParams.get('room') || '';
+  const urlRoom = (searchParams.get('room') || '').trim().toUpperCase();
   const inviteMatch = path.match(/^\/invite\/([^/]+)/i);
   const inviteCode = inviteMatch ? decodeURIComponent(inviteMatch[1]) : null;
   const isHostRemoteRoute = path.startsWith('/host');
@@ -36,7 +74,7 @@ export function App() {
 
   const [mode, setMode] = useState<'host' | 'phone'>(isPhoneRoute ? 'phone' : 'host');
   const [showSplash, setShowSplash] = useState<boolean>(!isPhoneRoute && !inviteCode);
-  const [hostRoomCode] = useState(() => (urlRoom ? urlRoom.toUpperCase() : makeInitialRoomCode()));
+  const [hostRoomCode] = useState(() => getOrCreateHostRoomCode(urlRoom));
   const [modalTab, setModalTab] = useState<'schedule' | 'treasure' | 'clubs' | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authNotice, setAuthNotice] = useState<{ msg: string; url?: string } | null>(null);
@@ -50,6 +88,7 @@ export function App() {
     roomState,
     lastEvent,
     playerId,
+    isHostRemoteClaimed,
     clockOffsetMs,
     rttMs,
     earlyLockoutUntil,
@@ -198,23 +237,6 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
-              {!inviteCode && (
-                <>
-                  <button
-                    className="btn"
-                    onClick={() => setMode('host')}
-                  >
-                    <Tv size={15} /> TV Host Screen
-                  </button>
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => setMode('phone')}
-                  >
-                    <Smartphone size={15} /> Phone Controller
-                  </button>
-                </>
-              )}
-
               {user ? (
                 <button className="btn" onClick={() => signOutHost()}>
                   <LogOut size={15} />
@@ -231,6 +253,7 @@ export function App() {
 
         {authNotice && !isHostInGame && (
           <div
+            role="alert"
             style={{
               maxWidth: 720,
               margin: '14px auto 0',
@@ -246,22 +269,43 @@ export function App() {
               flexWrap: 'wrap'
             }}
           >
-            <span style={{ fontSize: '0.88rem', fontWeight: 700 }}>{authNotice.msg}</span>
-            {authNotice.url && (
-              <a
-                href={authNotice.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
+            <span style={{ fontSize: '0.88rem', fontWeight: 700, flex: '1 1 220px' }}>{authNotice.msg}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {authNotice.url && (
+                <a
+                  href={authNotice.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                >
+                  Open in Browser to Sign In
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn"
+                aria-label="Dismiss notice"
+                onClick={() => setAuthNotice(null)}
+                style={{ minWidth: 36, padding: '6px 10px', lineHeight: 1 }}
               >
-                Open in Browser to Sign In
-              </a>
-            )}
+                ×
+              </button>
+            </div>
           </div>
         )}
 
         {inviteCode ? (
-          <InviteLobbyView code={inviteCode} />
+          <Suspense
+            fallback={
+              <div className="phone-shell">
+                <div className="glass-card" style={{ textAlign: 'center' }}>
+                  Loading party invitation...
+                </div>
+              </div>
+            }
+          >
+            <InviteLobbyView code={inviteCode} />
+          </Suspense>
         ) : mode === 'host' ? (
           showSplash ? (
             <TVSplashScreen
@@ -270,18 +314,31 @@ export function App() {
               onEnter={() => setShowSplash(false)}
             />
           ) : roomState ? (
-            <TVHostView
-              roomState={roomState}
-              lastEvent={lastEvent}
-              send={send}
-              user={user}
-              onSignIn={handleSignIn}
-              onSignOut={() => signOutHost()}
-              onSwitchToPhone={() => setMode('phone')}
-              onOpenScheduler={() => setModalTab('schedule')}
-              onOpenTreasurePrep={() => setModalTab('treasure')}
-              onOpenClubs={() => setModalTab('clubs')}
-            />
+            <Suspense
+              fallback={
+                <div className="container" style={{ textAlign: 'center', paddingTop: 96 }}>
+                  <div className="glass-card" style={{ maxWidth: 420, margin: '0 auto' }}>
+                    <p style={{ margin: 0, color: 'var(--muted)', fontWeight: 700 }}>
+                      Loading Wooplio Smart TV...
+                    </p>
+                  </div>
+                </div>
+              }
+            >
+              <TVHostView
+                roomState={roomState}
+                lastEvent={lastEvent}
+                connected={connected}
+                send={send}
+                user={user}
+                onSignIn={handleSignIn}
+                onSignOut={() => signOutHost()}
+                onSwitchToPhone={() => setMode('phone')}
+                onOpenScheduler={() => setModalTab('schedule')}
+                onOpenTreasurePrep={() => setModalTab('treasure')}
+                onOpenClubs={() => setModalTab('clubs')}
+              />
+            </Suspense>
           ) : (
             <div className="container" style={{ textAlign: 'center', paddingTop: 96 }}>
               <div className="glass-card" style={{ maxWidth: 480, margin: '0 auto' }}>
@@ -300,38 +357,51 @@ export function App() {
             </div>
           )
         ) : (
-          <PhoneControllerView
-            initialRoomCode={urlRoom || hostRoomCode}
-            defaultHostRemote={isHostRemoteRoute}
-            roomState={roomState}
-            playerId={playerId}
-            connected={connected}
-            rttMs={rttMs}
-            clockOffsetMs={clockOffsetMs}
-            earlyLockoutUntil={earlyLockoutUntil}
-            lastError={lastError}
-            send={send}
-            getCorrectedNow={getCorrectedNow}
-            user={user}
-            savedClubRecords={savedClubRecords}
-            savedParties={savedParties}
-            onSignIn={handleSignIn}
-          />
+          <Suspense
+            fallback={
+              <div className="phone-shell">
+                <div className="glass-card" style={{ textAlign: 'center' }}>
+                  Loading controller...
+                </div>
+              </div>
+            }
+          >
+            <PhoneControllerView
+              initialRoomCode={isPhoneRoute ? urlRoom : urlRoom || hostRoomCode}
+              defaultHostRemote={isHostRemoteRoute}
+              roomState={roomState}
+              playerId={playerId}
+              isHostRemoteClaimed={isHostRemoteClaimed}
+              connected={connected}
+              rttMs={rttMs}
+              clockOffsetMs={clockOffsetMs}
+              earlyLockoutUntil={earlyLockoutUntil}
+              lastError={lastError}
+              send={send}
+              getCorrectedNow={getCorrectedNow}
+              user={user}
+              savedClubRecords={savedClubRecords}
+              savedParties={savedParties}
+              onSignIn={handleSignIn}
+            />
+          </Suspense>
         )}
 
         {modalTab && roomState && (
-          <ScheduleAndPrepModal
-            initialTab={modalTab}
-            roomState={roomState}
-            user={user}
-            savedParties={savedParties}
-            savedHunts={savedHunts}
-            savedClubRecords={savedClubRecords}
-            onClose={() => setModalTab(null)}
-            onLaunchTreasureLive={(title, venue, clues) =>
-              send({ type: 'treasure_launch', title, venue, clues })
-            }
-          />
+          <Suspense fallback={null}>
+            <ScheduleAndPrepModal
+              initialTab={modalTab}
+              roomState={roomState}
+              user={user}
+              savedParties={savedParties}
+              savedHunts={savedHunts}
+              savedClubRecords={savedClubRecords}
+              onClose={() => setModalTab(null)}
+              onLaunchTreasureLive={(title, venue, clues) =>
+                send({ type: 'treasure_launch', title, venue, clues })
+              }
+            />
+          </Suspense>
         )}
 
         {feedbackToast && (

@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns';
+import net from 'node:net';
 
 // ============================================================
 // 1A. ICON & PICTURE PUZZLES BANK (Separate Game #1!)
@@ -1387,10 +1389,11 @@ function deterministicScramble(word) {
 
 function makeScrambleCard(id, pack, roundTitle, answer, hint, extraAccepted = []) {
   const clean = answer.toUpperCase();
+  const isIndianPack = pack === 'bollywood' || pack === 'telugu' || pack === 'tamil';
   return {
     id,
     pack,
-    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    regions: isIndianPack ? ['in', 'global', 'us', 'uk_eu', 'ca', 'au'] : ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'scramble',
     roundTitle,
     prompt: deterministicScramble(clean),
@@ -1451,7 +1454,7 @@ export const WORD_SCRAMBLE_BANK = [
     regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
     kind: 'scramble',
     roundTitle: 'Celebration Scramble',
-    prompt: 'F  E  T  I  C  O  N  F',
+    prompt: 'T  E  F  T  I  C  O  N',
     hint: '🎊 Tiny colorful paper streamers tossed in the air',
     answer: 'CONFETTI',
     acceptedAnswers: ['confetti']
@@ -2215,7 +2218,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
   if (variant === 4) {
     const n = 9 + (s % 11);
     const ans = n * n;
-    const opts = shuffleFixed([ans, ans + n, ans - n, ans + 12], s);
+    const opts = shuffleFixed([ans, ans + n, ans - n, ans + 2 * n], s);
     const kn = 3 + (s % 6);
     const kans = kn * kn;
     const kopts = shuffleFixed([kans, kans + 3, kans - 2, kans + 5], s);
@@ -2466,7 +2469,8 @@ export async function generateDynamicDeck({
       });
       if (live) return { source: `${resolvedAi.provider}_live`, ...live };
     } catch (err) {
-      console.warn(`${resolvedAi.provider} live fallback to smart composer:`, err?.message || err);
+      const reason = err?.status ? `HTTP ${err.status}` : err?.code || err?.name || 'REQUEST_FAILED';
+      console.warn(`${resolvedAi.provider} live fallback to smart composer (${reason})`);
     }
   }
 
@@ -2525,12 +2529,49 @@ export async function generateDynamicDeck({
   if (gameType === 'gk_math') {
     const pool = getAvailableGkDeck(packOrCategory || 'Location & World Mix', locationId, true);
     const baseSeed = crypto.randomInt(10, 900);
+    const promptWords = cleanPrompt
+      ? cleanPrompt.toLowerCase().split(/\W+/).filter((x) => x.length >= 2)
+      : [];
+    const isMathPrompt =
+      promptWords.length > 0 &&
+      /\b(math|algebra|arithmetic|percent|percentage|multiply|multiplication|square|number|equation)\b/i.test(cleanPrompt);
+
+    let orderedPool = pool;
+    let matchedCount = 0;
+    if (promptWords.length > 0) {
+      const scoreGk = (q) => {
+        const hay = `${q.category || ''} ${q.question || ''} ${q.hint || ''} ${q.didYouKnow || ''} ${(q.options || []).join(' ')}`.toLowerCase();
+        let score = 0;
+        for (const w of promptWords) {
+          if (hay.includes(w)) score += 10;
+        }
+        return { q, score, tie: Math.random() };
+      };
+      let scored = pool.map(scoreGk);
+      matchedCount = scored.filter((x) => x.score > 0).length;
+      if (matchedCount === 0) {
+        const globalScored = VERIFIED_GK_BANK.map(scoreGk).filter((x) => x.score > 0);
+        if (globalScored.length > 0) {
+          const seenIds = new Set(globalScored.map((x) => x.q.id));
+          scored = [...globalScored, ...scored.filter((x) => !seenIds.has(x.q.id))];
+          matchedCount = globalScored.length;
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || b.tie - a.tie);
+      orderedPool = scored.map((x) => x.q);
+    }
+
     const selected = [];
+    let gkIdx = 0;
     for (let i = 0; i < desiredCount; i++) {
-      if (i % 3 === 2) {
+      if (isMathPrompt) {
         selected.push(generateDeterministicMathQuestion(baseSeed + i));
-      } else if (pool[i % Math.max(1, pool.length)]) {
-        selected.push(pool[i % pool.length]);
+      } else if (gkIdx < matchedCount) {
+        selected.push(orderedPool[gkIdx++]);
+      } else if (i % 3 === 2) {
+        selected.push(generateDeterministicMathQuestion(baseSeed + i));
+      } else if (orderedPool.length > 0) {
+        selected.push(orderedPool[gkIdx++ % orderedPool.length]);
       }
     }
     return {
@@ -2558,14 +2599,26 @@ export async function generateDynamicDeck({
 }
 
 function scrambleWordLetters(word) {
-  const clean = word.replace(/[^A-Z]/g, '').split('');
-  if (clean.length <= 1) return word;
+  const original = String(word || '').toUpperCase().replace(/[^A-Z]/g, '');
+  const clean = original.split('');
+  if (clean.length <= 1) return original || word;
   for (let i = clean.length - 1; i > 0; i--) {
     const j = crypto.randomInt(0, i + 1);
     [clean[i], clean[j]] = [clean[j], clean[i]];
   }
+  if (clean.join('') === original) {
+    clean.push(clean.shift());
+    if (clean.join('') === original) {
+      const diffIdx = clean.findIndex((ch) => ch !== clean[0]);
+      if (diffIdx > 0) {
+        [clean[0], clean[diffIdx]] = [clean[diffIdx], clean[0]];
+      }
+    }
+  }
   return clean.join('  ');
 }
+
+const MAX_AI_RESPONSE_BYTES = 256 * 1024;
 
 const AI_PROVIDER_DEFAULTS = {
   gemini: { model: 'gemini-2.5-flash', label: 'Gemini' },
@@ -2576,24 +2629,147 @@ const AI_PROVIDER_DEFAULTS = {
   openai_compatible: { model: 'gpt-4o-mini', baseUrl: '', label: 'Custom AI' }
 };
 
-function isSafePublicHttpsUrl(rawUrl) {
+function isBlockedIpv4(ip) {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return true;
+  const nums = parts.map((p) => Number(p));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = nums;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 127) return true; // 127.0.0.0/8 loopback
+  if (a === 10) return true; // 10.0.0.0/8 RFC1918
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 RFC1918
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16 RFC1918
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
+  if (a >= 224) return true; // multicast / reserved
+  return false;
+}
+
+function parseIpv6Groups(ip) {
+  let addr = ip.toLowerCase();
+  const lastColon = addr.lastIndexOf(':');
+  if (lastColon !== -1 && addr.slice(lastColon + 1).includes('.')) {
+    const v4Parts = addr.slice(lastColon + 1).split('.').map(Number);
+    if (v4Parts.length !== 4 || v4Parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return null;
+    }
+    const hi = ((v4Parts[0] << 8) | v4Parts[1]).toString(16);
+    const lo = ((v4Parts[2] << 8) | v4Parts[3]).toString(16);
+    addr = `${addr.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+  const halves = addr.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - (left.length + right.length);
+  if (halves.length === 1 && missing !== 0) return null;
+  if (halves.length === 2 && missing < 0) return null;
+  const full = [...left, ...Array(Math.max(0, missing)).fill('0'), ...right];
+  if (full.length !== 8) return null;
+  const groups = full.map((g) => parseInt(g, 16));
+  if (groups.some((n) => !Number.isInteger(n) || n < 0 || n > 0xffff)) return null;
+  return groups;
+}
+
+function isBlockedIpAddress(ip) {
+  const clean = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  const family = net.isIP(clean);
+  if (family === 4) return isBlockedIpv4(clean);
+  if (family === 6) {
+    const g = parseIpv6Groups(clean);
+    if (!g) return true;
+    const isAllZero = g.every((w) => w === 0);
+    if (isAllZero) return true; // :: unspecified
+    const isLoopback = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0 && g[6] === 0 && g[7] === 1;
+    if (isLoopback) return true; // ::1 loopback
+    if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((g[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+    if ((g[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    // ::ffff:0:0/96 IPv4-mapped IPv6
+    if (g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0xffff) {
+      const v4 = `${(g[6] >> 8) & 255}.${g[6] & 255}.${(g[7] >> 8) & 255}.${g[7] & 255}`;
+      return isBlockedIpv4(v4);
+    }
+    return false;
+  }
+  return true;
+}
+
+export function isSafePublicHttpsUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
     if (u.protocol !== 'https:') return false;
-    const host = u.hostname.toLowerCase();
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
     if (
+      !host ||
       host === 'localhost' ||
+      host.endsWith('.localhost') ||
       host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      /^127\.|^10\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^0\./.test(host) ||
-      host === '::1'
+      host.endsWith('.internal')
     ) {
       return false;
+    }
+    if (net.isIP(host)) {
+      return !isBlockedIpAddress(host);
     }
     return true;
   } catch {
     return false;
   }
+}
+
+export async function assertSafePublicHttpsUrl(rawUrl) {
+  if (!isSafePublicHttpsUrl(rawUrl)) {
+    throw Object.assign(new Error('Unsafe AI base URL'), { code: 'SSRF_BLOCKED' });
+  }
+  const u = new URL(rawUrl);
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (net.isIP(host)) {
+    if (isBlockedIpAddress(host)) {
+      throw Object.assign(new Error('Unsafe AI base URL'), { code: 'SSRF_BLOCKED' });
+    }
+    return true;
+  }
+  const records = await dns.promises.lookup(host, { all: true });
+  if (!Array.isArray(records) || records.length === 0) {
+    throw Object.assign(new Error('AI base URL DNS resolution failed'), { code: 'DNS_FAILED' });
+  }
+  for (const rec of records) {
+    if (isBlockedIpAddress(rec.address)) {
+      throw Object.assign(new Error('AI base URL resolves to blocked IP'), { code: 'SSRF_BLOCKED' });
+    }
+  }
+  return true;
+}
+
+async function readBoundedJson(resp, maxBytes = MAX_AI_RESPONSE_BYTES) {
+  const contentLength = Number(resp.headers?.get?.('content-length') || 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    try { await resp.body?.cancel?.(); } catch {}
+    throw Object.assign(new Error('AI response too large'), { code: 'RESPONSE_TOO_LARGE' });
+  }
+  if (resp.body && typeof resp.body.getReader === 'function') {
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try { await reader.cancel(); } catch {}
+        throw Object.assign(new Error('AI response too large'), { code: 'RESPONSE_TOO_LARGE' });
+      }
+      chunks.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  }
+  const text = await resp.text();
+  if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+    throw Object.assign(new Error('AI response too large'), { code: 'RESPONSE_TOO_LARGE' });
+  }
+  return JSON.parse(text);
 }
 
 function resolveEffectiveAiConfig(aiConfig, legacyApiKey) {
@@ -2676,22 +2852,30 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
 
   try {
     if (aiConfig.provider === 'gemini') {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent`;
       const resp = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        redirect: 'error',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': aiConfig.apiKey
+        },
         signal: controller.signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
         })
       });
-      if (!resp.ok) return null;
-      const json = await resp.json();
+      if (!resp.ok) {
+        console.warn(`${aiConfig.provider} live request failed (HTTP ${resp.status})`);
+        return null;
+      }
+      const json = await readBoundedJson(resp);
       rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     } else if (aiConfig.provider === 'anthropic') {
       const resp = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           'x-api-key': aiConfig.apiKey,
@@ -2700,38 +2884,63 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
         signal: controller.signal,
         body: JSON.stringify({
           model: aiConfig.model,
-          max_tokens: 2400,
+          max_tokens: 4096,
           temperature: 0.8,
           system: 'You are a family party game content generator. Always respond with valid JSON matching the requested schema and nothing else.',
           messages: [{ role: 'user', content: fullPrompt }]
         })
       });
-      if (!resp.ok) return null;
-      const json = await resp.json();
+      if (!resp.ok) {
+        console.warn(`${aiConfig.provider} live request failed (HTTP ${resp.status})`);
+        return null;
+      }
+      const json = await readBoundedJson(resp);
       rawText = json?.content?.[0]?.text || '';
     } else {
       // OpenAI, Groq, OpenRouter, or Custom OpenAI-compatible HTTPS endpoint
       const base = aiConfig.baseUrl || AI_PROVIDER_DEFAULTS.openai.baseUrl;
+      if (aiConfig.provider === 'openai_compatible') {
+        await assertSafePublicHttpsUrl(base);
+      }
       const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
-      const resp = await fetch(endpoint, {
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${aiConfig.apiKey}`
+      };
+      if (aiConfig.provider === 'openrouter') {
+        headers['HTTP-Referer'] = 'https://wooplio-tv.cloud.run';
+        headers['X-Title'] = 'Wooplio';
+      }
+      const basePayload = {
+        model: aiConfig.model,
+        temperature: 0.8,
+        messages: [
+          { role: 'system', content: 'You are a family party game content generator. Output strictly valid JSON.' },
+          { role: 'user', content: fullPrompt }
+        ]
+      };
+      let resp = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${aiConfig.apiKey}`
-        },
+        redirect: 'error',
+        headers,
         signal: controller.signal,
-        body: JSON.stringify({
-          model: aiConfig.model,
-          temperature: 0.8,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: 'You are a family party game content generator. Output strictly valid JSON.' },
-            { role: 'user', content: fullPrompt }
-          ]
-        })
+        body: JSON.stringify({ ...basePayload, response_format: { type: 'json_object' } })
       });
-      if (!resp.ok) return null;
-      const json = await resp.json();
+      if (resp.status === 400 && (aiConfig.provider === 'openrouter' || aiConfig.provider === 'openai_compatible')) {
+        try { await resp.body?.cancel?.(); } catch {}
+        resp = await fetch(endpoint, {
+          method: 'POST',
+          redirect: 'error',
+          headers,
+          signal: controller.signal,
+          body: JSON.stringify(basePayload)
+        });
+      }
+      if (!resp.ok) {
+        console.warn(`${aiConfig.provider} live request failed (HTTP ${resp.status})`);
+        return null;
+      }
+      const json = await readBoundedJson(resp);
       rawText = json?.choices?.[0]?.message?.content || '';
     }
   } finally {
@@ -2770,7 +2979,7 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
         acceptedAnswers: [ans.toLowerCase()]
       };
     });
-    return { label: promptText || 'Gemini Live Scrambles', items };
+    return { label: promptText || `${providerLabel} Live Scrambles`, items };
   }
 
   if (gameType === 'gk_math' && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
@@ -2792,7 +3001,7 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
             }
           : undefined
     }));
-    return { label: promptText || 'Gemini Live GK', questions };
+    return { label: promptText || `${providerLabel} Live GK`, questions };
   }
 
   if (gameType === 'treasure' && Array.isArray(parsed.clues) && parsed.clues.length > 0) {

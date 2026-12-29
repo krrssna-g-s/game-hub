@@ -1,6 +1,7 @@
 import type { BuzzerSoundId } from '../types';
 
 let audioCtx: AudioContext | null = null;
+let speechTimer: ReturnType<typeof setTimeout> | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -11,10 +12,18 @@ function getCtx(): AudioContext | null {
       audioCtx = new AudioContextClass();
     }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
+  if (audioCtx && (audioCtx.state === 'suspended' || (audioCtx.state as string) === 'interrupted')) {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+export function unlockAudio(): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+  if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+    ctx.resume().catch(() => {});
+  }
 }
 
 export function playBuzzerSound(sound: BuzzerSoundId): void {
@@ -97,14 +106,48 @@ export function vibratePhone(pattern: number | number[] = 40): void {
   }
 }
 
+export function stopSpeech(): void {
+  if (speechTimer) {
+    clearTimeout(speechTimer);
+    speechTimer = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      // ignore speech synthesis restrictions
+    }
+  }
+}
+
 export function speakHostLine(text: string, muted = false): void {
   if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.02;
-    utter.pitch = 1.05;
-    window.speechSynthesis.speak(utter);
+    if (speechTimer) {
+      clearTimeout(speechTimer);
+      speechTimer = null;
+    }
+    const synth = window.speechSynthesis;
+    const wasBusy = synth.speaking || synth.pending;
+    const speakNow = () => {
+      try {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.02;
+        utter.pitch = 1.05;
+        synth.speak(utter);
+      } catch {
+        // ignore speech synthesis restrictions
+      }
+    };
+    if (wasBusy) {
+      synth.cancel();
+      speechTimer = setTimeout(() => {
+        speechTimer = null;
+        speakNow();
+      }, 40);
+    } else {
+      speakNow();
+    }
   } catch {
     // ignore speech synthesis restrictions
   }

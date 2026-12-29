@@ -1,0 +1,17 @@
+{
+  "name": "Wooplio — Smart TV Party Hub",
+  "short_name": "Wooplio",
+  "description": "Smart TV & Phone Game Hub for families and friends with 3D millisecond buzzers, Icon & Picture Puzzles, Word Scrambles, 90-Ball Tambola, Age-Adaptive GK & Math, and Treasure Hunts.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#110F0E",
+  "background_color": "#110F0E",
+  "icons": [
+    {
+      "src": "/images/wooplio_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

@@ -6,12 +6,55 @@ export interface SocketEvent {
   [key: string]: unknown;
 }
 
+const PLAYER_SESSION_KEY = 'wooplio_player_session';
+
+interface StoredPlayerSession {
+  code?: string;
+  playerId?: string;
+  playerToken?: string;
+}
+
+function readPlayerSession(): StoredPlayerSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(PLAYER_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredPlayerSession;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePlayerSession(session: StoredPlayerSession): void {
+  try {
+    window.sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // ignore storage quota / private mode restrictions
+  }
+}
+
+function withStoredPlayerToken(payload: Record<string, unknown>): Record<string, unknown> {
+  const stored = readPlayerSession();
+  if (!stored?.playerToken) return payload;
+  const payloadCode = typeof payload.code === 'string' ? payload.code.toUpperCase() : '';
+  const storedCode = typeof stored.code === 'string' ? stored.code.toUpperCase() : '';
+  if (storedCode && payloadCode && storedCode !== payloadCode) {
+    return payload;
+  }
+  return {
+    ...payload,
+    ...(payload.playerId ? {} : stored.playerId ? { playerId: stored.playerId } : {}),
+    ...(payload.playerToken ? {} : { playerToken: stored.playerToken })
+  };
+}
+
 export function useGameSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
   const [roomState, setRoomState] = useState<RoomState | null>(null);
   const [lastEvent, setLastEvent] = useState<SocketEvent | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
+  const [isHostRemoteClaimed, setIsHostRemoteClaimed] = useState(false);
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [rttMs, setRttMs] = useState(25);
   const [earlyLockoutUntil, setEarlyLockoutUntil] = useState(0);
@@ -21,16 +64,42 @@ export function useGameSocket() {
   const offsetRef = useRef(0);
   const rttRef = useRef(25);
   const samplesRef = useRef<{ offset: number; rtt: number }[]>([]);
-  const pendingJoinRef = useRef<Record<string, unknown> | null>(null);
+  const playerIdRef = useRef<string | null>(null);
+  const pendingHostAttachRef = useRef<Record<string, unknown> | null>(null);
+  const pendingHostClaimRef = useRef<Record<string, unknown> | null>(null);
+  const pendingPlayerJoinRef = useRef<Record<string, unknown> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((text: string, durationMs: number) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setFeedbackToast(text);
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setFeedbackToast(null);
+    }, durationMs);
+  }, []);
 
   const send = useCallback((payload: Record<string, unknown>) => {
-    if (payload.type === 'host_attach' || payload.type === 'player_join') {
+    let outgoing = payload;
+    if (payload.type === 'host_attach') {
       setLastError(null);
-      pendingJoinRef.current = payload;
+      pendingHostAttachRef.current = payload;
+    } else if (payload.type === 'host_claim_room') {
+      setLastError(null);
+      pendingHostClaimRef.current = payload;
+    } else if (payload.type === 'host_release_remote') {
+      pendingHostClaimRef.current = null;
+      setIsHostRemoteClaimed(false);
+    } else if (payload.type === 'player_join') {
+      setLastError(null);
+      outgoing = withStoredPlayerToken(payload);
+      pendingPlayerJoinRef.current = outgoing;
     }
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(payload));
+      ws.send(JSON.stringify(outgoing));
     }
   }, []);
 
@@ -40,28 +109,56 @@ export function useGameSocket() {
 
   useEffect(() => {
     let closed = false;
+    let reconnectAttempt = 0;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let pingTimer: ReturnType<typeof setInterval> | null = null;
+    let burstTimers: ReturnType<typeof setTimeout>[] = [];
+
+    const clearBurstTimers = () => {
+      for (const t of burstTimers) clearTimeout(t);
+      burstTimers = [];
+    };
+
+    const sendClockBurst = (ws: WebSocket, count = 5) => {
+      clearBurstTimers();
+      for (let i = 0; i < count; i++) {
+        const timer = setTimeout(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'clock_ping', t0: Date.now() }));
+          }
+        }, i * 140);
+        burstTimers.push(timer);
+      }
+    };
 
     const connect = () => {
       if (closed) return;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${proto}//${window.location.host}/ws`;
       const ws = new WebSocket(url);
       wsRef.current = ws;
 
       ws.onopen = () => {
+        reconnectAttempt = 0;
+        samplesRef.current = [];
         setConnected(true);
-        for (let i = 0; i < 5; i++) {
-          setTimeout(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: 'clock_ping', t0: Date.now() }));
-            }
-          }, i * 140);
+        sendClockBurst(ws, 5);
+        if (pendingHostAttachRef.current) {
+          ws.send(JSON.stringify(pendingHostAttachRef.current));
         }
-        if (pendingJoinRef.current) {
-          ws.send(JSON.stringify(pendingJoinRef.current));
+        if (pendingHostClaimRef.current) {
+          ws.send(JSON.stringify(pendingHostClaimRef.current));
         }
+        if (pendingPlayerJoinRef.current) {
+          const replayPayload = withStoredPlayerToken(pendingPlayerJoinRef.current);
+          pendingPlayerJoinRef.current = replayPayload;
+          ws.send(JSON.stringify(replayPayload));
+        }
+        if (pingTimer) clearInterval(pingTimer);
         pingTimer = setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'clock_ping', t0: Date.now() }));
@@ -100,27 +197,80 @@ export function useGameSocket() {
 
         if (msg.type === 'attached') {
           setLastError(null);
-          if (typeof msg.playerId === 'string') {
-            setPlayerId(msg.playerId);
+          const nextPlayerId = typeof msg.playerId === 'string' ? msg.playerId : undefined;
+          const nextPlayerToken = typeof msg.playerToken === 'string' ? msg.playerToken : undefined;
+          const nextCode =
+            typeof msg.code === 'string'
+              ? msg.code
+              : typeof pendingPlayerJoinRef.current?.code === 'string'
+                ? pendingPlayerJoinRef.current.code
+                : undefined;
+
+          if (nextPlayerId) {
+            playerIdRef.current = nextPlayerId;
+            setPlayerId(nextPlayerId);
+          }
+          if (nextPlayerToken) {
+            writePlayerSession({
+              code: nextCode,
+              playerId: nextPlayerId ?? playerIdRef.current ?? undefined,
+              playerToken: nextPlayerToken
+            });
+          }
+          if (pendingPlayerJoinRef.current && (nextPlayerId || nextPlayerToken)) {
+            pendingPlayerJoinRef.current = {
+              ...pendingPlayerJoinRef.current,
+              ...(nextPlayerId ? { playerId: nextPlayerId } : {}),
+              ...(nextPlayerToken ? { playerToken: nextPlayerToken } : {})
+            };
           }
           return;
         }
 
         if (msg.type === 'host_claimed') {
           setLastError(null);
-          setFeedbackToast(
+          setIsHostRemoteClaimed(true);
+          showToast(
             msg.aiProvider
               ? `TV Remote paired · ${String(msg.aiProvider).toUpperCase()} AI active`
-              : `TV Remote paired to ${String(msg.code || '')}`
+              : `TV Remote paired to ${String(msg.code || '')}`,
+            3200
           );
-          setTimeout(() => setFeedbackToast(null), 3200);
+          return;
+        }
+
+        if (msg.type === 'host_released') {
+          pendingHostClaimRef.current = null;
+          setIsHostRemoteClaimed(false);
+          return;
+        }
+
+        if (msg.type === 'tambola_marked' && Array.isArray(msg.marked)) {
+          const marked = (msg.marked as unknown[]).map(Number).filter((n) => Number.isFinite(n));
+          const targetId = typeof msg.playerId === 'string' ? msg.playerId : playerIdRef.current;
+          if (targetId) {
+            setRoomState((prev) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                players: prev.players.map((p) =>
+                  p.id === targetId ? { ...p, tambolaMarked: marked } : p
+                )
+              };
+            });
+          }
           return;
         }
 
         if (msg.type === 'room_state') {
           setRoomState(msg.state as RoomState);
           if (msg.event) {
-            setLastEvent({ ...(msg.event as SocketEvent), _ts: Date.now() });
+            const eventObj = msg.event as SocketEvent;
+            if (eventObj.kind === 'host_released') {
+              pendingHostClaimRef.current = null;
+              setIsHostRemoteClaimed(false);
+            }
+            setLastEvent({ ...eventObj, _ts: Date.now() });
           }
           return;
         }
@@ -128,76 +278,110 @@ export function useGameSocket() {
         if (msg.type === 'early_buzz_penalty') {
           const ms = Number(msg.lockoutMs) || 1500;
           setEarlyLockoutUntil(Date.now() + ms);
-          setFeedbackToast('Too early! 1.5s lockout penalty.');
-          setTimeout(() => setFeedbackToast(null), ms);
+          showToast('Too early! 1.5s lockout penalty.', ms);
           return;
         }
 
         if (msg.type === 'error') {
           const text = String(msg.message || 'Action could not be completed');
-          if (msg.code === 'ROOM_LOCKED') {
-            pendingJoinRef.current = null;
+          if (msg.code === 'ROOM_LOCKED' || msg.code === 'ROOM_FULL' || msg.code === 'ROOM_NOT_FOUND') {
+            pendingPlayerJoinRef.current = null;
+          }
+          if (msg.code === 'ROOM_NOT_FOUND') {
+            pendingHostClaimRef.current = null;
+            setIsHostRemoteClaimed(false);
           }
           setLastError(text);
-          setFeedbackToast(text);
-          setTimeout(() => setFeedbackToast(null), 4500);
+          showToast(text, 4500);
           return;
         }
 
         if (msg.type === 'claim_result') {
           const text = String(msg.message || 'Claim checked');
-          setFeedbackToast(text);
-          setTimeout(() => setFeedbackToast(null), 3200);
+          showToast(text, 3200);
           return;
         }
 
         if (msg.type === 'guess_feedback' && !msg.correct) {
-          setFeedbackToast(`"${String(msg.guess || '')}" wasn't it — try again!`);
-          setTimeout(() => setFeedbackToast(null), 2000);
+          showToast(`"${String(msg.guess || '')}" wasn't it — try again!`, 2000);
           return;
         }
 
         if (msg.type === 'word_feedback') {
-          setFeedbackToast(
+          showToast(
             msg.valid
               ? `✅ +${String(msg.word || '').length * 15} pts for ${String(msg.word || '')}!`
               : msg.duplicate
                 ? `Already submitted ${String(msg.word || '')}!`
-                : `Use only the rack letters (3+ letters)!`
+                : `Use only the rack letters (3+ letters)!`,
+            1800
           );
-          setTimeout(() => setFeedbackToast(null), 1800);
           return;
         }
 
         if (msg.type === 'treasure_feedback' && !msg.valid) {
-          setFeedbackToast('Wrong unlock code — check the hiding spot slip!');
-          setTimeout(() => setFeedbackToast(null), 2200);
+          showToast('Wrong unlock code — check the hiding spot slip!', 2200);
         }
       };
 
       ws.onclose = () => {
         setConnected(false);
-        if (pingTimer) clearInterval(pingTimer);
+        clearBurstTimers();
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
         if (!closed) {
-          reconnectTimer = setTimeout(connect, 1400);
+          const delayMs = Math.min(8000, 1000 * Math.pow(2, reconnectAttempt));
+          reconnectAttempt = Math.min(reconnectAttempt + 1, 3);
+          reconnectTimer = setTimeout(connect, delayMs);
         }
       };
     };
 
+    const handleWake = () => {
+      if (closed) return;
+      const ws = wsRef.current;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+        reconnectAttempt = 0;
+        connect();
+      } else if (ws.readyState === WebSocket.OPEN) {
+        samplesRef.current = [];
+        sendClockBurst(ws, 3);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        handleWake();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleWake);
+
     connect();
     return () => {
       closed = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleWake);
+      clearBurstTimers();
       if (pingTimer) clearInterval(pingTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
       wsRef.current?.close();
     };
-  }, []);
+  }, [showToast]);
 
   return {
     connected,
     roomState,
     lastEvent,
     playerId,
+    isHostRemoteClaimed,
     clockOffsetMs,
     rttMs,
     earlyLockoutUntil,

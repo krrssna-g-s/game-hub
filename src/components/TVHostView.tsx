@@ -52,7 +52,7 @@ import {
 } from '../data/themes';
 import { RebusRenderer } from './RebusRenderer';
 import { ArcadeBuzzer3D } from './ArcadeBuzzer3D';
-import { playBuzzerSound, playSuccessChime, speakHostLine } from '../utils/sound';
+import { playBuzzerSound, playSuccessChime, speakHostLine, stopSpeech } from '../utils/sound';
 import type { SocketEvent } from '../hooks/useGameSocket';
 
 type ContentSourceMode = 'available' | 'dynamic_ai' | 'custom_prompt';
@@ -98,10 +98,17 @@ const GK_CATEGORY_OPTIONS = [
 
 const PUZZLE_COUNT_PRESETS = [5, 10, 15, 20];
 
+const clampPuzzleCount = (val: string | number): number => {
+  const parsed = Number(val);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 10;
+  return Math.max(3, Math.min(30, Math.round(parsed)));
+};
+
 interface Props {
   roomState: RoomState;
   lastEvent: SocketEvent | null;
   send: (payload: Record<string, unknown>) => void;
+  connected?: boolean;
   user: User | null;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -115,6 +122,7 @@ export function TVHostView({
   roomState,
   lastEvent,
   send,
+  connected,
   user,
   onSignIn,
   onSignOut,
@@ -131,22 +139,14 @@ export function TVHostView({
   const [carouselOffset, setCarouselOffset] = useState<number>(0);
   const [showAllGames, setShowAllGames] = useState<boolean>(false);
   const [showLocationSettings, setShowLocationSettings] = useState<boolean>(false);
-  const [nowClock, setNowClock] = useState<string>(() =>
-    new Date().toLocaleString(undefined, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: 'numeric',
-      minute: '2-digit'
-    })
-  );
   const configDockRef = useRef<HTMLDivElement | null>(null);
 
   // Lobby pre-game setup state
   const [selectedGameId, setSelectedGameId] = useState<GameId>('icon_puzzle');
   const [sourceMode, setSourceMode] = useState<ContentSourceMode>('available');
-  const [selectedCategory, setSelectedCategory] = useState<string>('hollywood');
+  const [selectedCategory, setSelectedCategory] = useState<string>('regional');
   const [puzzleCount, setPuzzleCount] = useState<number>(10);
+  const [puzzleCountInput, setPuzzleCountInput] = useState<string>('10');
   const [customPrompt, setCustomPrompt] = useState<string>('');
   const [showKeyInput, setShowKeyInput] = useState<boolean>(false);
   const [sessionApiKey, setSessionApiKey] = useState<string>('');
@@ -154,27 +154,31 @@ export function TVHostView({
   // Shared TV state
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const voiceEnabledRef = useRef<boolean>(voiceEnabled);
   const [buzzerQuestionInput, setBuzzerQuestionInput] = useState<string>('Buzz in as soon as you know!');
-  const [autoCallTambola, setAutoCallTambola] = useState<boolean>(false);
   const [tambolaTicketsPerPlayer, setTambolaTicketsPerPlayer] = useState<number>(1);
   const [tambolaViewMode, setTambolaViewMode] = useState<'board' | 'tickets'>('board');
   const [memorySize, setMemorySize] = useState<number>(3);
   const [wordRushIndex, setWordRushIndex] = useState<number>(0);
+  const [wordRushSecLeft, setWordRushSecLeft] = useState<number>(45);
+
+  const toggleVoice = () => {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      voiceEnabledRef.current = next;
+      if (!next) {
+        stopSpeech();
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setNowClock(
-        new Date().toLocaleString(undefined, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          hour: 'numeric',
-          minute: '2-digit'
-        })
-      );
-    }, 30_000);
-    return () => clearInterval(id);
-  }, []);
+    voiceEnabledRef.current = voiceEnabled;
+    if (!voiceEnabled) {
+      stopSpeech();
+    }
+  }, [voiceEnabled]);
 
   const joinUrl = useMemo(() => {
     return `${window.location.origin}/play?room=${encodeURIComponent(roomState.code)}`;
@@ -192,9 +196,13 @@ export function TVHostView({
 
   // Reset sensible default category when host switches selected game in Lobby
   useEffect(() => {
-    if (selectedGameId === 'icon_puzzle' || selectedGameId === 'word_scramble') {
-      if (!ICON_PACK_OPTIONS.some((o) => o.id === selectedCategory) && !SCRAMBLE_PACK_OPTIONS.some((o) => o.id === selectedCategory)) {
-        setSelectedCategory('hollywood');
+    if (selectedGameId === 'icon_puzzle') {
+      if (!ICON_PACK_OPTIONS.some((o) => o.id === selectedCategory)) {
+        setSelectedCategory('regional');
+      }
+    } else if (selectedGameId === 'word_scramble') {
+      if (!SCRAMBLE_PACK_OPTIONS.some((o) => o.id === selectedCategory)) {
+        setSelectedCategory('regional');
       }
     } else if (selectedGameId === 'gk_math') {
       if (!GK_CATEGORY_OPTIONS.some((o) => o.id === selectedCategory)) {
@@ -209,7 +217,7 @@ export function TVHostView({
     if (lastEvent.kind === 'buzzer_resolved') {
       const sound = (lastEvent.buzzerSound as 'ding' | 'airhorn' | 'laser' | 'bell' | 'fanfare') || 'ding';
       playBuzzerSound(sound);
-      if (voiceEnabled && typeof lastEvent.winnerName === 'string') {
+      if (voiceEnabledRef.current && typeof lastEvent.winnerName === 'string') {
         speakHostLine(`${lastEvent.winnerName} buzzed in first!`);
       }
     } else if (
@@ -223,25 +231,32 @@ export function TVHostView({
         particleCount: 75,
         spread: 68,
         origin: { y: 0.62 },
-        colors: theme.confettiColors
+        colors: theme.confettiColors,
+        disableForReducedMotion: true
       });
     } else if (lastEvent.kind === 'tambola_number' && typeof lastEvent.number === 'number') {
       const num = lastEvent.number;
-      if (voiceEnabled) {
+      if (voiceEnabledRef.current) {
         const rhyme = TAMBOLA_RHYMES[num];
         speakHostLine(rhyme || `Number ${num}`);
       }
     }
-  }, [lastEvent, theme.confettiColors, voiceEnabled]);
+  }, [lastEvent, theme.confettiColors]);
 
-  // Auto-call Bingo/Tambola interval
+  // Live Word Rush 45s countdown ticker from endsAt
   useEffect(() => {
-    if (!autoCallTambola || roomState.activeGame !== 'tambola') return;
-    const id = setInterval(() => {
-      send({ type: 'tambola_draw' });
-    }, 5200);
+    if (roomState.activeGame !== 'word_rush' || !roomState.wordRush.active || !roomState.wordRush.endsAt) {
+      setWordRushSecLeft(roomState.wordRush.active ? 45 : 0);
+      return;
+    }
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((roomState.wordRush.endsAt! - Date.now()) / 1000));
+      setWordRushSecLeft(remaining);
+    };
+    updateCountdown();
+    const id = setInterval(updateCountdown, 250);
     return () => clearInterval(id);
-  }, [autoCallTambola, roomState.activeGame, send]);
+  }, [roomState.activeGame, roomState.wordRush.active, roomState.wordRush.endsAt]);
 
   const gameCatalog = useMemo(
     () => [
@@ -329,6 +344,107 @@ export function TVHostView({
     [location.bingoTitle]
   );
 
+  const visibleCatalog = useMemo(() => {
+    const queryLower = searchQuery.trim().toLowerCase();
+    return queryLower
+      ? gameCatalog.filter(
+          (g) =>
+            g.title.toLowerCase().includes(queryLower) ||
+            g.badge.toLowerCase().includes(queryLower) ||
+            g.desc.toLowerCase().includes(queryLower)
+        )
+      : gameCatalog;
+  }, [gameCatalog, searchQuery]);
+
+  // Smart TV D-Pad & Keyboard Navigation
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+
+      if (roomState.activeGame === 'lobby') {
+        if (visibleCatalog.length === 0) return;
+        const idx = Math.max(0, visibleCatalog.findIndex((g) => g.id === selectedGameId));
+        const len = visibleCatalog.length;
+        const cols = 5;
+        let nextIdx: number | null = null;
+        if (e.key === 'ArrowRight') {
+          nextIdx = (idx + 1) % len;
+        } else if (e.key === 'ArrowLeft') {
+          nextIdx = (idx - 1 + len) % len;
+        } else if (e.key === 'ArrowDown') {
+          nextIdx = idx + cols < len ? idx + cols : idx % cols;
+        } else if (e.key === 'ArrowUp') {
+          nextIdx = idx - cols >= 0 ? idx - cols : Math.min(len - 1, idx + cols);
+        }
+        if (nextIdx !== null && visibleCatalog[nextIdx]) {
+          e.preventDefault();
+          setSelectedGameId(visibleCatalog[nextIdx].id);
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        send({ type: 'select_game', gameId: 'lobby' });
+        return;
+      }
+
+      if (roomState.activeGame === 'icon_puzzle' || roomState.activeGame === 'word_scramble' || roomState.activeGame === 'gk_math') {
+        const isIcon = roomState.activeGame === 'icon_puzzle';
+        const isScramble = roomState.activeGame === 'word_scramble';
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          send({ type: isIcon ? 'icon_prev' : isScramble ? 'scramble_prev' : 'gk_prev' });
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          send({ type: isIcon ? 'icon_next' : isScramble ? 'scramble_next' : 'gk_next' });
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'h' || e.key === 'H')) {
+          e.preventDefault();
+          send({ type: isIcon ? 'icon_toggle_hint' : isScramble ? 'scramble_toggle_hint' : 'gk_toggle_hint' });
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          send({ type: isIcon ? 'icon_reveal' : isScramble ? 'scramble_reveal' : 'gk_reveal' });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [roomState.activeGame, selectedGameId, visibleCatalog, send]);
+
+  const reconnectBanner =
+    connected === false ? (
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          position: 'fixed',
+          top: 12,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 9999,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '8px 18px',
+          borderRadius: 999,
+          background: 'rgba(120, 53, 15, 0.94)',
+          border: '1px solid rgba(251, 191, 36, 0.6)',
+          color: '#fef3c7',
+          fontSize: '0.84rem',
+          fontWeight: 800,
+          boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
+          backdropFilter: 'blur(8px)'
+        }}
+      >
+        <Radio size={15} /> Reconnecting to live room…
+      </div>
+    ) : null;
+
   const selectedGameMeta = gameCatalog.find((g) => g.id === selectedGameId) || gameCatalog[0];
   const supportsDeckConfig = ['icon_puzzle', 'word_scramble', 'gk_math'].includes(selectedGameId);
   const supportsSourceOnly = ['word_rush', 'vault'].includes(selectedGameId);
@@ -347,13 +463,16 @@ export function TVHostView({
       onOpenTreasurePrep();
       return;
     }
+    const finalCount = clampPuzzleCount(puzzleCountInput);
+    setPuzzleCount(finalCount);
+    setPuzzleCountInput(String(finalCount));
     send({
       type: 'start_game',
       gameId: selectedGameId,
       sourceMode,
       packOrCategory: selectedCategory,
       promptText: customPrompt.trim(),
-      puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+      puzzleCount: finalCount,
       ticketsPerPlayer: tambolaTicketsPerPlayer,
       apiKey: sessionApiKey.trim(),
       shuffle: true
@@ -364,16 +483,6 @@ export function TVHostView({
   // SCREEN 1: WOOPLIO NORDIC CORAL — CINEMA SMART TV HOST HUB
   // =========================================================================
   if (roomState.activeGame === 'lobby') {
-    const queryLower = searchQuery.trim().toLowerCase();
-    const visibleCatalog = queryLower
-      ? gameCatalog.filter(
-          (g) =>
-            g.title.toLowerCase().includes(queryLower) ||
-            g.badge.toLowerCase().includes(queryLower) ||
-            g.desc.toLowerCase().includes(queryLower)
-        )
-      : gameCatalog;
-
     const lobbySortedPlayers = [...roomState.players].sort((a, b) => b.score - a.score);
     const sessionLeader = lobbySortedPlayers[0] || null;
 
@@ -388,6 +497,9 @@ export function TVHostView({
         onOpenTreasurePrep();
         return;
       }
+      const finalCount = clampPuzzleCount(puzzleCountInput);
+      setPuzzleCount(finalCount);
+      setPuzzleCountInput(String(finalCount));
       setSourceMode('dynamic_ai');
       send({
         type: 'start_game',
@@ -395,7 +507,7 @@ export function TVHostView({
         sourceMode: 'dynamic_ai',
         packOrCategory: selectedCategory,
         promptText: customPrompt.trim(),
-        puzzleCount: Math.max(3, Math.min(30, Number(puzzleCount) || 10)),
+        puzzleCount: finalCount,
         ticketsPerPlayer: tambolaTicketsPerPlayer,
         apiKey: sessionApiKey.trim(),
         shuffle: true
@@ -404,6 +516,7 @@ export function TVHostView({
 
     return (
       <div className="nc-shell">
+        {reconnectBanner}
         {/* Slim Left TV Icon Rail */}
         <aside className="nc-rail no-print" aria-label="TV Navigation">
           <div className="nc-rail-logo">
@@ -582,6 +695,25 @@ export function TVHostView({
                       >
                         📱 {roomState.hostRemote.hostName}
                         {roomState.hostRemote.aiProvider ? ` · ${roomState.hostRemote.aiProvider.toUpperCase()} AI` : ''}
+                        <button
+                          type="button"
+                          onClick={() => send({ type: 'host_release_remote' })}
+                          aria-label="Eject Host Remote"
+                          title="Eject Host Remote"
+                          style={{
+                            marginLeft: 2,
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#6ee7b7',
+                            cursor: 'pointer',
+                            fontWeight: 800,
+                            fontSize: '0.88rem',
+                            lineHeight: 1,
+                            padding: '0 2px'
+                          }}
+                        >
+                          ×
+                        </button>
                       </span>
                     )}
                     <button
@@ -629,7 +761,7 @@ export function TVHostView({
                     </a>
                     <button
                       type="button"
-                      onClick={() => setVoiceEnabled((v) => !v)}
+                      onClick={toggleVoice}
                       style={{
                         background: 'transparent',
                         border: 'none',
@@ -733,7 +865,10 @@ export function TVHostView({
                           key={n}
                           type="button"
                           className={`nc-chip ${puzzleCount === n ? 'is-active' : ''}`}
-                          onClick={() => setPuzzleCount(n)}
+                          onClick={() => {
+                            setPuzzleCount(n);
+                            setPuzzleCountInput(String(n));
+                          }}
                         >
                           {n} Rounds
                         </button>
@@ -745,10 +880,20 @@ export function TVHostView({
                         max={30}
                         className="input"
                         style={{ width: 64, padding: '4px 8px', fontSize: '0.78rem', textAlign: 'center', borderRadius: 999 }}
-                        value={puzzleCount}
-                        onChange={(e) =>
-                          setPuzzleCount(Math.max(3, Math.min(30, Number(e.target.value) || 10)))
-                        }
+                        value={puzzleCountInput}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setPuzzleCountInput(raw);
+                          const parsed = Number(raw);
+                          if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 3 && parsed <= 30) {
+                            setPuzzleCount(Math.round(parsed));
+                          }
+                        }}
+                        onBlur={() => {
+                          const clamped = clampPuzzleCount(puzzleCountInput);
+                          setPuzzleCount(clamped);
+                          setPuzzleCountInput(String(clamped));
+                        }}
                       />
                     </>
                   )}
@@ -1012,7 +1157,7 @@ export function TVHostView({
                   justifyContent: 'space-between',
                   fontSize: '0.72rem',
                   fontWeight: 800,
-                  color: '#047857'
+                  color: '#6ee7b7'
                 }}
               >
                 <span>
@@ -1064,16 +1209,72 @@ export function TVHostView({
       {counterText && <span className="arena-counter-pill">{counterText}</span>}
       <span
         className="arena-counter-pill"
-        title="Room is locked while game is in progress"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+        title="Room Code"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          letterSpacing: '0.04em',
+          color: 'var(--accent)'
+        }}
       >
-        <Lock size={13} /> Locked
+        {roomState.code}
       </span>
+      {roomState.hostRemote?.active && (
+        <span
+          className="arena-counter-pill"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            background: 'rgba(16, 185, 129, 0.16)',
+            border: '1px solid rgba(52, 211, 153, 0.45)',
+            color: '#6ee7b7'
+          }}
+        >
+          📱 {roomState.hostRemote.hostName}
+          <button
+            type="button"
+            onClick={() => send({ type: 'host_release_remote' })}
+            aria-label="Eject Host Remote"
+            title="Eject Host Remote"
+            style={{
+              marginLeft: 2,
+              background: 'transparent',
+              border: 'none',
+              color: '#6ee7b7',
+              cursor: 'pointer',
+              fontWeight: 800,
+              fontSize: '0.9rem',
+              lineHeight: 1,
+              padding: '0 2px'
+            }}
+          >
+            ×
+          </button>
+        </span>
+      )}
+      <button
+        type="button"
+        className="arena-counter-pill"
+        onClick={() => send({ type: 'toggle_room_lock' })}
+        title={roomState.roomLocked ? 'Room is locked — click to unlock' : 'Room is open — click to lock'}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          cursor: 'pointer',
+          border: '1px solid var(--surface-bright)',
+          background: roomState.roomLocked ? 'var(--secondary-container)' : 'var(--surface-highest)',
+          color: roomState.roomLocked ? 'var(--on-secondary-container)' : 'var(--secondary)'
+        }}
+      >
+        {roomState.roomLocked ? <Lock size={13} /> : <Unlock size={13} />}
+        {roomState.roomLocked ? 'Locked' : 'Open'}
+      </button>
       <button
         type="button"
         className="btn"
         style={{ padding: '7px 11px' }}
-        onClick={() => setVoiceEnabled((v) => !v)}
+        onClick={toggleVoice}
         aria-label={voiceEnabled ? 'Mute voice host' : 'Enable voice host'}
       >
         {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -1082,10 +1283,7 @@ export function TVHostView({
         type="button"
         className="btn"
         style={{ padding: '7px 14px', fontSize: '0.82rem' }}
-        onClick={() => {
-          setAutoCallTambola(false);
-          send({ type: 'select_game', gameId: 'lobby' });
-        }}
+        onClick={() => send({ type: 'select_game', gameId: 'lobby' })}
       >
         <ArrowLeft size={14} /> Lobby
       </button>
@@ -1124,7 +1322,16 @@ export function TVHostView({
                 <RebusRenderer item={item} accent={theme.accent} showHint={deck.showHint} />
 
                 {deck.solvedBy && (
-                  <div className="tag" style={{ background: '#ecfdf5', color: '#047857', fontSize: '1rem', padding: '8px 18px' }}>
+                  <div
+                    className="tag"
+                    style={{
+                      background: 'rgba(16, 185, 129, 0.16)',
+                      border: '1px solid rgba(52, 211, 153, 0.45)',
+                      color: '#6ee7b7',
+                      fontSize: '1rem',
+                      padding: '8px 18px'
+                    }}
+                  >
                     🏆 Solved by {deck.solvedBy}! (+100 pts)
                   </div>
                 )}
@@ -1227,7 +1434,7 @@ export function TVHostView({
                 {gk.revealed && q.didYouKnow && (
                   <div className="arena-answer-banner" style={{ maxWidth: 780 }}>
                     <div className="arena-answer-label">Did You Know?</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#064e3b' }}>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#d1fae5' }}>
                       {q.didYouKnow}
                     </div>
                   </div>
@@ -1288,12 +1495,12 @@ export function TVHostView({
             <h2 className="gk-question-text">{bz.questionLabel}</h2>
 
             {bz.status === 'resolved' && activeResponder ? (
-              <div className="arena-answer-banner" style={{ minWidth: 320 }}>
+              <div className="arena-answer-banner">
                 <div className="arena-answer-label">First Buzzer</div>
                 <div className="arena-answer-text">
                   {activeResponder.avatar} {activeResponder.playerName}
                 </div>
-                <div style={{ marginTop: 6, fontWeight: 700, color: '#047857' }}>
+                <div style={{ marginTop: 6, fontWeight: 700, color: '#6ee7b7' }}>
                   {bz.activeResponderIndex === 0
                     ? 'Fastest reaction (+0ms)'
                     : `Runner-up (+${activeResponder.deltaMs}ms)`}
@@ -1409,7 +1616,7 @@ export function TVHostView({
                   height: 96,
                   borderRadius: '50%',
                   background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
-                  color: '#ffffff',
+                  color: 'var(--on-accent)',
                   display: 'grid',
                   placeItems: 'center',
                   fontFamily: 'var(--font-display)',
@@ -1428,7 +1635,7 @@ export function TVHostView({
                     : theme.bingoGreeting}
                 </div>
                 {tb.lastBanner && (
-                  <div style={{ marginTop: 4, color: '#047857', fontWeight: 800 }}>{tb.lastBanner}</div>
+                  <div style={{ marginTop: 4, color: '#6ee7b7', fontWeight: 800 }}>{tb.lastBanner}</div>
                 )}
               </div>
             </div>
@@ -1486,7 +1693,7 @@ export function TVHostView({
                               {player.avatar} {player.name}
                               {pTickets.length > 1 ? ` · Ticket #${tIdx + 1}` : ''}
                             </span>
-                            <span style={{ color: '#059669' }}>{matched} / 15 Matched</span>
+                            <span style={{ color: '#6ee7b7' }}>{matched} / 15 Matched</span>
                           </div>
                           <div className="tambola-ticket">
                             {ticket.flatMap((row, rIdx) =>
@@ -1532,10 +1739,10 @@ export function TVHostView({
             </button>
             <button
               type="button"
-              className={`btn btn-lg ${autoCallTambola ? 'btn-amber' : ''}`}
-              onClick={() => setAutoCallTambola((v) => !v)}
+              className={`btn btn-lg ${tb.autoCall ? 'btn-amber' : ''}`}
+              onClick={() => send({ type: 'tambola_toggle_auto' })}
             >
-              {autoCallTambola ? 'Pause Auto-Call' : 'Auto-Call (5s)'}
+              {tb.autoCall ? 'Pause Auto-Call' : 'Auto-Call (5s)'}
             </button>
             <button
               type="button"
@@ -1549,10 +1756,12 @@ export function TVHostView({
             <button
               type="button"
               className="btn btn-lg"
-              onClick={() => {
-                setAutoCallTambola(false);
-                send({ type: 'tambola_reset', ticketsPerPlayer: tambolaTicketsPerPlayer });
-              }}
+              onClick={() =>
+                send({
+                  type: 'tambola_reset',
+                  ticketsPerPlayer: roomState.tambola.ticketsPerPlayer || tambolaTicketsPerPlayer
+                })
+              }
             >
               <RotateCcw size={17} /> Deal Fresh Tickets
             </button>
@@ -1638,16 +1847,35 @@ export function TVHostView({
             <span className="arena-round-pill" style={{ background: theme.badgeBg, color: theme.badgeText }}>
               ⚡ Word Rush · 45s Sprint
             </span>
-            {renderStageTopActions(wr.active ? 'TIMER LIVE' : 'READY')}
+            {renderStageTopActions(wr.active ? `${wordRushSecLeft}s LEFT` : 'READY')}
           </div>
 
           <div className="arena-stage-body">
-            <div className="scramble-tiles">
-              {wr.letters.map((ch, idx) => (
-                <span key={idx} className="scramble-tile" style={{ ['--tile-accent' as string]: theme.accent }}>
-                  {ch}
-                </span>
-              ))}
+            <div
+              role="timer"
+              aria-live="off"
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'clamp(1.6rem, 3vw, 2.4rem)',
+                fontWeight: 800,
+                fontVariantNumeric: 'tabular-nums',
+                color: wr.active && wordRushSecLeft <= 10 ? '#fca5a5' : 'var(--accent)',
+                padding: '6px 20px',
+                borderRadius: 999,
+                background: wr.active && wordRushSecLeft <= 10 ? 'rgba(185, 28, 28, 0.25)' : 'var(--surface-highest)',
+                border: `1px solid ${wr.active && wordRushSecLeft <= 10 ? 'rgba(248, 113, 113, 0.55)' : 'var(--surface-bright)'}`
+              }}
+            >
+              ⏱ {wr.active ? `${wordRushSecLeft}s` : '45s'}
+            </div>
+            <div className="rebus-stage" style={{ ['--tile-count' as string]: Math.max(4, wr.letters.length) }}>
+              <div className="scramble-tiles">
+                {wr.letters.map((ch, idx) => (
+                  <span key={idx} className="scramble-tile" style={{ ['--tile-accent' as string]: theme.accent }}>
+                    {ch}
+                  </span>
+                ))}
+              </div>
             </div>
             {wr.showHint && <div className="arena-hint-banner">💡 Hint: {wr.themeHint}</div>}
           </div>
@@ -1745,8 +1973,9 @@ export function TVHostView({
                       ? '#2563eb'
                       : rx.phase === 'waiting'
                         ? '#f59e0b'
-                        : '#f1f5f9',
-                color: rx.phase === 'idle' ? '#0f172a' : '#ffffff',
+                        : '#1D1B1A',
+                color: rx.phase === 'idle' ? 'var(--ink)' : '#ffffff',
+                border: rx.phase === 'idle' ? '1px solid var(--surface-bright)' : 'none',
                 fontFamily: 'var(--font-display)',
                 fontSize: 'clamp(2rem, 4.5vw, 3.2rem)',
                 fontWeight: 700,
@@ -1831,6 +2060,7 @@ export function TVHostView({
 
   return (
     <div className="arena-viewport">
+      {reconnectBanner}
       <div className={`arena-grid ${useDualRails ? 'has-right-rail' : ''}`}>
         {/* LEFT PLAYERS / TEAMS SCORE RAIL */}
         <aside className="arena-rail" aria-label="Players and Scores">

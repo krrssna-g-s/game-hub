@@ -56,13 +56,14 @@ export function ArcadeBuzzer3D({
             id={id}
             type="button"
             disabled={disabled}
-            aria-label={headline}
+            aria-label={sublabel ? `${headline} — ${sublabel}` : headline}
             className={`buzzer-3d-dome state-${variant} ${pressed ? 'is-pressed' : ''}`}
             onPointerDown={handlePointerDown}
             onPointerUp={releasePress}
             onPointerLeave={releasePress}
             onPointerCancel={releasePress}
             onKeyDown={(e) => {
+              if (e.repeat) return;
               if ((e.key === ' ' || e.key === 'Enter') && !disabled) {
                 e.preventDefault();
                 setPressed(true);

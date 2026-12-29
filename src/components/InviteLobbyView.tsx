@@ -23,6 +23,8 @@ export function InviteLobbyView({ code }: { code: string }) {
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>(['adults']);
   const [avatar, setAvatar] = useState(AVATARS[0]);
   const [rsvped, setRsvped] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState('');
 
   useEffect(() => {
@@ -78,16 +80,35 @@ export function InviteLobbyView({ code }: { code: string }) {
 
   const submitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    const resp = await fetch(`/api/invites/${encodeURIComponent(invite.inviteCode)}/rsvp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), isTeam, ageGroups, avatar })
-    });
-    if (resp.ok) {
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    setRsvpError(null);
+    try {
+      const resp = await fetch(`/api/invites/${encodeURIComponent(invite.inviteCode)}/rsvp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), isTeam, ageGroups, avatar })
+      });
+      if (!resp.ok) {
+        let message = 'Could not save your RSVP. Please try again.';
+        try {
+          const errData = (await resp.json()) as { error?: string; message?: string };
+          if (errData?.error || errData?.message) {
+            message = errData.error || errData.message || message;
+          }
+        } catch {
+          // keep fallback message when response body is not JSON
+        }
+        setRsvpError(message);
+        return;
+      }
       const updated = await resp.json();
       setInvite({ ...invite, rsvps: updated.rsvps });
       setRsvped(true);
+    } catch {
+      setRsvpError('Network error while submitting your RSVP. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -98,9 +119,9 @@ export function InviteLobbyView({ code }: { code: string }) {
         <span className="tag" style={{ background: theme.badgeBg, color: theme.badgeText }}>
           Hosted by {invite.hostName} · {invite.validHours}h Party Link
         </span>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', margin: '10px 0 4px' }}>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', margin: '10px 0 4px' }}>
           {invite.title}
-        </h1>
+        </h2>
         <p style={{ color: 'var(--muted)', margin: '0 0 14px' }}>
           Starts {new Date(invite.startTimeIso).toLocaleString()}
         </p>
@@ -109,15 +130,24 @@ export function InviteLobbyView({ code }: { code: string }) {
           style={{
             padding: 16,
             borderRadius: 18,
-            background: '#f8fafc',
-            border: `2px solid ${theme.accent}`,
+            background: 'var(--surface-subtle)',
+            border: '1px solid var(--border)',
+            color: 'var(--ink)',
             marginBottom: 16
           }}
         >
-          <div style={{ fontSize: '0.78rem', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 800 }}>
+          <div
+            style={{
+              fontSize: '0.78rem',
+              color: 'var(--ink-soft)',
+              textTransform: 'uppercase',
+              fontWeight: 800,
+              letterSpacing: '0.04em'
+            }}
+          >
             Countdown to Kickoff
           </div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem', color: theme.accent }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem', color: 'var(--accent)' }}>
             {countdown}
           </div>
         </div>
@@ -196,8 +226,24 @@ export function InviteLobbyView({ code }: { code: string }) {
                 </button>
               ))}
             </div>
-            <button type="submit" className="btn btn-success">
-              <CheckCircle2 size={16} /> Confirm RSVP
+            {rsvpError && (
+              <div
+                role="alert"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(185, 28, 28, 0.16)',
+                  border: '1px solid rgba(248, 113, 113, 0.45)',
+                  color: '#fecaca',
+                  fontSize: '0.86rem',
+                  fontWeight: 700
+                }}
+              >
+                {rsvpError}
+              </div>
+            )}
+            <button type="submit" className="btn btn-success" disabled={submitting}>
+              <CheckCircle2 size={16} /> {submitting ? 'Saving RSVP…' : 'Confirm RSVP'}
             </button>
           </form>
         ) : (
