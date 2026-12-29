@@ -83,6 +83,16 @@ export interface PuzzleCardItem {
   kidsHint?: string;
   answer: string;
   acceptedAnswers: string[];
+  media?: {
+    clueImages?: Array<{
+      url: string;
+      caption?: string;
+      style?: 'portrait' | 'blurred_poster' | 'silhouette';
+    }>;
+    revealPosterUrl?: string;
+    year?: string;
+    industry?: string;
+  };
   rebusLayout?: {
     type: 'between' | 'stacked' | 'spaced' | 'vertical' | 'inside';
     top?: string;

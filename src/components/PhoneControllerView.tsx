@@ -603,7 +603,7 @@ export function PhoneControllerView({
               </div>
 
               {item && (
-                <RebusRenderer item={item} accent={theme.accent} compact showHint={deck.showHint} />
+                <RebusRenderer item={item} accent={theme.accent} compact showHint={deck.showHint} revealed={deck.revealed} />
               )}
 
               {deck.revealed && item && (

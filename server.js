@@ -10,6 +10,7 @@ import {
   ICON_PUZZLE_PACKS,
   WORD_RUSH_ROUNDS,
   WORD_SCRAMBLE_PACKS,
+  enrichIconPuzzleDeck,
   generateDeterministicMathQuestion,
   generateDynamicDeck,
   generateDynamicVaultMission,
@@ -502,15 +503,18 @@ function drawNextTambolaBall(roomWrapper) {
 function redactPuzzleItem(item, revealed, showHint) {
   if (!item) return null;
   if (revealed) return item;
-  const { answer: _a, acceptedAnswers: _aa, hint, kidsHint, ...rest } = item;
-  if (showHint) {
-    return {
-      ...rest,
-      ...(hint !== undefined ? { hint } : {}),
-      ...(kidsHint !== undefined ? { kidsHint } : {})
-    };
+  const { answer: _a, acceptedAnswers: _aa, hint, kidsHint, media, ...rest } = item;
+  let safeMedia;
+  if (media) {
+    const { revealPosterUrl: _rp, ...restMedia } = media;
+    if (Object.keys(restMedia).length > 0) safeMedia = restMedia;
   }
-  return rest;
+  return {
+    ...rest,
+    ...(safeMedia ? { media: safeMedia } : {}),
+    ...(showHint && hint !== undefined ? { hint } : {}),
+    ...(showHint && kidsHint !== undefined ? { kidsHint } : {})
+  };
 }
 
 function redactGkQuestion(question, revealed, showHint) {
@@ -772,7 +776,8 @@ async function applyDeckSource(roomWrapper, {
   if (gameType === 'icon_puzzle') {
     if (sourceMode === 'available') {
       const packId = packOrCategory || 'regional';
-      const deck = getAvailableIconPuzzleDeck(packId, state.locationId, shuffle, safeCount);
+      const rawDeck = getAvailableIconPuzzleDeck(packId, state.locationId, shuffle, safeCount);
+      const deck = await enrichIconPuzzleDeck(rawDeck);
       roomWrapper.iconDeck = deck;
       const packMeta = ICON_PUZZLE_PACKS.find((p) => p.id === packId);
       state.iconPuzzle.deckId = packId;

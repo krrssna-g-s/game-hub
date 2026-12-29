@@ -4544,3 +4544,120 @@ select.input {
     font-size: 3.8rem;
   }
 }
+
+/* ============================================================
+   Visual Movie / Actor / Character Puzzle Media Clues
+   ============================================================ */
+.puzzle-media-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.puzzle-media-chip {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+.puzzle-media-chip.is-year {
+  background: rgba(255, 107, 74, 0.18);
+  border-color: rgba(255, 107, 74, 0.45);
+  color: #ffd5c8;
+}
+
+.puzzle-clue-media-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 6px 0 14px;
+  flex-wrap: nowrap;
+}
+
+.puzzle-clue-frame {
+  position: relative;
+  width: clamp(92px, 12vw, 148px);
+  height: clamp(112px, 14.5vw, 178px);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2.5px solid rgba(255, 107, 74, 0.7);
+  background: rgba(15, 23, 42, 0.65);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  flex-shrink: 0;
+}
+
+.puzzle-clue-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.puzzle-clue-frame.is-blurred .puzzle-clue-img {
+  filter: blur(12px) saturate(1.25);
+  transform: scale(1.16);
+}
+
+.puzzle-clue-badge {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(17, 15, 14, 0.78);
+  color: #fff7f2;
+  backdrop-filter: blur(6px);
+}
+
+.puzzle-reveal-poster-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 14px;
+}
+
+.puzzle-reveal-poster {
+  max-height: clamp(150px, 24vh, 240px);
+  max-width: min(220px, 60vw);
+  border-radius: 16px;
+  object-fit: cover;
+  border: 2.5px solid rgba(52, 211, 153, 0.7);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  animation: posterPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes posterPopIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.rebus-stage.is-compact .puzzle-clue-frame {
+  width: 72px;
+  height: 88px;
+  border-radius: 14px;
+}
+
+.rebus-stage.is-compact .puzzle-clue-badge {
+  font-size: 0.56rem;
+  padding: 2px 4px;
+}
+
+.rebus-stage.is-compact .puzzle-reveal-poster {
+  max-height: 128px;
+  max-width: 110px;
+}

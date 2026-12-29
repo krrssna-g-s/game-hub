@@ -1324,7 +1324,7 @@ export function TVHostView({
           <div className="arena-stage-body" key={item?.id || deck.index}>
             {item ? (
               <>
-                <RebusRenderer item={item} accent={theme.accent} showHint={deck.showHint} />
+                <RebusRenderer item={item} accent={theme.accent} showHint={deck.showHint} revealed={deck.revealed} />
 
                 {deck.solvedBy && (
                   <div

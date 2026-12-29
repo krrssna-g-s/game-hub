@@ -110,7 +110,7 @@ export function ContentModeBar({
         </div>
 
         <span className="tag" style={{ color: accent }}>
-          {sourceEngine === 'gemini_live' ? '✨ Live Gemini AI' : activeLabel}
+          {sourceEngine?.endsWith('_live') ? `✨ Live AI · ${activeLabel}` : activeLabel}
         </span>
       </div>
 

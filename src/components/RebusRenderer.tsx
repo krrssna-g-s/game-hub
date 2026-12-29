@@ -5,15 +5,58 @@ interface Props {
   accent: string;
   compact?: boolean;
   showHint?: boolean;
+  revealed?: boolean;
 }
 
-export function RebusRenderer({ item, accent, compact = false, showHint = false }: Props) {
+export function RebusRenderer({ item, accent, compact = false, showHint = false, revealed = false }: Props) {
   const stageClass = `rebus-stage ${compact ? 'is-compact' : ''}`;
 
   if (item.kind === 'emoji_clue') {
     const tokenCount = Math.max(4, item.prompt.split(/\s+/).filter(Boolean).length);
+    const media = item.media;
+    const clueImages = media?.clueImages || [];
+    const showRevealPoster = revealed && Boolean(media?.revealPosterUrl);
+
     return (
       <div className={stageClass}>
+        {(media?.industry || media?.year) && (
+          <div className="puzzle-media-meta">
+            {media.industry && <span className="puzzle-media-chip">{media.industry}</span>}
+            {media.year && <span className="puzzle-media-chip is-year">{media.year}</span>}
+          </div>
+        )}
+
+        {showRevealPoster ? (
+          <div className="puzzle-reveal-poster-wrap">
+            <img
+              src={media!.revealPosterUrl}
+              alt={item.answer || 'Movie poster'}
+              className="puzzle-reveal-poster"
+              referrerPolicy="no-referrer"
+              onError={(e) => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none'; }}
+            />
+          </div>
+        ) : clueImages.length > 0 ? (
+          <div className={`puzzle-clue-media-strip ${clueImages.length > 1 ? 'is-multi' : ''}`}>
+            {clueImages.map((img, i) => (
+              <div
+                key={`${img.url}-${i}`}
+                className={`puzzle-clue-frame ${img.style === 'blurred_poster' ? 'is-blurred' : 'is-portrait'}`}
+                style={{ borderColor: accent }}
+              >
+                <img
+                  src={img.url}
+                  alt={img.caption || 'Visual puzzle clue'}
+                  className="puzzle-clue-img"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none'; }}
+                />
+                {img.caption && <span className="puzzle-clue-badge">{img.caption}</span>}
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         <div
           className="emoji-clue-big"
           aria-label="Icon puzzle clue"

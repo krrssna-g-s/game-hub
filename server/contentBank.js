@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import dns from 'node:dns';
 import net from 'node:net';
+import { enrichIconPuzzleDeck, sanitizeAiEmojiPrompt } from './puzzleMedia.js';
+
+export { enrichIconPuzzleDeck };
 
 // ============================================================
 // 1A. ICON & PICTURE PUZZLES BANK (Separate Game #1!)
@@ -903,6 +906,138 @@ export const ICON_PUZZLE_BANK = [
     answer: 'TAARE ZAMEEN PAR',
     acceptedAnswers: ['taare zameen par', 'like stars on earth']
   },
+  {
+    id: 'ic-bw-11',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🏀  +  🏕️  +  💌',
+    hint: 'Classic SRK, Kajol & Rani Mukerji college-to-summer-camp romance (“Pyaar dosti hai”)',
+    answer: 'KUCH KUCH HOTA HAI',
+    acceptedAnswers: ['kuch kuch hota hai', 'kkhh']
+  },
+  {
+    id: 'ic-bw-12',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🚁  +  🪔  +  👨‍👩‍👦‍👦',
+    hint: 'Grand Raichand family drama (“It’s all about loving your parents”)',
+    answer: 'KABHI KHUSHI KABHIE GHAM',
+    acceptedAnswers: ['kabhi khushi kabhie gham', 'k3g', 'kabhi khushi kabhi gham']
+  },
+  {
+    id: 'ic-bw-13',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '👻  +  💃  +  🏮',
+    hint: 'Horror-comedy set in Chanderi (“O ____ kal aana!”)',
+    answer: 'STREE',
+    acceptedAnswers: ['stree', 'stree 2']
+  },
+  {
+    id: 'ic-bw-14',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🧒  +  🚶‍♂️  +  🇵🇰',
+    hint: 'Salman Khan crosses the border to reunite a mute little girl with her family',
+    answer: 'BAJRANGI BHAIJAAN',
+    acceptedAnswers: ['bajrangi bhaijaan', 'bajrangi bhaijan']
+  },
+  {
+    id: 'ic-bw-15',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🩺  +  🤗  +  😎',
+    hint: 'Sanjay Dutt goes to medical college preaching “Jadoo Ki Jhappi”',
+    answer: 'MUNNA BHAI MBBS',
+    acceptedAnswers: ['munna bhai mbbs', 'munnabhai mbbs', 'munna bhai']
+  },
+  {
+    id: 'ic-bw-16',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🎤  +  🎧  +  🏙️',
+    hint: 'Ranveer Singh plays an underground Mumbai street rapper (“Apna Time Aayega”)',
+    answer: 'GULLY BOY',
+    acceptedAnswers: ['gully boy']
+  },
+  {
+    id: 'ic-bw-17',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '👑  +  🗼  +  🧳',
+    hint: 'Kangana Ranaut goes on her solo honeymoon to Paris & Amsterdam',
+    answer: 'QUEEN',
+    acceptedAnswers: ['queen']
+  },
+  {
+    id: 'ic-bw-18',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '📅  +  🥣  +  🕵️',
+    hint: 'Suspense thriller where a father builds an airtight October 2nd alibi for his family',
+    answer: 'DRISHYAM',
+    acceptedAnswers: ['drishyam', 'drishyam 2']
+  },
+  {
+    id: 'ic-bw-19',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🚲  +  🍬  +  🤫',
+    hint: 'Sweet Darjeeling comedy-drama starring Ranbir Kapoor & Priyanka Chopra',
+    answer: 'BARFI',
+    acceptedAnswers: ['barfi', 'barfi!']
+  },
+  {
+    id: 'ic-bw-20',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🩹  +  🚇  +  🔥',
+    hint: 'Shah Rukh Khan’s dual-role action blockbuster directed by Atlee',
+    answer: 'JAWAN',
+    acceptedAnswers: ['jawan']
+  },
+  {
+    id: 'ic-bw-21',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '⛏️  +  🥇  +  👑',
+    hint: 'Pan-Indian Kannada action epic starring Yash as Rocky Bhai in the gold mines',
+    answer: 'KGF',
+    acceptedAnswers: ['kgf', 'kgf chapter 1', 'kgf chapter 2', 'kolar gold fields']
+  },
+  {
+    id: 'ic-bw-22',
+    pack: 'bollywood',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Indian / Bollywood Movies',
+    prompt: '🐗  +  🔥  +  🌳',
+    hint: 'Rishab Shetty’s folklore action blockbuster set in coastal Karnataka’s sacred forest',
+    answer: 'KANTARA',
+    acceptedAnswers: ['kantara']
+  },
 
   // ---- TELUGU MOVIES (TOLLYWOOD) ----
   {
@@ -1015,6 +1150,94 @@ export const ICON_PUZZLE_BANK = [
     answer: 'MAYABAZAR',
     acceptedAnswers: ['mayabazar', 'maya bazar']
   },
+  {
+    id: 'ic-te-11',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🏏  +  🚂  +  👨‍👦',
+    hint: 'Nani plays a 36-year-old cricketer making a comeback for his son’s dream',
+    answer: 'JERSEY',
+    acceptedAnswers: ['jersey']
+  },
+  {
+    id: 'ic-te-12',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🔫  +  🕶️  +  👮',
+    hint: 'Mahesh Babu’s iconic undercover cop blockbuster (“Okkasari commit ayithe…”)',
+    answer: 'POKIRI',
+    acceptedAnswers: ['pokiri']
+  },
+  {
+    id: 'ic-te-13',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🎯  +  🚂  +  🏡',
+    hint: 'Mahesh Babu plays a sharp hitman who takes shelter in a warm village family',
+    answer: 'ATHADU',
+    acceptedAnswers: ['athadu']
+  },
+  {
+    id: 'ic-te-14',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🏠  +  🎎  +  ❤️',
+    hint: 'Siddharth & Genelia’s beloved family rom-com about an overprotective father',
+    answer: 'BOMMARILLU',
+    acceptedAnswers: ['bommarillu']
+  },
+  {
+    id: 'ic-te-15',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🩺  +  🏍️  +  😡',
+    hint: 'Vijay Deverakonda plays a fiery young surgeon in Sandeep Reddy Vanga’s breakout hit',
+    answer: 'ARJUN REDDY',
+    acceptedAnswers: ['arjun reddy']
+  },
+  {
+    id: 'ic-te-16',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🎞️  +  👑  +  💃',
+    hint: 'National Award-winning biopic of legendary South Indian actress Savitri',
+    answer: 'MAHANATI',
+    acceptedAnswers: ['mahanati']
+  },
+  {
+    id: 'ic-te-17',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🐒  +  💎  +  ⚡',
+    hint: 'Prasanth Varma’s superhero hit set in the mythical village of Anjanadri',
+    answer: 'HANU-MAN',
+    acceptedAnswers: ['hanuman', 'hanu-man', 'hanu man']
+  },
+  {
+    id: 'ic-te-18',
+    pack: 'telugu',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Telugu Movies',
+    prompt: '🏰  +  ⚔️  +  🤝',
+    hint: 'Prabhas & Prithviraj’s dark action saga set in the dystopian city of Khansaar',
+    answer: 'SALAAR',
+    acceptedAnswers: ['salaar', 'salaar part 1', 'salaar ceasefire']
+  },
 
   // ---- TAMIL MOVIES (KOLLYWOOD) ----
   {
@@ -1126,6 +1349,94 @@ export const ICON_PUZZLE_BANK = [
     hint: 'Nostalgic school reunion romance starring Vijay Sethupathi & Trisha',
     answer: '96',
     acceptedAnswers: ['96', 'ninety six']
+  },
+  {
+    id: 'ic-ta-11',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '⚖️  +  🎭  +  🐃',
+    hint: 'Vikram plays a law-abiding lawyer with three split personalities punishing corruption',
+    answer: 'ANNIYAN',
+    acceptedAnswers: ['anniyan', 'aparichit', 'aparichitudu']
+  },
+  {
+    id: 'ic-ta-12',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '📸  +  ✍️  +  🧠',
+    hint: 'Suriya plays a businessman with 15-minute short-term memory loss using Polaroids & tattoos',
+    answer: 'GHAJINI',
+    acceptedAnswers: ['ghajini']
+  },
+  {
+    id: 'ic-ta-13',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🛺  +  🕶️  +  👑',
+    hint: 'Rajinikanth plays a humble auto driver with a legendary Mumbai underworld past',
+    answer: 'BAASHA',
+    acceptedAnswers: ['baasha', 'basha', 'baashha']
+  },
+  {
+    id: 'ic-ta-14',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '💈  +  🗑️  +  🕵️',
+    hint: 'Vijay Sethupathi plays a barber reporting his missing “Lakshmi” dustbin in a twisty thriller',
+    answer: 'MAHARAJA',
+    acceptedAnswers: ['maharaja']
+  },
+  {
+    id: 'ic-ta-15',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🎩  +  🩺  +  🐂',
+    hint: 'Vijay plays triple roles (village chief, doctor, magician) in Atlee’s blockbuster',
+    answer: 'MERSAL',
+    acceptedAnswers: ['mersal']
+  },
+  {
+    id: 'ic-ta-16',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🔫  +  🪖  +  🏙️',
+    hint: 'Vijay plays an Army intelligence captain dismantling sleeper cells in Mumbai (“I’m waiting”)',
+    answer: 'THUPPAKKI',
+    acceptedAnswers: ['thuppakki', 'thuppaki']
+  },
+  {
+    id: 'ic-ta-17',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🌹  +  🏔️  +  🎵',
+    hint: 'Mani Ratnam’s Kashmir drama that introduced A. R. Rahman’s legendary music',
+    answer: 'ROJA',
+    acceptedAnswers: ['roja']
+  },
+  {
+    id: 'ic-ta-18',
+    pack: 'tamil',
+    regions: ['in', 'global', 'us', 'uk_eu', 'ca', 'au'],
+    kind: 'emoji_clue',
+    roundTitle: 'Tamil Movies',
+    prompt: '🎸  +  🚂  +  💪',
+    hint: 'Suriya’s father-son musical coming-of-age classic directed by Gautham Vasudev Menon',
+    answer: 'VAARANAM AAYIRAM',
+    acceptedAnswers: ['vaaranam aayiram', 'varanam aayiram', 'surya son of krishnan']
   },
 
   // ---- ACTORS & CELEBRITIES ----
@@ -2377,9 +2688,15 @@ function selectDeckWithCount(primary, fallbackPool, count, shuffle) {
   return [...orderedPrimary, ...extra].slice(0, target);
 }
 
+const INDIAN_MOVIE_PACKS = new Set(['bollywood', 'telugu', 'tamil']);
+const GLOBAL_MOVIE_PACKS = new Set(['hollywood', 'disney', 'movies']);
+const ALL_MOVIE_PACKS = new Set(['bollywood', 'telugu', 'tamil', 'hollywood', 'disney', 'movies']);
+
 export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
   const regionalPool = filterByLocation(ICON_PUZZLE_BANK, locationId);
   let base;
+  let fallbackPool = regionalPool.length > 0 ? regionalPool : ICON_PUZZLE_BANK;
+
   if (!packId || packId === 'all') {
     base = ICON_PUZZLE_BANK;
   } else if (packId === 'regional') {
@@ -2388,9 +2705,15 @@ export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us
   } else {
     // Specific cinema/actor/character/kids/holidays/rebus pack works globally regardless of location
     base = ICON_PUZZLE_BANK.filter((it) => it.pack === packId);
+    if (INDIAN_MOVIE_PACKS.has(packId)) {
+      // Never spill Indian movie packs into random US sunflowers/holidays!
+      fallbackPool = ICON_PUZZLE_BANK.filter((it) => INDIAN_MOVIE_PACKS.has(it.pack));
+    } else if (GLOBAL_MOVIE_PACKS.has(packId)) {
+      fallbackPool = ICON_PUZZLE_BANK.filter((it) => GLOBAL_MOVIE_PACKS.has(it.pack));
+    }
   }
-  const primary = base.length > 0 ? base : regionalPool;
-  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : ICON_PUZZLE_BANK, count, shuffle);
+  const primary = base.length > 0 ? base : fallbackPool;
+  return selectDeckWithCount(primary, fallbackPool, count, shuffle);
 }
 
 export function getAvailableWordScrambleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
@@ -2475,35 +2798,46 @@ export async function generateDynamicDeck({
   }
 
   const query = `${cleanPrompt} ${packOrCategory} ${categoryLabel} ${themeId} ${locationId} ${ageGroups.join(' ')}`.toLowerCase();
+  const wantsIndianMovies = /\b(indian|india|desi|bollywood|hindi|tollywood|telugu|kollywood|tamil|south indian|kannada|malayalam|sandalwood|mollywood)\b/i.test(query);
+  const wantsMovies = wantsIndianMovies || /\b(movie|movies|film|films|cinema|hollywood|disney|pixar|blockbuster)\b/i.test(query);
 
   const scoreItem = (item) => {
     let weight = Math.random() * 2.5;
+    let matched = false;
     const hay = `${item.pack} ${item.roundTitle} ${item.hint} ${item.answer}`.toLowerCase();
-    if (packOrCategory && item.pack === packOrCategory) weight += 18;
+    if (packOrCategory && item.pack === packOrCategory) { weight += 24; matched = true; }
     if (cleanPrompt) {
       for (const w of cleanPrompt.toLowerCase().split(/\W+/).filter((x) => x.length >= 2)) {
-        if (hay.includes(w)) weight += 9;
+        if (hay.includes(w)) { weight += 10; matched = true; }
       }
     }
-    if (query.includes('hollywood') && item.pack === 'hollywood') weight += 12;
-    if ((query.includes('disney') || query.includes('pixar')) && item.pack === 'disney') weight += 12;
-    if ((query.includes('bollywood') || query.includes('hindi') || query.includes('indian')) && item.pack === 'bollywood') weight += 12;
-    if ((query.includes('telugu') || query.includes('tollywood')) && item.pack === 'telugu') weight += 14;
-    if ((query.includes('tamil') || query.includes('kollywood')) && item.pack === 'tamil') weight += 14;
-    if ((query.includes('actor') || query.includes('star') || query.includes('celeb')) && item.pack === 'actors') weight += 12;
-    if ((query.includes('character') || query.includes('hero') || query.includes('cartoon')) && item.pack === 'characters') weight += 12;
-    if (query.includes('kid') && item.pack === 'kids') weight += 6;
-    if (query.includes('holiday') && item.pack === 'holidays') weight += 6;
-    if (query.includes('rebus') && item.pack === 'rebus') weight += 8;
-    return { item, weight };
+    if (query.includes('hollywood') && item.pack === 'hollywood') { weight += 16; matched = true; }
+    if ((query.includes('disney') || query.includes('pixar')) && item.pack === 'disney') { weight += 16; matched = true; }
+    if ((query.includes('bollywood') || query.includes('hindi')) && item.pack === 'bollywood') { weight += 18; matched = true; }
+    if ((query.includes('telugu') || query.includes('tollywood')) && item.pack === 'telugu') { weight += 20; matched = true; }
+    if ((query.includes('tamil') || query.includes('kollywood')) && item.pack === 'tamil') { weight += 20; matched = true; }
+    if (/\b(south indian|kannada|malayalam|sandalwood|mollywood)\b/i.test(query) && (item.pack === 'telugu' || item.pack === 'tamil')) {
+      weight += 16; matched = true;
+    }
+    if (wantsIndianMovies && INDIAN_MOVIE_PACKS.has(item.pack)) { weight += 15; matched = true; }
+    if (wantsMovies && ALL_MOVIE_PACKS.has(item.pack)) { weight += 10; matched = true; }
+    if ((query.includes('actor') || query.includes('star') || query.includes('celeb')) && item.pack === 'actors') { weight += 14; matched = true; }
+    if ((query.includes('character') || query.includes('hero') || query.includes('cartoon')) && item.pack === 'characters') { weight += 14; matched = true; }
+    if (query.includes('kid') && item.pack === 'kids') { weight += 6; matched = true; }
+    if (query.includes('holiday') && item.pack === 'holidays') { weight += 6; matched = true; }
+    if (query.includes('rebus') && item.pack === 'rebus') { weight += 8; matched = true; }
+    return { item, weight, matched };
   };
 
   if (gameType === 'icon_puzzle') {
-    const scored = ICON_PUZZLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
-    const items = scored.slice(0, desiredCount).map((x, idx) => ({
+    const scoredAll = ICON_PUZZLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
+    const matchedOnly = scoredAll.filter((x) => x.matched);
+    const chosen = matchedOnly.length >= desiredCount ? matchedOnly : scoredAll;
+    const rawItems = chosen.slice(0, desiredCount).map((x, idx) => ({
       ...x.item,
       id: `dyn-ic-${Date.now()}-${idx}`
     }));
+    const items = await enrichIconPuzzleDeck(rawItems);
     const label = cleanPrompt
       ? `Custom: ${cleanPrompt}`
       : categoryLabel && packOrCategory !== 'all'
@@ -2833,7 +3167,16 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
 
   let spec = '';
   if (gameType === 'icon_puzzle') {
-    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","prompt":"2 to 4 emojis joined with + (NO full answer words)","hint":"helpful clue","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase"]}]}. Generate exactly ${desiredCount} clever emoji/icon picture puzzles.`;
+    spec = [
+      `Return valid JSON only: {"items":[{"roundTitle":"string","prompt":"3 emojis joined with  +  ","hint":"short helpful clue without giving away the title","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase","short alias"],"wikiActors":["Exact_English_Wikipedia_Page_Title"],"wikiPoster":"Exact_English_Wikipedia_Article_Title","wikiPortrait":"","year":"2022","industry":"Hindi · Bollywood"}]}.`,
+      `Generate exactly ${desiredCount} clever, universally recognizable emoji/icon picture puzzles.`,
+      `STRICT RULES FOR ICON PUZZLES:`,
+      `1) "prompt" MUST contain ONLY 2 to 4 specific emojis joined with "  +  " (ZERO English letters, ZERO answer words, and avoid generic filler like 🎬, 🎥, 📽️, 🇮🇳).`,
+      `2) For MOVIES (especially Indian cinema: Bollywood/Hindi, Telugu/Tollywood, Tamil/Kollywood, Kannada, Malayalam, or Hollywood/Disney): pick iconic, well-known blockbusters and use literal title wordplay or unmistakable signature props/plot icons (e.g. "🔥  +  💧  +  🕺" for RRR, "🪵  +  🪓  +  🔥" for PUSHPA, "🚂  +  🌻  +  💑" for DDLJ, "⛏️  +  🥇  +  👑" for KGF).`,
+      `3) For live-action movies, populate "wikiActors" with 1-2 exact English Wikipedia page titles of the lead cast (e.g. ["Prabhas","Anushka_Shetty"] or ["Shah_Rukh_Khan","Kajol"]) and "wikiPoster" with the exact English Wikipedia article title of the film (e.g. "Baahubali:_The_Beginning", "RRR_(film)", "Dilwale_Dulhania_Le_Jayenge"). Leave "wikiActors" empty for animated movies or non-movie puzzles.`,
+      `4) For actors or fictional characters, populate "wikiPortrait" with their exact English Wikipedia page title (e.g. "Rajinikanth", "Spider-Man").`,
+      `5) No duplicate answers. Include common short aliases in "acceptedAnswers" (e.g. "ddlj", "k3g", "znmd", "kgf").`
+    ].join('\n');
   } else if (gameType === 'word_scramble') {
     spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles.`;
   } else if (gameType === 'gk_math') {
@@ -2952,18 +3295,40 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
   const providerLabel = AI_PROVIDER_DEFAULTS[aiConfig.provider]?.label || 'AI';
 
   if (gameType === 'icon_puzzle' && Array.isArray(parsed.items) && parsed.items.length > 0) {
-    const items = parsed.items.slice(0, desiredCount).map((it, idx) => ({
-      id: `ai-ic-${Date.now()}-${idx}`,
-      kind: 'emoji_clue',
-      roundTitle: String(it.roundTitle || `${providerLabel} Icon Puzzle`).slice(0, 70),
-      prompt: String(it.prompt || '☀️ + 🌻').slice(0, 80),
-      hint: String(it.hint || '').slice(0, 140),
-      answer: String(it.answer || 'SUNFLOWER').toUpperCase().slice(0, 60),
-      acceptedAnswers: Array.isArray(it.acceptedAnswers)
-        ? it.acceptedAnswers.map((a) => String(a).toLowerCase())
-        : [String(it.answer || '').toLowerCase()]
-    }));
-    return { label: promptText || `${providerLabel} Live Icons`, items };
+    const seenAnswers = new Set();
+    const cleaned = [];
+    for (let idx = 0; idx < parsed.items.length; idx++) {
+      const it = parsed.items[idx];
+      const answer = String(it?.answer || '').trim().toUpperCase().slice(0, 60);
+      if (!answer || seenAnswers.has(answer)) continue;
+      const cleanPrompt = sanitizeAiEmojiPrompt(it?.prompt);
+      if (!cleanPrompt) continue;
+      seenAnswers.add(answer);
+      const accepted = Array.isArray(it?.acceptedAnswers)
+        ? it.acceptedAnswers.map((a) => String(a).trim().toLowerCase()).filter(Boolean)
+        : [];
+      if (!accepted.includes(answer.toLowerCase())) accepted.unshift(answer.toLowerCase());
+      cleaned.push({
+        id: `ai-ic-${Date.now()}-${cleaned.length}`,
+        kind: 'emoji_clue',
+        roundTitle: String(it?.roundTitle || `${providerLabel} Icon Puzzle`).slice(0, 70),
+        prompt: cleanPrompt,
+        hint: String(it?.hint || '').slice(0, 140),
+        answer,
+        acceptedAnswers: accepted,
+        wikiActors: Array.isArray(it?.wikiActors)
+          ? it.wikiActors.map((a) => String(a || '').trim()).filter(Boolean).slice(0, 2)
+          : [],
+        wikiPoster: String(it?.wikiPoster || '').trim().slice(0, 100),
+        wikiPortrait: String(it?.wikiPortrait || '').trim().slice(0, 100),
+        year: String(it?.year || '').trim().slice(0, 12),
+        industry: String(it?.industry || '').trim().slice(0, 40)
+      });
+      if (cleaned.length >= desiredCount) break;
+    }
+    if (cleaned.length === 0) return null;
+    const enrichedItems = await enrichIconPuzzleDeck(cleaned);
+    return { label: promptText || `${providerLabel} Live Icons`, items: enrichedItems };
   }
 
   if (gameType === 'word_scramble' && Array.isArray(parsed.items) && parsed.items.length > 0) {
