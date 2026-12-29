@@ -70,13 +70,15 @@ const rateBucket = new Map();
 function rateLimit(maxPerMin = 60) {
   return (req, res, next) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const routeKey = `${req.method}:${req.route?.path || req.path || maxPerMin}`;
+    const bucketKey = `${ip}|${routeKey}`;
     const now = Date.now();
-    const list = (rateBucket.get(ip) || []).filter((t) => now - t < 60_000);
+    const list = (rateBucket.get(bucketKey) || []).filter((t) => now - t < 60_000);
     if (list.length >= maxPerMin) {
       return res.status(429).json({ error: 'Too many requests. Please slow down.' });
     }
     list.push(now);
-    rateBucket.set(ip, list);
+    rateBucket.set(bucketKey, list);
     next();
   };
 }
@@ -1076,6 +1078,7 @@ app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
         }
       : null;
 
+    const clueCount = Math.max(3, Math.min(8, Number(body.clueCount) || 5));
     const result = await generateDynamicDeck({
       gameType: 'treasure',
       mode: promptText ? 'custom_prompt' : 'dynamic_ai',
@@ -1083,6 +1086,7 @@ app.post('/api/ai/treasure', rateLimit(20), async (req, res) => {
       themeId,
       locationId,
       ageGroups,
+      clueCount,
       apiKey: headerKey,
       aiConfig
     });

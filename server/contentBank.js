@@ -2612,6 +2612,29 @@ function shuffleFixed(arr, seed) {
   return copy;
 }
 
+function buildUniqueMathOptions(ans, candidates, seed) {
+  const seen = new Set([ans]);
+  const list = [ans];
+  for (const c of candidates) {
+    const val = Math.max(1, Math.round(c));
+    if (!seen.has(val)) {
+      seen.add(val);
+      list.push(val);
+    }
+    if (list.length === 4) break;
+  }
+  let bump = 1;
+  while (list.length < 4) {
+    const fallback = ans + bump;
+    if (!seen.has(fallback)) {
+      seen.add(fallback);
+      list.push(fallback);
+    }
+    bump += 1;
+  }
+  return shuffleFixed(list, seed);
+}
+
 export function generateDeterministicMathQuestion(seedIndex) {
   const s = Math.max(1, Math.floor(Number(seedIndex) || 1));
   const variant = s % 6;
@@ -2621,11 +2644,11 @@ export function generateDeterministicMathQuestion(seedIndex) {
     const a = 11 + ((q * 7 + 3) % 18);
     const b = 4 + ((q * 5 + 1) % 9);
     const ans = a * b;
-    const opts = shuffleFixed([ans, ans + b, Math.max(1, ans - a), ans + 10], s);
+    const opts = buildUniqueMathOptions(ans, [ans + b, Math.max(1, ans - a), ans + 10, ans + 14], s);
     const ka = 3 + ((q * 3 + 1) % 7);
     const kb = 2 + ((q * 5 + 2) % 7);
     const kans = ka * kb;
-    const kopts = shuffleFixed([kans, kans + 2, kans + 4, Math.max(2, kans - 3)], s + 1);
+    const kopts = buildUniqueMathOptions(kans, [kans + 2, kans + 4, Math.max(2, kans - 3), kans + 6], s + 1);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2647,11 +2670,11 @@ export function generateDeterministicMathQuestion(seedIndex) {
     const m = 2 + ((q * 3 + 1) % 6);
     const c = 5 + ((q * 7 + 3) % 13);
     const rhs = m * x + c;
-    const opts = shuffleFixed([x, x + 2, Math.max(1, x - 1), x + 4], s);
+    const opts = buildUniqueMathOptions(x, [x + 2, Math.max(1, x - 1), x + 4, x + 6], s);
     const ka = 12 + ((q * 7 + 2) % 19);
     const kb = 6 + ((q * 5 + 1) % 13);
     const kans = ka + kb;
-    const kopts = shuffleFixed([kans, kans + 3, kans - 2, kans + 5], s);
+    const kopts = buildUniqueMathOptions(kans, [kans + 3, kans - 2, kans + 5, kans + 7], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2674,10 +2697,10 @@ export function generateDeterministicMathQuestion(seedIndex) {
     const base = bases[(q * 5 + 1) % bases.length];
     const pct = pcts[(q * 3 + 2) % pcts.length];
     const ans = (base * pct) / 100;
-    const opts = shuffleFixed([ans, ans + 10, Math.max(2, ans - 8), ans + 20], s);
+    const opts = buildUniqueMathOptions(ans, [ans + 10, Math.max(2, ans - 8), ans + 20, ans + 15], s);
     const ka = 14 + ((q * 3 + 1) % 15) * 2;
     const kans = ka / 2;
-    const kopts = shuffleFixed([kans, kans + 2, Math.max(1, kans - 2), kans + 4], s);
+    const kopts = buildUniqueMathOptions(kans, [kans + 2, Math.max(1, kans - 2), kans + 4, kans + 6], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2699,12 +2722,12 @@ export function generateDeterministicMathQuestion(seedIndex) {
     const step = 3 + ((q * 7 + 2) % 8);
     const seq = [start, start + step, start + step * 2, start + step * 3];
     const ans = start + step * 4;
-    const opts = shuffleFixed([ans, ans + step, Math.max(1, ans - 2), ans + 3], s);
+    const opts = buildUniqueMathOptions(ans, [ans + step, Math.max(1, ans - 2), ans + 3, ans + 5], s);
     const ks = 2 + ((q * 3 + 1) % 8);
     const kstep = 2 + ((q * 5 + 2) % 5);
     const kseq = [ks, ks + kstep, ks + kstep * 2];
     const kans = ks + kstep * 3;
-    const kopts = shuffleFixed([kans, kans + 1, kans + 2, Math.max(1, kans - 1)], s);
+    const kopts = buildUniqueMathOptions(kans, [kans + 1, kans + 2, Math.max(1, kans - 1), kans + 4], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2724,10 +2747,10 @@ export function generateDeterministicMathQuestion(seedIndex) {
   if (variant === 4) {
     const n = 8 + ((q * 5 + 3) % 14);
     const ans = n * n;
-    const opts = shuffleFixed([ans, ans + n, Math.max(1, ans - n), ans + 2 * n], s);
+    const opts = buildUniqueMathOptions(ans, [ans + n, Math.max(1, ans - n), ans + 2 * n, ans + 12], s);
     const kn = 3 + ((q * 3 + 1) % 8);
     const kans = kn * kn;
-    const kopts = shuffleFixed([kans, kans + 3, Math.max(1, kans - 2), kans + 5], s);
+    const kopts = buildUniqueMathOptions(kans, [kans + 3, Math.max(1, kans - 2), kans + 5, kans + 7], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2748,10 +2771,10 @@ export function generateDeterministicMathQuestion(seedIndex) {
   const mins = minChoices[(q * 3 + 1) % minChoices.length];
   const hrs = 2 + ((q * 5 + 2) % 5);
   const ans = hrs * 60 + mins;
-  const opts = shuffleFixed([ans, ans + 30, ans - 15, ans + 60], s);
+  const opts = buildUniqueMathOptions(ans, [ans + 30, ans - 15, ans + 60, ans + 45], s);
   const kmins = [10, 15, 20, 25, 30, 35, 40, 45][(q * 5 + 1) % 8];
   const kans = 60 + kmins;
-  const kopts = shuffleFixed([kans, kans + 10, kans - 10, kans + 20], s);
+  const kopts = buildUniqueMathOptions(kans, [kans + 10, kans - 10, kans + 20, kans + 15], s);
   return {
     id: `math-${s}`,
     category: 'Math Sprint',
@@ -2778,13 +2801,13 @@ export const WORD_RUSH_ROUNDS = [
   { letters: ['F', 'A', 'M', 'I', 'L', 'Y', 'S', 'O', 'N'], themeHint: 'Sample words: FAMILY, LION, NAIL, FILM, SOIL' },
   { letters: ['S', 'P', 'A', 'C', 'E', 'R', 'O', 'T', 'N'], themeHint: 'Sample words: SPACE, CRATE, STORE, STAR, NOTE' },
   { letters: ['M', 'U', 'S', 'I', 'C', 'D', 'A', 'N', 'E'], themeHint: 'Sample words: MUSIC, DANCE, MINE, SAND, IDEA' },
-  { letters: ['T', 'R', 'E', 'A', 'S', 'U', 'R', 'E', 'D'], themeHint: 'Sample words: TREASURE, TRADE, REST, STAR, READ' },
+  { letters: ['T', 'R', 'A', 'S', 'U', 'D', 'E', 'N', 'O'], themeHint: 'Sample words: TRADE, STONE, SOUND, STAR, READ' },
   { letters: ['G', 'A', 'R', 'D', 'E', 'N', 'I', 'S', 'L'], themeHint: 'Sample words: GARDEN, ISLAND, RAIN, RING, LINE' },
   { letters: ['C', 'A', 'S', 'T', 'L', 'E', 'O', 'R', 'D'], themeHint: 'Sample words: CASTLE, COAST, SCORE, ROAD, STAR' },
   { letters: ['P', 'L', 'A', 'N', 'E', 'T', 'S', 'O', 'R'], themeHint: 'Sample words: PLANET, PLANT, PLATE, STONE, STAR' },
   { letters: ['B', 'R', 'I', 'G', 'H', 'T', 'A', 'N', 'E'], themeHint: 'Sample words: BRIGHT, BRAIN, TRAIN, NIGHT, RING' },
   { letters: ['O', 'C', 'E', 'A', 'N', 'W', 'V', 'S', 'T'], themeHint: 'Sample words: OCEAN, WAVE, COAST, STONE, NOTE' },
-  { letters: ['S', 'U', 'M', 'M', 'E', 'R', 'A', 'T', 'N'], themeHint: 'Sample words: SUMMER, STREAM, SMART, TEAM, STAR' }
+  { letters: ['S', 'U', 'M', 'E', 'R', 'A', 'T', 'N', 'L'], themeHint: 'Sample words: STREAM, SMART, LEARN, TEAM, STAR' }
 ];
 
 export function generateDynamicWordRack(customTopic = '') {
