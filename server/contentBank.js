@@ -461,7 +461,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the wide spacing of the letters',
-    hint: 'T-I-M-E stretched out = LONG TIME',
+    hint: 'The letters are stretched out wide — a common phrase about waiting',
     answer: 'LONG TIME',
     acceptedAnswers: ['long time', 'spread out time', 'long time no see'],
     rebusLayout: { type: 'spaced', word: 'TIME' }
@@ -473,7 +473,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at where the word sits relative to the box',
-    hint: 'THINK is placed OUTSIDE the BOX',
+    hint: 'Creative idiom about where your ideas sit relative to the frame',
     answer: 'THINK OUTSIDE THE BOX',
     acceptedAnswers: ['think outside the box', 'thinking outside the box'],
     rebusLayout: { type: 'inside', center: 'BOX', right: 'THINK' }
@@ -485,7 +485,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'MIND is OVER MATTER',
+    hint: 'Willpower conquering the physical world — read top above bottom',
     answer: 'MIND OVER MATTER',
     acceptedAnswers: ['mind over matter'],
     rebusLayout: { type: 'stacked', top: 'MIND', bottom: 'MATTER' }
@@ -497,7 +497,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at what is sitting in the middle',
-    hint: 'READ is sitting BETWEEN the LINES',
+    hint: 'Finding a hidden meaning in the middle of the text',
     answer: 'READ BETWEEN THE LINES',
     acceptedAnswers: ['read between the lines', 'reading between the lines'],
     rebusLayout: { type: 'between', left: 'LINES', center: 'READ', right: 'LINES' }
@@ -509,7 +509,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'HEAD is placed OVER HEELS',
+    hint: 'Madly in love — read the top word above the bottom word',
     answer: 'HEAD OVER HEELS',
     acceptedAnswers: ['head over heels'],
     rebusLayout: { type: 'stacked', top: 'HEAD', bottom: 'HEELS' }
@@ -521,7 +521,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the direction of the word',
-    hint: 'WATER going straight down like a fall',
+    hint: 'A natural cascade tumbling straight downward',
     answer: 'WATERFALL',
     acceptedAnswers: ['waterfall'],
     rebusLayout: { type: 'vertical', word: 'WATER' }
@@ -533,10 +533,10 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'MIND is placed OVER MATTER',
-    answer: 'MIND OVER MATTER',
-    acceptedAnswers: ['mind over matter'],
-    rebusLayout: { type: 'stacked', top: 'MIND', bottom: 'MATTER' }
+    hint: 'Classic idiom for taking a break or stepping aside from a situation',
+    answer: 'STEP ASIDE',
+    acceptedAnswers: ['step aside'],
+    rebusLayout: { type: 'between', left: 'SIDE', center: 'STEP', right: 'SIDE' }
   },
   {
     id: 'reb-10',
@@ -545,9 +545,9 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'SLEEP is placed UNDER COVER',
-    answer: 'UNDERCOVER',
-    acceptedAnswers: ['undercover', 'under cover'],
+    hint: 'A secret spy working beneath a disguise',
+    answer: 'UNDERCOVER AGENT',
+    acceptedAnswers: ['undercover agent', 'undercover', 'under cover'],
     rebusLayout: { type: 'stacked', top: 'COVER', bottom: 'AGENT' }
   },
   {
@@ -557,10 +557,10 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'READING placed BETWEEN the words',
-    answer: 'READ BETWEEN THE LINES',
-    acceptedAnswers: ['read between the lines', 'reading between the lines'],
-    rebusLayout: { type: 'between', left: 'LINE', center: 'READ', right: 'LINE' }
+    hint: 'A cozy bedtime phrase — read bottom beneath top',
+    answer: 'UNDER THE COVERS',
+    acceptedAnswers: ['under the covers', 'under cover'],
+    rebusLayout: { type: 'stacked', top: 'COVERS', bottom: 'THE' }
   },
   {
     id: 'reb-12',
@@ -569,10 +569,10 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the box',
-    hint: 'THINK is placed OUTSIDE the box',
-    answer: 'THINK OUTSIDE THE BOX',
-    acceptedAnswers: ['think outside the box', 'thinking outside the box'],
-    rebusLayout: { type: 'inside', center: 'BOX', right: 'THINK' }
+    hint: 'Phrase for a baseball hit or someone who leaves the playing field',
+    answer: 'OUT OF BOUNDS',
+    acceptedAnswers: ['out of bounds', 'outside the bounds'],
+    rebusLayout: { type: 'inside', center: 'BOUNDS', right: 'OUT' }
   },
   {
     id: 'reb-13',
@@ -581,10 +581,10 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the spacing',
-    hint: 'TIME is spread out / long',
-    answer: 'LONG TIME',
-    acceptedAnswers: ['long time', 'spread out time', 'space time'],
-    rebusLayout: { type: 'spaced', word: 'TIME' }
+    hint: 'A stretched-out pause or extended vacation',
+    answer: 'LONG BREAK',
+    acceptedAnswers: ['long break', 'extended break'],
+    rebusLayout: { type: 'spaced', word: 'BREAK' }
   },
   {
     id: 'reb-14',
@@ -593,7 +593,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'MAN is placed OVERBOARD (OVER BOARD)',
+    hint: 'Emergency shout on a ship when someone falls into the sea',
     answer: 'MAN OVERBOARD',
     acceptedAnswers: ['man overboard'],
     rebusLayout: { type: 'stacked', top: 'MAN', bottom: 'BOARD' }
@@ -605,7 +605,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'WORLD is placed UNDER GROUND',
+    hint: 'A subway or secret realm beneath the earth',
     answer: 'UNDERGROUND',
     acceptedAnswers: ['underground', 'under ground'],
     rebusLayout: { type: 'stacked', top: 'GROUND', bottom: 'WORLD' }
@@ -617,7 +617,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'SIX FEET is UNDER GROUND',
+    hint: 'Classic depth expression — read bottom beneath top',
     answer: 'SIX FEET UNDER',
     acceptedAnswers: ['six feet under', '6 feet under'],
     rebusLayout: { type: 'stacked', top: 'GROUND', bottom: '6 FEET' }
@@ -629,10 +629,10 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'THE LAW is placed ABOVE',
+    hint: 'Acting as if the rules do not apply to you — read top over bottom',
     answer: 'ABOVE THE LAW',
-    acceptedAnswers: ['above the law'],
-    rebusLayout: { type: 'stacked', top: 'ABOVE', bottom: 'THE LAW' }
+    acceptedAnswers: ['above the law', 'over the law'],
+    rebusLayout: { type: 'stacked', top: 'YOU', bottom: 'THE LAW' }
   },
   {
     id: 'reb-18',
@@ -641,7 +641,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the middle word',
-    hint: 'CAUGHT right in the MIDDLE',
+    hint: 'Stuck right between two opposing sides',
     answer: 'CAUGHT IN THE MIDDLE',
     acceptedAnswers: ['caught in the middle'],
     rebusLayout: { type: 'between', left: 'LEFT', center: 'CAUGHT', right: 'RIGHT' }
@@ -653,7 +653,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the spacing',
-    hint: 'A very LONG OVERDUE or WIDE OPEN space',
+    hint: 'Completely unobstructed, with lots of space between the letters',
     answer: 'WIDE OPEN',
     acceptedAnswers: ['wide open', 'open wide'],
     rebusLayout: { type: 'spaced', word: 'OPEN' }
@@ -665,7 +665,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'GET is OVER IT',
+    hint: 'Common advice to move past a small disappointment',
     answer: 'GET OVER IT',
     acceptedAnswers: ['get over it'],
     rebusLayout: { type: 'stacked', top: 'GET', bottom: 'IT' }
@@ -677,7 +677,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the direction of the word',
-    hint: 'DOWNTOWN — TOWN written straight down',
+    hint: 'The bustling central district of a city, written vertically',
     answer: 'DOWNTOWN',
     acceptedAnswers: ['downtown', 'down town'],
     rebusLayout: { type: 'vertical', word: 'TOWN' }
@@ -689,7 +689,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'WEATHER is placed OVER YOU (Under the Weather)',
+    hint: 'Feeling a bit sick or feverish today — read bottom beneath top',
     answer: 'UNDER THE WEATHER',
     acceptedAnswers: ['under the weather'],
     rebusLayout: { type: 'stacked', top: 'WEATHER', bottom: 'YOU' }
@@ -701,7 +701,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at the direction of the word',
-    hint: 'FALLING STAR — STAR written vertically going down',
+    hint: 'Make a wish when you spot one streaking down the night sky',
     answer: 'FALLING STAR',
     acceptedAnswers: ['falling star', 'shooting star'],
     rebusLayout: { type: 'vertical', word: 'STAR' }
@@ -713,7 +713,7 @@ export const ICON_PUZZLE_BANK = [
     kind: 'rebus',
     roundTitle: 'Visual Wordplay · Say What You See',
     prompt: 'Look at top vs. bottom',
-    hint: 'WORK is OVER TIME',
+    hint: 'Extra hours worked beyond your regular shift',
     answer: 'OVERTIME',
     acceptedAnswers: ['overtime', 'over time'],
     rebusLayout: { type: 'stacked', top: 'WORK', bottom: 'TIME' }
@@ -2613,16 +2613,17 @@ function shuffleFixed(arr, seed) {
 }
 
 export function generateDeterministicMathQuestion(seedIndex) {
-  const s = Math.max(1, Number(seedIndex) || 1);
+  const s = Math.max(1, Math.floor(Number(seedIndex) || 1));
   const variant = s % 6;
+  const q = Math.floor(s / 6) + 1;
 
   if (variant === 0) {
-    const a = 12 + ((s * 7) % 16);
-    const b = 6 + ((s * 5) % 9);
+    const a = 11 + ((q * 7 + 3) % 18);
+    const b = 4 + ((q * 5 + 1) % 9);
     const ans = a * b;
-    const opts = shuffleFixed([ans, ans + b, ans - a, ans + 10], s);
-    const ka = 4 + (s % 6);
-    const kb = 3 + ((s * 3) % 6);
+    const opts = shuffleFixed([ans, ans + b, Math.max(1, ans - a), ans + 10], s);
+    const ka = 3 + ((q * 3 + 1) % 7);
+    const kb = 2 + ((q * 5 + 2) % 7);
     const kans = ka * kb;
     const kopts = shuffleFixed([kans, kans + 2, kans + 4, Math.max(2, kans - 3)], s + 1);
     return {
@@ -2642,13 +2643,13 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 1) {
-    const x = 5 + ((s * 3) % 14);
-    const m = 3 + (s % 5);
-    const c = 7 + ((s * 2) % 11);
+    const x = 4 + ((q * 5 + 2) % 15);
+    const m = 2 + ((q * 3 + 1) % 6);
+    const c = 5 + ((q * 7 + 3) % 13);
     const rhs = m * x + c;
-    const opts = shuffleFixed([x, x + 2, x - 1, x + 4], s);
-    const ka = 14 + (s % 16);
-    const kb = 7 + (s % 9);
+    const opts = shuffleFixed([x, x + 2, Math.max(1, x - 1), x + 4], s);
+    const ka = 12 + ((q * 7 + 2) % 19);
+    const kb = 6 + ((q * 5 + 1) % 13);
     const kans = ka + kb;
     const kopts = shuffleFixed([kans, kans + 3, kans - 2, kans + 5], s);
     return {
@@ -2668,13 +2669,15 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 2) {
-    const base = [120, 160, 200, 240, 320, 400][s % 6];
-    const pct = [15, 25, 35, 45][s % 4];
+    const bases = [120, 160, 200, 240, 280, 320, 360, 400, 500];
+    const pcts = [10, 15, 20, 25, 30, 35, 40, 45];
+    const base = bases[(q * 5 + 1) % bases.length];
+    const pct = pcts[(q * 3 + 2) % pcts.length];
     const ans = (base * pct) / 100;
-    const opts = shuffleFixed([ans, ans + 10, ans - 8, ans + 20], s);
-    const ka = 20 + (s % 10) * 2;
+    const opts = shuffleFixed([ans, ans + 10, Math.max(2, ans - 8), ans + 20], s);
+    const ka = 14 + ((q * 3 + 1) % 15) * 2;
     const kans = ka / 2;
-    const kopts = shuffleFixed([kans, kans + 2, kans - 2, kans + 4], s);
+    const kopts = shuffleFixed([kans, kans + 2, Math.max(1, kans - 2), kans + 4], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2692,13 +2695,13 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 3) {
-    const start = 3 + (s % 7);
-    const step = 4 + (s % 6);
+    const start = 2 + ((q * 5 + 1) % 11);
+    const step = 3 + ((q * 7 + 2) % 8);
     const seq = [start, start + step, start + step * 2, start + step * 3];
     const ans = start + step * 4;
-    const opts = shuffleFixed([ans, ans + step, ans - 2, ans + 3], s);
-    const ks = 2 + (s % 5);
-    const kstep = 2 + (s % 3);
+    const opts = shuffleFixed([ans, ans + step, Math.max(1, ans - 2), ans + 3], s);
+    const ks = 2 + ((q * 3 + 1) % 8);
+    const kstep = 2 + ((q * 5 + 2) % 5);
     const kseq = [ks, ks + kstep, ks + kstep * 2];
     const kans = ks + kstep * 3;
     const kopts = shuffleFixed([kans, kans + 1, kans + 2, Math.max(1, kans - 1)], s);
@@ -2719,12 +2722,12 @@ export function generateDeterministicMathQuestion(seedIndex) {
     };
   }
   if (variant === 4) {
-    const n = 9 + (s % 11);
+    const n = 8 + ((q * 5 + 3) % 14);
     const ans = n * n;
-    const opts = shuffleFixed([ans, ans + n, ans - n, ans + 2 * n], s);
-    const kn = 3 + (s % 6);
+    const opts = shuffleFixed([ans, ans + n, Math.max(1, ans - n), ans + 2 * n], s);
+    const kn = 3 + ((q * 3 + 1) % 8);
     const kans = kn * kn;
-    const kopts = shuffleFixed([kans, kans + 3, kans - 2, kans + 5], s);
+    const kopts = shuffleFixed([kans, kans + 3, Math.max(1, kans - 2), kans + 5], s);
     return {
       id: `math-${s}`,
       category: 'Math Sprint',
@@ -2733,7 +2736,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
       options: opts.map(String),
       correctIndex: opts.indexOf(ans),
       hint: `Ends in the last digit of ${n % 10} × ${n % 10}.`,
-      didYouKnow: `Memorizing squares up to 20² = 400 makes mental estimation effortless!`,
+      didYouKnow: `Memorizing squares up to 21² = 441 makes mental estimation effortless!`,
       kidsVariant: {
         question: `Kids Math Star: What is ${kn} × ${kn}?`,
         options: kopts.map(String),
@@ -2741,11 +2744,12 @@ export function generateDeterministicMathQuestion(seedIndex) {
       }
     };
   }
-  const mins = 45 + (s % 4) * 15;
-  const hrs = 2 + (s % 3);
+  const minChoices = [15, 20, 25, 30, 35, 40, 45, 50];
+  const mins = minChoices[(q * 3 + 1) % minChoices.length];
+  const hrs = 2 + ((q * 5 + 2) % 5);
   const ans = hrs * 60 + mins;
   const opts = shuffleFixed([ans, ans + 30, ans - 15, ans + 60], s);
-  const kmins = 10 + (s % 5) * 5;
+  const kmins = [10, 15, 20, 25, 30, 35, 40, 45][(q * 5 + 1) % 8];
   const kans = 60 + kmins;
   const kopts = shuffleFixed([kans, kans + 10, kans - 10, kans + 20], s);
   return {
@@ -2766,7 +2770,7 @@ export function generateDeterministicMathQuestion(seedIndex) {
 }
 
 // ============================================================
-// 4. WORD RUSH & VAULT BREAKERS GENERATORS
+// 4. WORD RUSH, VAULT BREAKERS & TREASURE HUNT GENERATORS
 // ============================================================
 export const WORD_RUSH_ROUNDS = [
   { letters: ['P', 'A', 'R', 'T', 'Y', 'S', 'M', 'O', 'E'], themeHint: 'Sample words: PARTY, ROAST, TEAM, STAR, MORE' },
@@ -2774,15 +2778,19 @@ export const WORD_RUSH_ROUNDS = [
   { letters: ['F', 'A', 'M', 'I', 'L', 'Y', 'S', 'O', 'N'], themeHint: 'Sample words: FAMILY, LION, NAIL, FILM, SOIL' },
   { letters: ['S', 'P', 'A', 'C', 'E', 'R', 'O', 'T', 'N'], themeHint: 'Sample words: SPACE, CRATE, STORE, STAR, NOTE' },
   { letters: ['M', 'U', 'S', 'I', 'C', 'D', 'A', 'N', 'E'], themeHint: 'Sample words: MUSIC, DANCE, MINE, SAND, IDEA' },
-  { letters: ['T', 'R', 'E', 'A', 'S', 'U', 'R', 'E', 'D'], themeHint: 'Sample words: TREASURE, TRADE, REST, STAR, READ' }
+  { letters: ['T', 'R', 'E', 'A', 'S', 'U', 'R', 'E', 'D'], themeHint: 'Sample words: TREASURE, TRADE, REST, STAR, READ' },
+  { letters: ['G', 'A', 'R', 'D', 'E', 'N', 'I', 'S', 'L'], themeHint: 'Sample words: GARDEN, ISLAND, RAIN, RING, LINE' },
+  { letters: ['C', 'A', 'S', 'T', 'L', 'E', 'O', 'R', 'D'], themeHint: 'Sample words: CASTLE, COAST, SCORE, ROAD, STAR' },
+  { letters: ['P', 'L', 'A', 'N', 'E', 'T', 'S', 'O', 'R'], themeHint: 'Sample words: PLANET, PLANT, PLATE, STONE, STAR' },
+  { letters: ['B', 'R', 'I', 'G', 'H', 'T', 'A', 'N', 'E'], themeHint: 'Sample words: BRIGHT, BRAIN, TRAIN, NIGHT, RING' },
+  { letters: ['O', 'C', 'E', 'A', 'N', 'W', 'V', 'S', 'T'], themeHint: 'Sample words: OCEAN, WAVE, COAST, STONE, NOTE' },
+  { letters: ['S', 'U', 'M', 'M', 'E', 'R', 'A', 'T', 'N'], themeHint: 'Sample words: SUMMER, STREAM, SMART, TEAM, STAR' }
 ];
 
 export function generateDynamicWordRack(customTopic = '') {
-  const vowels = ['A', 'E', 'I', 'O', 'U'];
-  const commonCons = ['R', 'S', 'T', 'N', 'L', 'C', 'D', 'P', 'M', 'H', 'G', 'B'];
-  const chosen = [];
-  for (let i = 0; i < 3; i++) chosen.push(vowels[crypto.randomInt(0, vowels.length)]);
-  for (let i = 0; i < 6; i++) chosen.push(commonCons[crypto.randomInt(0, commonCons.length)]);
+  const vowels = shuffleArray(['A', 'E', 'I', 'O', 'U']);
+  const commonCons = shuffleArray(['R', 'S', 'T', 'N', 'L', 'C', 'D', 'P', 'M', 'H', 'G', 'B']);
+  const chosen = [...vowels.slice(0, 3), ...commonCons.slice(0, 6)];
   for (let i = chosen.length - 1; i > 0; i--) {
     const j = crypto.randomInt(0, i + 1);
     [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
@@ -2791,15 +2799,15 @@ export function generateDynamicWordRack(customTopic = '') {
     letters: chosen,
     themeHint: customTopic
       ? `Custom Rack inspired by "${customTopic}"`
-      : 'Vowel-balanced letter rack — craft any 3+ letter words!'
+      : 'Vowel-balanced unique letter rack — craft any 3+ letter words!'
   };
 }
 
 export function generateDynamicVaultMission(themeId = 'studio', customPrompt = '') {
-  const d0 = crypto.randomInt(1, 9);
-  const d1 = crypto.randomInt(0, 9);
-  const d2 = crypto.randomInt(1, 9);
-  const d3 = crypto.randomInt(0, 9);
+  const d0 = crypto.randomInt(1, 10);
+  const d1 = crypto.randomInt(0, 10);
+  const d2 = crypto.randomInt(0, 10);
+  const d3 = crypto.randomInt(0, 10);
   const code = `${d0}${d1}${d2}${d3}`;
 
   const themeNames = {
@@ -2812,32 +2820,83 @@ export function generateDynamicVaultMission(themeId = 'studio', customPrompt = '
     diwali: 'Golden Lantern Treasure Box'
   };
 
+  const stories = [
+    'Each phone holds a different private clue — talk together to spin the 4 dials and unlock the vault!',
+    'The master safe is sealed! Share your secret dial equations out loud to crack all 4 tumblers before time runs out!',
+    'Four security locks guard the grand trophy. Combine every player’s private clue to dial the exact 4-digit code!'
+  ];
+
+  const offset0 = crypto.randomInt(2, 7);
+  const mult2 = crypto.randomInt(2, 4);
+  const dial0Templates = [
+    `Dial 1 equals ${d0 + offset0} minus ${offset0}.`,
+    `Add ${offset0} to Dial 1 and you get ${d0 + offset0}.`,
+    `Dial 1 is half of ${d0 * 2}.`
+  ];
+  const dial1Templates = [
+    d1 === 0 ? 'Dial 2 is a round ZERO (0).' : `Dial 1 + Dial 2 together add up to ${d0 + d1} — ask whoever has Dial 1!`,
+    `Dial 2 is ${d1 >= d0 ? `${d1 - d0} MORE than` : `${d0 - d1} LESS than`} Dial 1.`
+  ];
+  const dial2Templates = [
+    `Dial 3 multiplied by ${mult2} equals ${d2 * mult2}.`,
+    `Dial 3 plus ${offset0} equals ${d2 + offset0}.`
+  ];
+  const dial3Templates = [
+    `All 4 dials added together equal ${d0 + d1 + d2 + d3}! Combine Dials 1–3 to solve Dial 4.`,
+    `Dial 3 plus Dial 4 equals ${d2 + d3}.`
+  ];
+
   const title = customPrompt
     ? `Custom Escape: ${customPrompt.slice(0, 48)}`
     : `${themeNames[themeId] || 'Mystery Family Vault'} #${crypto.randomInt(10, 99)}`;
 
   const clues = [
-    { dialIndex: 0, label: 'Dial 1 Secret', clue: `Dial 1 equals ${d0 + 4} minus 4.` },
-    {
-      dialIndex: 1,
-      label: 'Dial 2 Secret',
-      clue:
-        d1 === 0
-          ? 'Dial 2 is a round ZERO (0).'
-          : `Dial 1 + Dial 2 together add up to ${d0 + d1} — ask whoever has Dial 1!`
-    },
-    { dialIndex: 2, label: 'Dial 3 Secret', clue: `Dial 3 multiplied by 2 equals ${d2 * 2}.` },
-    {
-      dialIndex: 3,
-      label: 'Dial 4 Secret',
-      clue: `All 4 dials added together equal ${d0 + d1 + d2 + d3}! Combine Dials 1–3 to solve Dial 4.`
-    }
+    { dialIndex: 0, label: 'Dial 1 Secret', clue: dial0Templates[crypto.randomInt(0, dial0Templates.length)] },
+    { dialIndex: 1, label: 'Dial 2 Secret', clue: dial1Templates[crypto.randomInt(0, dial1Templates.length)] },
+    { dialIndex: 2, label: 'Dial 3 Secret', clue: dial2Templates[crypto.randomInt(0, dial2Templates.length)] },
+    { dialIndex: 3, label: 'Dial 4 Secret', clue: dial3Templates[crypto.randomInt(0, dial3Templates.length)] }
   ];
 
   return {
     title,
-    story: 'Each phone holds a different private clue — talk together to spin the 4 dials and unlock the vault!',
+    story: stories[crypto.randomInt(0, stories.length)],
     code,
+    clues
+  };
+}
+
+const TREASURE_SPOTS_POOL = [
+  { hidingSpot: 'Under the living room sofa cushion', hint: 'Where everyone sits for movie night, lift the softest square to bring the clue to light.', kidsHint: 'Check under the couch pillows!', hintStyle: 'Rhyme' },
+  { hidingSpot: 'Near the TV remote or media console', hint: 'I change every channel with buttons in rows; peek right beside where the movie glow shows.', kidsHint: 'Look next to the TV remote!', hintStyle: 'Rhyme' },
+  { hidingSpot: 'Inside the kitchen snack pantry or fridge door', hint: '🍫 + 🥛 + 🚪 — Cold or crunchy treats wait right behind this door!', kidsHint: 'Check the kitchen fridge or snack shelf!', hintStyle: 'Emoji' },
+  { hidingSpot: 'By the front entryway shoe rack', hint: 'Pairs of soles rest quietly by the front door — inspect the neatest pair to score!', kidsHint: 'Look by the shoes near the front door!', hintStyle: 'Rhyme' },
+  { hidingSpot: 'Behind a favorite family book on the shelf', hint: '📚 + 🔍 + ✨ — Adventures sleep quietly between two covers here.', kidsHint: 'Check the bookshelf!', hintStyle: 'Emoji' },
+  { hidingSpot: 'Under a dining room chair', hint: 'Gather around when dinner is served, check beneath the seat that is neatly curved.', kidsHint: 'Peek under a dining table chair!', hintStyle: 'Rhyme' },
+  { hidingSpot: 'Next to the microwave or coffee maker', hint: '☕ + 🍿 + ⚡ — Where morning brews and movie popcorn come alive!', kidsHint: 'Look next to the microwave or toaster!', hintStyle: 'Emoji' },
+  { hidingSpot: 'Inside a hallway coat closet or near the umbrella stand', hint: 'Jackets hang in a tidy line waiting for rain — check where the coats remain!', kidsHint: 'Check the coat rack or closet!', hintStyle: 'Rhyme' },
+  { hidingSpot: 'Near a potted indoor plant or windowsill', hint: '🪴 + ☀️ + 🪟 — Green leaves soak up the sunlight right here.', kidsHint: 'Look near a houseplant or window!', hintStyle: 'Emoji' },
+  { hidingSpot: 'Under a throw blanket or living room rug corner', hint: 'Soft and cozy when the room gets chill, peek beneath the folds to find the next thrill!', kidsHint: 'Check under a cozy blanket!', hintStyle: 'Rhyme' }
+];
+
+export function generateRandomizedTreasureHunt(clueCount = 5, customTopic = '') {
+  const safeCount = Math.max(3, Math.min(8, Math.round(Number(clueCount) || 5)));
+  const picked = shuffleArray(TREASURE_SPOTS_POOL).slice(0, safeCount);
+  const usedCodes = new Set();
+  const clues = picked.map((spot, idx) => {
+    let code = String(crypto.randomInt(100, 999));
+    while (usedCodes.has(code)) code = String(crypto.randomInt(100, 999));
+    usedCodes.add(code);
+    return {
+      step: idx + 1,
+      hidingSpot: spot.hidingSpot,
+      hint: spot.hint,
+      kidsHint: spot.kidsHint,
+      hintStyle: spot.hintStyle,
+      unlockCode: code
+    };
+  });
+  return {
+    title: customTopic ? `${customTopic.slice(0, 60)} Treasure Hunt` : `Living Room Quest #${crypto.randomInt(10, 99)}`,
     clues
   };
 }
@@ -2881,12 +2940,41 @@ function normalizeExcludeSet(excludeAnswers) {
   return out;
 }
 
+const globalRecentAnswers = new Map(); // key: `${gameType}:${pack}` -> string[] (max 36)
+
+function getGlobalRecent(gameType, pack) {
+  return globalRecentAnswers.get(`${gameType}:${pack || 'default'}`) || [];
+}
+
+function recordGlobalRecent(gameType, pack, values = []) {
+  const key = `${gameType}:${pack || 'default'}`;
+  const prev = globalRecentAnswers.get(key) || [];
+  const next = [...prev];
+  for (const v of values) {
+    const clean = String(v || '').trim().toUpperCase();
+    if (clean && !next.includes(clean)) next.push(clean);
+  }
+  globalRecentAnswers.set(key, next.slice(-36));
+}
+
+function dedupeByAnswer(items) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const key = String(item?.answer || item?.question || item?.id || '').trim().toUpperCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
 function prioritizeUnseen(items, excludeSet, shuffle) {
-  const ordered = shuffle ? shuffleArray(items) : [...items];
-  if (!excludeSet || excludeSet.size === 0) return ordered;
+  const unique = dedupeByAnswer(shuffle ? shuffleArray(items) : [...items]);
+  if (!excludeSet || excludeSet.size === 0) return unique;
   const unseen = [];
   const seen = [];
-  for (const item of ordered) {
+  for (const item of unique) {
     const key = String(item?.answer || item?.question || '').trim().toUpperCase();
     if (key && excludeSet.has(key)) seen.push(item);
     else unseen.push(item);
@@ -2902,9 +2990,15 @@ function selectDeckWithCount(primary, fallbackPool, count, shuffle, excludeAnswe
   if (orderedPrimary.length >= target) {
     return orderedPrimary.slice(0, target);
   }
-  // Top up from fallback pool without duplicates if host asked for more cards than this single pack holds
-  const usedIds = new Set(orderedPrimary.map((x) => x.id));
-  const extra = prioritizeUnseen(fallbackPool, excludeSet, shuffle).filter((x) => !usedIds.has(x.id));
+  const usedAnswers = new Set(
+    orderedPrimary.map((x) => String(x?.answer || x?.question || x?.id || '').trim().toUpperCase())
+  );
+  const extra = prioritizeUnseen(fallbackPool, excludeSet, shuffle).filter((x) => {
+    const k = String(x?.answer || x?.question || x?.id || '').trim().toUpperCase();
+    if (!k || usedAnswers.has(k)) return false;
+    usedAnswers.add(k);
+    return true;
+  });
   return [...orderedPrimary, ...extra].slice(0, target);
 }
 
@@ -2923,13 +3017,15 @@ export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us
     const exact = regionalPool.filter((it) => it.pack === 'regional' || it.regions?.[0] === locationId);
     base = exact.length >= 6 ? exact : regionalPool;
   } else {
-    // Specific cinema/actor/character/kids/holidays/rebus pack works globally regardless of location
     base = ICON_PUZZLE_BANK.filter((it) => it.pack === packId);
     if (INDIAN_MOVIE_PACKS.has(packId)) {
-      // Never spill Indian movie packs into random US sunflowers/holidays!
       fallbackPool = ICON_PUZZLE_BANK.filter((it) => INDIAN_MOVIE_PACKS.has(it.pack));
     } else if (GLOBAL_MOVIE_PACKS.has(packId)) {
       fallbackPool = ICON_PUZZLE_BANK.filter((it) => GLOBAL_MOVIE_PACKS.has(it.pack));
+    } else if (packId === 'actors' || packId === 'characters') {
+      fallbackPool = ICON_PUZZLE_BANK.filter((it) => it.pack === 'actors' || it.pack === 'characters');
+    } else if (packId === 'rebus') {
+      fallbackPool = ICON_PUZZLE_BANK.filter((it) => it.pack === 'rebus');
     }
   }
   const primary = base.length > 0 ? base : fallbackPool;
@@ -2939,6 +3035,7 @@ export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us
 export function getAvailableWordScrambleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10, excludeAnswers = null) {
   const regionalPool = filterByLocation(WORD_SCRAMBLE_BANK, locationId);
   let base;
+  let fallbackPool = regionalPool.length > 0 ? regionalPool : WORD_SCRAMBLE_BANK;
   if (!packId || packId === 'all') {
     base = WORD_SCRAMBLE_BANK;
   } else if (packId === 'regional') {
@@ -2946,9 +3043,12 @@ export function getAvailableWordScrambleDeck(packId = 'regional', locationId = '
     base = exact.length >= 6 ? exact : regionalPool;
   } else {
     base = WORD_SCRAMBLE_BANK.filter((it) => it.pack === packId);
+    if (INDIAN_MOVIE_PACKS.has(packId)) {
+      fallbackPool = WORD_SCRAMBLE_BANK.filter((it) => INDIAN_MOVIE_PACKS.has(it.pack));
+    }
   }
-  const primary = base.length > 0 ? base : regionalPool;
-  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : WORD_SCRAMBLE_BANK, count, shuffle, excludeAnswers);
+  const primary = base.length > 0 ? base : fallbackPool;
+  return selectDeckWithCount(primary, fallbackPool, count, shuffle, excludeAnswers);
 }
 
 export function getAvailableGkDeck(category = 'Location & World Mix', locationId = 'us', shuffle = false, count = 0, excludeAnswers = null) {
@@ -2961,9 +3061,11 @@ export function getAvailableGkDeck(category = 'Location & World Mix', locationId
   } else {
     base = regionalPool.filter((q) => q.category === category);
   }
-  const result = base.length > 0 ? [...base] : [...regionalPool];
-  const ordered = prioritizeUnseen(result, normalizeExcludeSet(excludeAnswers), shuffle);
-  return count ? ordered.slice(0, clampRoundCount(count, 10)) : ordered;
+  const primary = base.length > 0 ? base : regionalPool;
+  const fallbackPool = regionalPool.length > 0 ? regionalPool : VERIFIED_GK_BANK;
+  return count
+    ? selectDeckWithCount(primary, fallbackPool, count, shuffle, excludeAnswers)
+    : prioritizeUnseen(primary, normalizeExcludeSet(excludeAnswers), shuffle);
 }
 
 const PACK_LABEL_MAP = {
@@ -2999,7 +3101,9 @@ export async function generateDynamicDeck({
   const cleanPrompt = String(promptText || '').trim().slice(0, 240);
   const desiredCount = clampRoundCount(count, 10);
   const categoryLabel = PACK_LABEL_MAP[packOrCategory] || packOrCategory || '';
-  const excludeList = [...normalizeExcludeSet(excludeAnswers)].slice(-60);
+  const globalRecent = getGlobalRecent(gameType, packOrCategory);
+  const mergedExcludeSet = normalizeExcludeSet([...(excludeAnswers || []), ...globalRecent.slice(-18)]);
+  const excludeList = [...mergedExcludeSet].slice(-60);
 
   if (resolvedAi) {
     try {
@@ -3014,14 +3118,59 @@ export async function generateDynamicDeck({
         ageGroups,
         excludeAnswers: excludeList
       });
-      if (live) return { source: `${resolvedAi.provider}_live`, ...live };
+      if (live) {
+        // Backfill short AI decks from unseen curated items so exact puzzleCount is guaranteed
+        if (gameType === 'icon_puzzle' && Array.isArray(live.items)) {
+          if (live.items.length < desiredCount) {
+            const used = new Set(live.items.map((x) => String(x.answer || '').trim().toUpperCase()));
+            const backfillRaw = getAvailableIconPuzzleDeck(
+              packOrCategory || 'regional',
+              locationId,
+              true,
+              desiredCount * 2,
+              [...mergedExcludeSet, ...used]
+            ).filter((x) => !used.has(String(x.answer || '').trim().toUpperCase()));
+            const needed = backfillRaw.slice(0, desiredCount - live.items.length);
+            const enrichedFill = needed.length > 0 ? await enrichIconPuzzleDeck(needed) : [];
+            live.items = [...live.items, ...enrichedFill].slice(0, desiredCount);
+          }
+          recordGlobalRecent(gameType, packOrCategory, live.items.map((x) => x.answer));
+        } else if (gameType === 'word_scramble' && Array.isArray(live.items)) {
+          if (live.items.length < desiredCount) {
+            const used = new Set(live.items.map((x) => String(x.answer || '').trim().toUpperCase()));
+            const fill = getAvailableWordScrambleDeck(
+              packOrCategory || 'regional',
+              locationId,
+              true,
+              desiredCount * 2,
+              [...mergedExcludeSet, ...used]
+            ).filter((x) => !used.has(String(x.answer || '').trim().toUpperCase()));
+            live.items = [...live.items, ...fill].slice(0, desiredCount);
+          }
+          recordGlobalRecent(gameType, packOrCategory, live.items.map((x) => x.answer));
+        } else if (gameType === 'gk_math' && Array.isArray(live.questions)) {
+          if (live.questions.length < desiredCount) {
+            const used = new Set(live.questions.map((x) => String(x.question || '').trim().toUpperCase()));
+            const fill = getAvailableGkDeck(
+              packOrCategory || 'Location & World Mix',
+              locationId,
+              true,
+              desiredCount * 2,
+              [...mergedExcludeSet, ...used]
+            ).filter((x) => !used.has(String(x.question || '').trim().toUpperCase()));
+            live.questions = [...live.questions, ...fill].slice(0, desiredCount);
+          }
+          recordGlobalRecent(gameType, packOrCategory, live.questions.map((x) => x.question));
+        }
+        return { source: `${resolvedAi.provider}_live`, ...live };
+      }
     } catch (err) {
       const reason = err?.status ? `HTTP ${err.status}` : err?.code || err?.name || 'REQUEST_FAILED';
       console.warn(`${resolvedAi.provider} live fallback to smart composer (${reason})`);
     }
   }
 
-  const excludeSet = normalizeExcludeSet(excludeAnswers);
+  const excludeSet = mergedExcludeSet;
   const query = `${cleanPrompt} ${packOrCategory} ${categoryLabel} ${themeId} ${locationId} ${ageGroups.join(' ')}`.toLowerCase();
   const wantsIndianMovies = /\b(indian|india|desi|bollywood|hindi|tollywood|telugu|kollywood|tamil|south indian|kannada|malayalam|sandalwood|mollywood)\b/i.test(query);
   const wantsMovies = wantsIndianMovies || /\b(movie|movies|film|films|cinema|hollywood|disney|pixar|blockbuster)\b/i.test(query);
@@ -3052,19 +3201,20 @@ export async function generateDynamicDeck({
     if (query.includes('holiday') && item.pack === 'holidays') { weight += 6; matched = true; }
     if (query.includes('rebus') && item.pack === 'rebus') { weight += 8; matched = true; }
     const ansKey = String(item.answer || '').trim().toUpperCase();
-    if (ansKey && excludeSet.has(ansKey)) weight -= 30;
+    if (ansKey && excludeSet.has(ansKey)) weight -= 1000;
     return { item, weight, matched };
   };
 
   if (gameType === 'icon_puzzle') {
     const scoredAll = ICON_PUZZLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
     const matchedOnly = scoredAll.filter((x) => x.matched);
-    const chosen = matchedOnly.length >= desiredCount ? matchedOnly : scoredAll;
-    const rawItems = chosen.slice(0, desiredCount).map((x, idx) => ({
-      ...x.item,
+    const chosen = dedupeByAnswer((matchedOnly.length >= desiredCount ? matchedOnly : scoredAll).map((x) => x.item));
+    const rawItems = chosen.slice(0, desiredCount).map((item, idx) => ({
+      ...item,
       id: `dyn-ic-${Date.now()}-${idx}`
     }));
     const items = await enrichIconPuzzleDeck(rawItems);
+    recordGlobalRecent(gameType, packOrCategory, items.map((x) => x.answer));
     const label = cleanPrompt
       ? `Custom: ${cleanPrompt}`
       : categoryLabel && packOrCategory !== 'all'
@@ -3075,10 +3225,12 @@ export async function generateDynamicDeck({
 
   if (gameType === 'word_scramble') {
     const scored = WORD_SCRAMBLE_BANK.map(scoreItem).sort((a, b) => b.weight - a.weight);
-    const items = scored.slice(0, desiredCount).map((x, idx) => ({
-      ...x.item,
+    const unique = dedupeByAnswer(scored.map((x) => x.item));
+    const items = unique.slice(0, desiredCount).map((item, idx) => ({
+      ...item,
       id: `dyn-ws-${Date.now()}-${idx}`
     }));
+    recordGlobalRecent(gameType, packOrCategory, items.map((x) => x.answer));
     const label = cleanPrompt
       ? `Custom: ${cleanPrompt}`
       : categoryLabel && packOrCategory !== 'all'
@@ -3088,8 +3240,8 @@ export async function generateDynamicDeck({
   }
 
   if (gameType === 'gk_math') {
-    const pool = getAvailableGkDeck(packOrCategory || 'Location & World Mix', locationId, true);
-    const baseSeed = crypto.randomInt(10, 900);
+    const pool = getAvailableGkDeck(packOrCategory || 'Location & World Mix', locationId, true, 0, excludeSet);
+    const baseSeed = crypto.randomInt(10, 9000);
     const promptWords = cleanPrompt
       ? cleanPrompt.toLowerCase().split(/\W+/).filter((x) => x.length >= 2)
       : [];
@@ -3106,6 +3258,7 @@ export async function generateDynamicDeck({
         for (const w of promptWords) {
           if (hay.includes(w)) score += 10;
         }
+        if (excludeSet.has(String(q.question || '').trim().toUpperCase())) score -= 1000;
         return { q, score, tie: Math.random() };
       };
       let scored = pool.map(scoreGk);
@@ -3135,10 +3288,18 @@ export async function generateDynamicDeck({
         selected.push(orderedPool[gkIdx++ % orderedPool.length]);
       }
     }
+    recordGlobalRecent(gameType, packOrCategory, selected.map((x) => x.question));
     return {
       source: 'smart_composer',
       label: cleanPrompt ? `Custom GK: ${cleanPrompt}` : `Dynamic ${locationId.toUpperCase()} GK + Math`,
       questions: selected
+    };
+  }
+
+  if (gameType === 'treasure') {
+    return {
+      source: 'smart_composer',
+      ...generateRandomizedTreasureHunt(desiredCount, cleanPrompt)
     };
   }
 
@@ -3398,12 +3559,14 @@ async function callAiStructured({
     in: 'India'
   };
   const desiredCount = clampRoundCount(count, 10);
+  const requestCount = Math.min(34, desiredCount + 4);
   const excludeSet = normalizeExcludeSet(excludeAnswers);
   const excludeNote =
     excludeAnswers.length > 0
       ? `\nANTI-REPEAT RULE (CRITICAL): Do NOT repeat or reuse any of these previously played answers/questions: ${excludeAnswers.slice(-50).join(', ')}. Invent completely fresh, different items!`
       : '';
-  const contextLine = `Audience Location: ${regionNames[locationId] || 'United States'}. Theme: ${themeId}. Ages: ${ageGroups.join(', ')}. ${
+  const themeNote = themeId && themeId !== 'studio' ? ` Holiday/Event Theme: ${themeId}.` : '';
+  const contextLine = `Audience Location: ${regionNames[locationId] || 'United States'}.${themeNote} Ages: ${ageGroups.join(', ')}. ${
     promptText ? `Category / Prompt: "${promptText}".` : 'Generate a fresh, family-friendly round!'
   } Random freshness seed: ${crypto.randomInt(1000, 99999)}.${excludeNote}`;
 
@@ -3414,34 +3577,35 @@ async function callAiStructured({
   let spec = '';
   if (gameType === 'icon_puzzle' && wantsRebus) {
     spec = [
-      `Return valid JSON only: {"items":[{"roundTitle":"Visual Wordplay · Say What You See","prompt":"short visual cue instruction","hint":"helpful clue","answer":"UPPERCASE PHRASE","acceptedAnswers":["lowercase"],"rebusLayout":{"type":"stacked"|"between"|"spaced"|"vertical"|"inside","top":"","bottom":"","left":"","center":"","right":"","word":""}}]}.`,
-      `Generate exactly ${desiredCount} clever, unmistakable "Say What You See" visual wordplay (Rebus) puzzles.`,
-      `LAYOUT RULES (populate ONLY the fields for the chosen type):`,
-      `- "stacked": top word above bottom word (e.g. top:"STAND", bottom:"I" -> "I UNDERSTAND"; top:"MIND", bottom:"MATTER" -> "MIND OVER MATTER").`,
-      `- "between": center word between left & right (e.g. left:"YOU", center:"JUST", right:"ME" -> "JUST BETWEEN YOU AND ME"; left:"LINE", center:"READ", right:"LINE" -> "READ BETWEEN THE LINES").`,
-      `- "spaced": word with stretched spacing (e.g. word:"TIME" -> "LONG TIME"; word:"OPEN" -> "WIDE OPEN").`,
-      `- "vertical": word written vertically top-to-bottom (e.g. word:"TOWN" -> "DOWNTOWN"; word:"WATER" -> "WATERFALL").`,
-      `- "inside": center word inside a box with right word outside (e.g. center:"BOX", right:"THINK" -> "THINK OUTSIDE THE BOX").`,
-      `Vary the layout types across the ${desiredCount} puzzles. Every puzzle must be genuinely solvable and clever!`
+      `Return valid JSON only: {"items":[{"roundTitle":"Visual Wordplay · Say What You See","prompt":"short visual cue instruction","hint":"helpful clue WITHOUT repeating the answer words","answer":"UPPERCASE PHRASE","acceptedAnswers":["lowercase"],"rebusLayout":{"type":"stacked"|"between"|"spaced"|"vertical"|"inside","top":"","bottom":"","left":"","center":"","right":"","word":""}}]}.`,
+      `Generate exactly ${requestCount} clever, unmistakable "Say What You See" visual wordplay (Rebus) puzzles.`,
+      `LAYOUT RULES (CRITICAL — NEVER spell the spatial word like OVER/UNDER/BETWEEN/OUTSIDE/ABOVE/INSIDE literally in the layout!):`,
+      `- "stacked": top word above bottom word implies OVER or UNDER (e.g. top:"STAND", bottom:"I" -> "I UNDERSTAND"; top:"MIND", bottom:"MATTER" -> "MIND OVER MATTER"; top:"YOU", bottom:"THE LAW" -> "ABOVE THE LAW"). NEVER put "OVER"/"UNDER"/"ABOVE" in top or bottom!`,
+      `- "between": center word sitting between left & right implies BETWEEN or IN THE MIDDLE (e.g. left:"YOU", center:"JUST", right:"ME" -> "JUST BETWEEN YOU AND ME"; left:"LINES", center:"READ", right:"LINES" -> "READ BETWEEN THE LINES").`,
+      `- "spaced": single word with wide spacing implies LONG or WIDE (e.g. word:"TIME" -> "LONG TIME"; word:"OPEN" -> "WIDE OPEN").`,
+      `- "vertical": single word written vertically top-to-bottom implies DOWN or FALLING (e.g. word:"TOWN" -> "DOWNTOWN"; word:"WATER" -> "WATERFALL").`,
+      `- "inside": "center" is drawn INSIDE a box and "right" sits OUTSIDE the box (e.g. center:"BOX", right:"THINK" -> "THINK OUTSIDE THE BOX").`,
+      `Vary the layout types across the puzzles. Never put the full answer text literally inside the layout!`
     ].join('\n');
   } else if (gameType === 'icon_puzzle') {
     spec = [
       `Return valid JSON only: {"items":[{"roundTitle":"string","prompt":"3 emojis joined with  +  ","hint":"short helpful clue without giving away the title","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase","short alias"],"wikiActors":["Exact_English_Wikipedia_Page_Title"],"wikiPoster":"Exact_English_Wikipedia_Article_Title","wikiPortrait":"","year":"2022","industry":"Hindi · Bollywood"}]}.`,
-      `Generate exactly ${desiredCount} clever, universally recognizable emoji/icon picture puzzles.`,
+      `Generate exactly ${requestCount} clever, universally recognizable emoji/icon picture puzzles strictly matching the requested Category / Prompt.`,
       `STRICT RULES FOR ICON PUZZLES:`,
       `1) "prompt" MUST contain ONLY 2 to 4 specific emojis joined with "  +  " (ZERO English letters, ZERO answer words, and avoid generic filler like 🎬, 🎥, 📽️, 🇮🇳).`,
-      `2) For MOVIES (especially Indian cinema: Bollywood/Hindi, Telugu/Tollywood, Tamil/Kollywood, Kannada, Malayalam, or Hollywood/Disney): pick iconic, well-known blockbusters and use literal title wordplay or unmistakable signature props/plot icons (e.g. "🔥  +  💧  +  🕺" for RRR, "🪵  +  🪓  +  🔥" for PUSHPA, "🚂  +  🌻  +  💑" for DDLJ, "⛏️  +  🥇  +  👑" for KGF).`,
-      `3) For live-action movies, populate "wikiActors" with 1-2 exact English Wikipedia page titles of the lead cast (e.g. ["Prabhas","Anushka_Shetty"] or ["Shah_Rukh_Khan","Kajol"]) and "wikiPoster" with the exact English Wikipedia article title of the film (e.g. "Baahubali:_The_Beginning", "RRR_(film)", "Dilwale_Dulhania_Le_Jayenge"). Leave "wikiActors" empty for animated movies or non-movie puzzles.`,
-      `4) For actors or fictional characters, populate "wikiPortrait" with their exact English Wikipedia page title (e.g. "Rajinikanth", "Spider-Man").`,
-      `5) No duplicate answers. Include common short aliases in "acceptedAnswers" (e.g. "ddlj", "k3g", "znmd", "kgf").`
+      `2) Stay 100% strictly inside the requested category (e.g. if Telugu Movies, ONLY Telugu films; if Bollywood, ONLY Hindi films; if Actors, ONLY real actors/celebrities).`,
+      `3) For live-action movies, populate "wikiActors" with 1-2 exact English Wikipedia page titles of the lead cast and "wikiPoster" with the exact English Wikipedia article title of the film. Leave "wikiActors" empty for animated movies or non-movie puzzles.`,
+      `4) For actors or fictional characters, populate "wikiPortrait" with their exact English Wikipedia page title.`,
+      `5) No duplicate answers. Include common short aliases in "acceptedAnswers".`
     ].join('\n');
   } else if (gameType === 'word_scramble') {
-    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles with unique answers.`;
+    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${requestCount} fun single-word scramble puzzles strictly matching the requested Category / Prompt with unique answers.`;
   } else if (gameType === 'gk_math') {
-    spec = `Return valid JSON only: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified, fresh trivia questions.`;
+    spec = `Return valid JSON only: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${requestCount} verified, fresh trivia questions strictly matching the requested category.`;
   } else if (gameType === 'treasure') {
+    const clueCount = Math.max(3, Math.min(8, desiredCount));
     spec =
-      'Return valid JSON only: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 treasure hunt stops.';
+      `Return valid JSON only: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate ${clueCount} unique treasure hunt stops.`;
   } else {
     return null;
   }
@@ -3596,6 +3760,16 @@ async function callAiStructured({
           ((rl.type === 'spaced' || rl.type === 'vertical') && cleanLayout.word) ||
           (rl.type === 'inside' && cleanLayout.center && cleanLayout.right);
         if (!validLayout) continue;
+        // Reject spoiled layouts that literally spell the answer or spatial prepositions
+        const layoutTokens = [cleanLayout.top, cleanLayout.bottom, cleanLayout.left, cleanLayout.center, cleanLayout.right, cleanLayout.word]
+          .filter(Boolean)
+          .map((t) => t.toUpperCase());
+        const joinedNorm = layoutTokens.join(' ').replace(/[^A-Z0-9 ]/g, '').trim();
+        const ansNorm = answer.replace(/[^A-Z0-9 ]/g, '').trim();
+        if (joinedNorm === ansNorm) continue;
+        if (rl.type === 'stacked' && /\b(OVER|UNDER|ABOVE|BELOW)\b/.test(joinedNorm)) continue;
+        if (rl.type === 'between' && /\b(BETWEEN|MIDDLE)\b/.test(joinedNorm)) continue;
+        if (rl.type === 'inside' && /\b(INSIDE|OUTSIDE)\b/.test(joinedNorm)) continue;
         seenAnswers.add(answer);
         cleaned.push({
           id: `ai-reb-${Date.now()}-${cleaned.length}`,

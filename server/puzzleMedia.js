@@ -184,6 +184,85 @@ async function runWithConcurrency(items, concurrency, fn) {
   return results;
 }
 
+// Opaque token -> { url, buffer?, contentType? } (prevents Wikimedia filename spoilers & 429 bursts)
+const mediaUrlToToken = new Map();
+const mediaTokenStore = new Map();
+const MAX_MEDIA_TOKENS = 1200;
+const MAX_CACHED_BLOBS = 180;
+let cachedBlobCount = 0;
+
+function registerMediaProxyUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  if (rawUrl.startsWith('/api/media/')) return rawUrl;
+  let token = mediaUrlToToken.get(rawUrl);
+  if (!token) {
+    // Deterministic 16-char opaque hex token from URL (no filename leaked!)
+    let h1 = 0xdeadbeef ^ rawUrl.length;
+    let h2 = 0x41c6ce57 ^ rawUrl.length;
+    for (let i = 0; i < rawUrl.length; i++) {
+      const ch = rawUrl.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    token = (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    if (mediaTokenStore.size >= MAX_MEDIA_TOKENS) {
+      const oldest = mediaTokenStore.keys().next().value;
+      if (oldest !== undefined) {
+        const entry = mediaTokenStore.get(oldest);
+        if (entry?.buffer) cachedBlobCount = Math.max(0, cachedBlobCount - 1);
+        mediaUrlToToken.delete(entry?.url);
+        mediaTokenStore.delete(oldest);
+      }
+    }
+    mediaUrlToToken.set(rawUrl, token);
+    mediaTokenStore.set(token, { url: rawUrl, buffer: null, contentType: null });
+  }
+  return `/api/media/${token}`;
+}
+
+export async function fetchProxiedMedia(token) {
+  const clean = String(token || '').replace(/[^a-f0-9]/gi, '').slice(0, 32);
+  const entry = mediaTokenStore.get(clean);
+  if (!entry) return null;
+  if (entry.buffer) {
+    return { buffer: entry.buffer, contentType: entry.contentType || 'image/jpeg' };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const resp = await fetch(entry.url, {
+      headers: { 'User-Agent': WIKI_USER_AGENT, Accept: 'image/*' },
+      signal: controller.signal
+    });
+    if (!resp.ok) return null;
+    const contentType = resp.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.startsWith('image/')) return null;
+    const arrBuf = await resp.arrayBuffer();
+    const buffer = Buffer.from(arrBuf);
+    if (buffer.length > 0 && buffer.length <= 2 * 1024 * 1024) {
+      if (cachedBlobCount >= MAX_CACHED_BLOBS) {
+        for (const [k, v] of mediaTokenStore.entries()) {
+          if (v.buffer) {
+            v.buffer = null;
+            cachedBlobCount = Math.max(0, cachedBlobCount - 1);
+            if (cachedBlobCount < MAX_CACHED_BLOBS) break;
+          }
+        }
+      }
+      entry.buffer = buffer;
+      entry.contentType = contentType;
+      cachedBlobCount++;
+    }
+    return { buffer, contentType };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Enriches an array of icon puzzle items with real Actor Portraits (as non-spoiler clues)
  * and official Movie/Character Posters (for dramatic Reveal or frosted Mystery Poster clues).
@@ -218,22 +297,24 @@ export async function enrichIconPuzzleDeck(items) {
     ]);
 
     const clueImages = [];
-    const validActorUrls = actorUrls.filter(Boolean);
+    const validActorUrls = actorUrls.filter(Boolean).map(registerMediaProxyUrl).filter(Boolean);
+    const proxiedPoster = registerMediaProxyUrl(posterUrl);
+    const proxiedPortrait = registerMediaProxyUrl(portraitUrl);
 
     if (validActorUrls.length > 0) {
       // Live-action movie: show Lead Actor portrait(s) as crisp visual clues!
       validActorUrls.forEach((url) => {
         clueImages.push({ url, caption: 'Cast Clue', style: 'portrait' });
       });
-    } else if (portraitUrl) {
+    } else if (proxiedPortrait) {
       // Actor or Character puzzle: show blurred mystery portrait so it doesn't instantly give it away
-      clueImages.push({ url: portraitUrl, caption: 'Mystery Picture', style: 'blurred_poster' });
-    } else if (posterUrl) {
+      clueImages.push({ url: proxiedPortrait, caption: 'Mystery Picture', style: 'blurred_poster' });
+    } else if (proxiedPoster) {
       // Animated / Poster-only movie: show blurred mystery poster (hides title text!)
-      clueImages.push({ url: posterUrl, caption: 'Mystery Poster', style: 'blurred_poster' });
+      clueImages.push({ url: proxiedPoster, caption: 'Mystery Poster', style: 'blurred_poster' });
     }
 
-    const revealPosterUrl = posterUrl || portraitUrl || validActorUrls[0] || undefined;
+    const revealPosterUrl = proxiedPoster || proxiedPortrait || validActorUrls[0] || undefined;
 
     if (clueImages.length === 0 && !revealPosterUrl) {
       return item;

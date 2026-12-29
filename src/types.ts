@@ -82,6 +82,7 @@ export interface PuzzleCardItem {
   hint?: string;
   kidsHint?: string;
   answer: string;
+  seenKey?: string;
   acceptedAnswers: string[];
   media?: {
     clueImages?: Array<{

@@ -1897,9 +1897,8 @@ export function TVHostView({
               type="button"
               className="btn btn-primary btn-lg"
               onClick={() => {
-                const next = wordRushIndex + 1;
-                setWordRushIndex(next);
-                send({ type: 'word_rush_start', roundIndex: next });
+                setWordRushIndex((prev) => prev + 1);
+                send({ type: 'word_rush_start' });
               }}
             >
               <Play size={17} /> Start 45s Sprint

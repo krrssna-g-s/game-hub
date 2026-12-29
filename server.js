@@ -15,11 +15,13 @@ import {
   generateDynamicDeck,
   generateDynamicVaultMission,
   generateDynamicWordRack,
+  generateRandomizedTreasureHunt,
   getAvailableGkDeck,
   getAvailableIconPuzzleDeck,
   getAvailableWordScrambleDeck,
   hasEffectiveAiConfig
 } from './server/contentBank.js';
+import { fetchProxiedMedia } from './server/puzzleMedia.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -220,6 +222,9 @@ function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
     aiConfigOwnerWs: null,
     hostRemoteWs: null,
     seenAnswers: new Set(), // Cross-round & cross-session anti-repeat history
+    mathSeedOffset: crypto.randomInt(10, 99999), // Unique per-room math sprint seed
+    usedWordRushIndices: new Set(), // Prevents consecutive identical Word Rush racks
+    scoredGkQuestions: new Set(), // Prevents gk_prev double-scoring exploit
     playerTokens: new Map(), // playerId -> secret token (never broadcast)
     playerSockets: new Map(), // playerId -> active WebSocket
     playerLockouts: new Map(), // playerId -> lockoutUntil timestamp
@@ -429,18 +434,19 @@ function getRoomAgeGroups(roomWrapper) {
 
 function pickGkQuestionForRoom(roomWrapper) {
   const gk = roomWrapper.state.gkMath;
+  const seedBase = Number(roomWrapper.mathSeedOffset) || crypto.randomInt(10, 99999);
   if (gk.mode === 'math') {
-    return generateDeterministicMathQuestion(gk.index + 1);
+    return generateDeterministicMathQuestion(seedBase + gk.index + 1);
   }
   const deck =
     roomWrapper.gkDeck.length > 0
       ? roomWrapper.gkDeck
-      : getAvailableGkDeck('Location & World Mix', roomWrapper.state.locationId, false);
+      : getAvailableGkDeck('Location & World Mix', roomWrapper.state.locationId, true);
   if (gk.mode === 'gk' || gk.sourceMode !== 'available') {
     return deck[gk.index % deck.length];
   }
   if (gk.index % 2 === 1) {
-    return generateDeterministicMathQuestion(Math.floor(gk.index / 2) + 1);
+    return generateDeterministicMathQuestion(seedBase + Math.floor(gk.index / 2) + 1);
   }
   return deck[Math.floor(gk.index / 2) % deck.length];
 }
@@ -502,9 +508,26 @@ function drawNextTambolaBall(roomWrapper) {
   return true;
 }
 
+const seenKeyToAnswer = new Map(); // opaque sk_<hash> -> UPPERCASE answer (max 5000)
+
+function getOpaqueSeenKey(answer) {
+  const clean = String(answer || '').trim().toUpperCase();
+  if (!clean) return undefined;
+  const key = `sk_${crypto.createHash('sha256').update(clean).digest('hex').slice(0, 12)}`;
+  if (!seenKeyToAnswer.has(key)) {
+    if (seenKeyToAnswer.size >= 5000) {
+      const oldest = seenKeyToAnswer.keys().next().value;
+      if (oldest !== undefined) seenKeyToAnswer.delete(oldest);
+    }
+    seenKeyToAnswer.set(key, clean);
+  }
+  return key;
+}
+
 function redactPuzzleItem(item, revealed, showHint) {
   if (!item) return null;
-  if (revealed) return item;
+  const seenKey = getOpaqueSeenKey(item.answer);
+  if (revealed) return seenKey ? { ...item, seenKey } : item;
   const { answer: _a, acceptedAnswers: _aa, hint, kidsHint, media, ...rest } = item;
   let safeMedia;
   if (media) {
@@ -513,6 +536,7 @@ function redactPuzzleItem(item, revealed, showHint) {
   }
   return {
     ...rest,
+    ...(seenKey ? { seenKey } : {}),
     ...(safeMedia ? { media: safeMedia } : {}),
     ...(showHint && hint !== undefined ? { hint } : {}),
     ...(showHint && kidsHint !== undefined ? { kidsHint } : {})
@@ -745,6 +769,19 @@ for (const line of WORD_RUSH_BASE_WORDS) {
   }
 }
 
+for (const extraWord of [
+  'PASTRY', 'STOMP', 'ROAST', 'SPORT', 'STORM', 'STORY', 'STRAP', 'STAMP', 'SMART',
+  'STEAM', 'STREAM', 'MASTER', 'PASTOR', 'PARTS', 'PORTS', 'POSTS', 'SPOTS', 'STOPS',
+  'TRAPS', 'TARPS', 'RATES', 'TEARS', 'STARE', 'PASTRIES', 'ROASTS', 'GARDEN', 'ISLAND',
+  'CASTLE', 'COAST', 'SCORE', 'PLANET', 'PLANT', 'PLATE', 'STONE', 'BRIGHT', 'BRAIN',
+  'TRAIN', 'NIGHT', 'OCEAN', 'SUMMER', 'DREAM', 'TREASURE', 'TRADE', 'MUSIC', 'DANCE',
+  'WINTER', 'FAMILY', 'SPACE', 'CRATE', 'STORE', 'PARTY', 'TEAM', 'STAR', 'MORE',
+  'SNOW', 'TONE', 'RAIN', 'LION', 'NAIL', 'FILM', 'SOIL', 'NOTE', 'MINE', 'SAND', 'IDEA',
+  'REST', 'READ', 'RING', 'LINE', 'ROAD', 'WAVE', 'STOMPS', 'SPORTS', 'STORMS', 'STRAPS'
+]) {
+  WORD_RUSH_DICT.add(extraWord);
+}
+
 function isValidEnglishWord(word) {
   if (typeof word !== 'string' || word.length < 3 || word.length > 16) return false;
   const upper = word.toUpperCase();
@@ -764,8 +801,10 @@ function isValidEnglishWord(word) {
 function recordSeenAnswers(roomWrapper, entries = []) {
   if (!roomWrapper.seenAnswers) roomWrapper.seenAnswers = new Set();
   for (const raw of entries) {
-    const clean = sanitizeText(raw, 120).toUpperCase();
-    if (clean) roomWrapper.seenAnswers.add(clean);
+    const trimmed = sanitizeText(raw, 120);
+    if (!trimmed) continue;
+    const resolved = trimmed.startsWith('sk_') ? (seenKeyToAnswer.get(trimmed) || '') : trimmed.toUpperCase();
+    if (resolved) roomWrapper.seenAnswers.add(resolved);
   }
   while (roomWrapper.seenAnswers.size > 300) {
     const first = roomWrapper.seenAnswers.values().next().value;
@@ -945,7 +984,16 @@ async function applyDeckSource(roomWrapper, {
 
   if (gameType === 'word_rush') {
     if (sourceMode === 'available') {
-      const idx = crypto.randomInt(0, WORD_RUSH_ROUNDS.length);
+      if (!roomWrapper.usedWordRushIndices) roomWrapper.usedWordRushIndices = new Set();
+      if (roomWrapper.usedWordRushIndices.size >= WORD_RUSH_ROUNDS.length) {
+        roomWrapper.usedWordRushIndices.clear();
+      }
+      const availableIdx = [];
+      for (let i = 0; i < WORD_RUSH_ROUNDS.length; i++) {
+        if (!roomWrapper.usedWordRushIndices.has(i)) availableIdx.push(i);
+      }
+      const idx = availableIdx[crypto.randomInt(0, availableIdx.length)];
+      roomWrapper.usedWordRushIndices.add(idx);
       const r = WORD_RUSH_ROUNDS[idx];
       state.wordRush.letters = r.letters;
       state.wordRush.themeHint = r.themeHint;
@@ -1193,6 +1241,17 @@ app.get('/api/invites/:code/calendar.ics', (req, res) => {
   res.send(ics);
 });
 
+// Cached opaque image proxy (prevents Wikimedia filename spoilers & 429 bursts)
+app.get('/api/media/:token', rateLimit(360), async (req, res) => {
+  const result = await fetchProxiedMedia(req.params.token);
+  if (!result) {
+    return res.status(404).end();
+  }
+  res.setHeader('Content-Type', result.contentType);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(result.buffer);
+});
+
 // ============================================================
 // Native Smart TV HTTP Room Bridge (Roku BrightScript / SceneGraph)
 // Shares the exact same live rooms Map with WebSocket phones!
@@ -1206,13 +1265,34 @@ app.post('/api/tv/rooms', rateLimit(30), (req, res) => {
   if (!wrapper.tvHttpToken) {
     wrapper.tvHttpToken = crypto.randomBytes(16).toString('hex');
   }
+  if (Array.isArray(req.body?.excludeAnswers) && req.body.excludeAnswers.length > 0) {
+    recordSeenAnswers(wrapper, req.body.excludeAnswers.slice(-150));
+  }
   wrapper.lastActivityAt = Date.now();
   const joinUrl = `${CANONICAL_ORIGIN}/play?room=${encodeURIComponent(wrapper.state.code)}`;
   res.status(201).json({
     code: wrapper.state.code,
     tvToken: wrapper.tvHttpToken,
     joinUrl,
-    state: wrapper.state,
+    state: {
+      ...wrapper.state,
+      iconPuzzle: {
+        ...wrapper.state.iconPuzzle,
+        currentItem: redactPuzzleItem(wrapper.state.iconPuzzle.currentItem, wrapper.state.iconPuzzle.revealed, wrapper.state.iconPuzzle.showHint)
+      },
+      wordScramble: {
+        ...wrapper.state.wordScramble,
+        currentItem: redactPuzzleItem(wrapper.state.wordScramble.currentItem, wrapper.state.wordScramble.revealed, wrapper.state.wordScramble.showHint)
+      },
+      gkMath: {
+        ...wrapper.state.gkMath,
+        question: redactGkQuestion(wrapper.state.gkMath.question, wrapper.state.gkMath.revealed, wrapper.state.gkMath.showHint)
+      },
+      vault: {
+        ...wrapper.state.vault,
+        targetCode: wrapper.state.vault.unlocked ? wrapper.state.vault.targetCode : '****'
+      }
+    },
     serverTime: Date.now()
   });
 });
@@ -1223,11 +1303,18 @@ app.get('/api/tv/rooms/:code/state', rateLimit(180), (req, res) => {
   if (!wrapper) {
     return res.status(404).json({ error: 'Room not found', code: 'ROOM_NOT_FOUND' });
   }
+  const token = String(req.headers['x-tv-token'] || '');
+  const isAuthedTv = Boolean(wrapper.tvHttpToken && token === wrapper.tvHttpToken);
   wrapper.lastActivityAt = Date.now();
-  const rokuIconItem = wrapper.state.iconPuzzle?.currentItem
+  const rawIconItem = redactPuzzleItem(
+    wrapper.state.iconPuzzle?.currentItem,
+    isAuthedTv && wrapper.state.iconPuzzle?.revealed,
+    wrapper.state.iconPuzzle?.showHint
+  );
+  const rokuIconItem = rawIconItem
     ? {
-        ...wrapper.state.iconPuzzle.currentItem,
-        prompt: String(wrapper.state.iconPuzzle.currentItem.prompt || '').replace(
+        ...rawIconItem,
+        prompt: String(rawIconItem.prompt || '').replace(
           /\{\{\s*([a-z0-9_]+)\s*\}\}/gi,
           (_, key) => key.replace(/_/g, ' ').toUpperCase()
         )
@@ -1239,6 +1326,22 @@ app.get('/api/tv/rooms/:code/state', rateLimit(180), (req, res) => {
       iconPuzzle: {
         ...wrapper.state.iconPuzzle,
         currentItem: rokuIconItem
+      },
+      wordScramble: {
+        ...wrapper.state.wordScramble,
+        currentItem: redactPuzzleItem(
+          wrapper.state.wordScramble?.currentItem,
+          isAuthedTv && wrapper.state.wordScramble?.revealed,
+          wrapper.state.wordScramble?.showHint
+        )
+      },
+      gkMath: {
+        ...wrapper.state.gkMath,
+        question: redactGkQuestion(
+          wrapper.state.gkMath?.question,
+          isAuthedTv && wrapper.state.gkMath?.revealed,
+          wrapper.state.gkMath?.showHint
+        )
       },
       vault: {
         ...wrapper.state.vault,
@@ -1272,12 +1375,22 @@ app.post('/api/tv/rooms/:code/action', rateLimit(120), async (req, res) => {
       state.activeGame = gameId;
       state.roomLocked = gameId !== 'lobby';
       if (gameId === 'icon_puzzle' || gameId === 'word_scramble' || gameId === 'gk_math') {
+        const defaultPack = gameId === 'gk_math' ? 'Location & World Mix' : 'regional';
+        const sourceMode = ['available', 'dynamic_ai', 'custom_prompt'].includes(req.body?.sourceMode)
+          ? req.body.sourceMode
+          : 'available';
+        if (gameId === 'gk_math') {
+          wrapper.mathSeedOffset = crypto.randomInt(10, 99999);
+          wrapper.scoredGkQuestions = new Set();
+        }
         await applyDeckSource(wrapper, {
           gameType: gameId,
-          sourceMode: 'available',
-          packOrCategory: sanitizeText(req.body?.packOrCategory || 'regional', 40),
+          sourceMode,
+          packOrCategory: sanitizeText(req.body?.packOrCategory || defaultPack, 40),
+          promptText: sanitizeText(req.body?.promptText || '', 240),
           puzzleCount: Math.max(3, Math.min(30, Number(req.body?.puzzleCount) || 10)),
-          shuffle: true
+          shuffle: true,
+          excludeAnswers: Array.isArray(req.body?.excludeAnswers) ? req.body.excludeAnswers : []
         });
       } else if (gameId === 'buzzer') {
         armBuzzerForRound(state);
@@ -1295,28 +1408,48 @@ app.post('/api/tv/rooms/:code/action', rateLimit(120), async (req, res) => {
         };
       }
     } else if (type === 'icon_next' || type === 'icon_prev') {
-      const dir = type === 'icon_next' ? 1 : -1;
       const len = Math.max(1, wrapper.iconDeck.length);
-      state.iconPuzzle.index = (state.iconPuzzle.index + dir + len) % len;
-      state.iconPuzzle.currentItem = wrapper.iconDeck[state.iconPuzzle.index] || null;
-      state.iconPuzzle.revealed = false;
-      state.iconPuzzle.showHint = false;
-      state.iconPuzzle.solvedBy = null;
-      armBuzzerForRound(state);
+      if (type === 'icon_next' && state.iconPuzzle.index >= len - 1) {
+        await applyDeckSource(wrapper, {
+          gameType: 'icon_puzzle',
+          sourceMode: state.iconPuzzle.sourceMode || 'available',
+          packOrCategory: state.iconPuzzle.deckId || 'regional',
+          puzzleCount: len,
+          shuffle: true
+        });
+      } else {
+        const nextIdx = type === 'icon_next' ? Math.min(len - 1, state.iconPuzzle.index + 1) : Math.max(0, state.iconPuzzle.index - 1);
+        state.iconPuzzle.index = nextIdx;
+        state.iconPuzzle.currentItem = wrapper.iconDeck[nextIdx] || null;
+        state.iconPuzzle.revealed = false;
+        state.iconPuzzle.showHint = false;
+        state.iconPuzzle.solvedBy = null;
+        armBuzzerForRound(state);
+      }
     } else if (type === 'icon_toggle_hint') {
       state.iconPuzzle.showHint = !state.iconPuzzle.showHint;
     } else if (type === 'icon_reveal') {
       state.iconPuzzle.revealed = !state.iconPuzzle.revealed;
       if (state.iconPuzzle.revealed) state.buzzer.status = 'locked';
     } else if (type === 'scramble_next' || type === 'scramble_prev') {
-      const dir = type === 'scramble_next' ? 1 : -1;
       const len = Math.max(1, wrapper.scrambleDeck.length);
-      state.wordScramble.index = (state.wordScramble.index + dir + len) % len;
-      state.wordScramble.currentItem = wrapper.scrambleDeck[state.wordScramble.index] || null;
-      state.wordScramble.revealed = false;
-      state.wordScramble.showHint = false;
-      state.wordScramble.solvedBy = null;
-      armBuzzerForRound(state);
+      if (type === 'scramble_next' && state.wordScramble.index >= len - 1) {
+        await applyDeckSource(wrapper, {
+          gameType: 'word_scramble',
+          sourceMode: state.wordScramble.sourceMode || 'available',
+          packOrCategory: state.wordScramble.deckId || 'regional',
+          puzzleCount: len,
+          shuffle: true
+        });
+      } else {
+        const nextIdx = type === 'scramble_next' ? Math.min(len - 1, state.wordScramble.index + 1) : Math.max(0, state.wordScramble.index - 1);
+        state.wordScramble.index = nextIdx;
+        state.wordScramble.currentItem = wrapper.scrambleDeck[nextIdx] || null;
+        state.wordScramble.revealed = false;
+        state.wordScramble.showHint = false;
+        state.wordScramble.solvedBy = null;
+        armBuzzerForRound(state);
+      }
     } else if (type === 'scramble_toggle_hint') {
       state.wordScramble.showHint = !state.wordScramble.showHint;
     } else if (type === 'scramble_reveal') {
@@ -1543,6 +1676,9 @@ wss.on('connection', (ws) => {
         ws._role = 'host';
         wrapper.lastActivityAt = Date.now();
         wrapper.sockets.add(ws);
+        if (Array.isArray(msg.excludeAnswers) && msg.excludeAnswers.length > 0) {
+          recordSeenAnswers(wrapper, msg.excludeAnswers);
+        }
         ws.send(JSON.stringify({ type: 'attached', role: 'host', code: wrapper.state.code }));
         broadcastRoom(wrapper);
         return;
@@ -1582,6 +1718,9 @@ wss.on('connection', (ws) => {
         wrapper.hostRemoteWs = ws;
         ws._isHostRemote = true;
         wrapper.sockets.add(ws);
+        if (Array.isArray(msg.excludeAnswers) && msg.excludeAnswers.length > 0) {
+          recordSeenAnswers(wrapper, msg.excludeAnswers);
+        }
 
         const hostName = sanitizeText(msg.hostName, 40) || 'Mobile Host';
         const refereeOnly = Boolean(msg.refereeOnly);
@@ -1825,31 +1964,33 @@ wss.on('connection', (ws) => {
 
         if (msg.type === 'set_location' && ALLOWED_LOCATIONS.has(msg.locationId)) {
           state.locationId = msg.locationId;
-          // Refresh regional decks cleanly when host switches location in Lobby
-          if (state.iconPuzzle.sourceMode === 'available' && state.iconPuzzle.deckId === 'regional') {
+          // Only refresh the currently active game's deck if the host changes location mid-game
+          // (never fire 3 AI calls / burn 30 unseen cards into seenAnswers while sitting in the lobby).
+          if (state.activeGame === 'icon_puzzle' && state.iconPuzzle.sourceMode === 'available' && state.iconPuzzle.deckId === 'regional') {
             await applyDeckSource(currentRoom, {
               gameType: 'icon_puzzle',
               sourceMode: 'available',
               packOrCategory: 'regional',
               puzzleCount: state.iconPuzzle.totalItems || 10,
+              aiConfig: currentRoom.aiConfig || null,
               shuffle: true
             });
-          }
-          if (state.wordScramble.sourceMode === 'available' && state.wordScramble.deckId === 'regional') {
+          } else if (state.activeGame === 'word_scramble' && state.wordScramble.sourceMode === 'available' && state.wordScramble.deckId === 'regional') {
             await applyDeckSource(currentRoom, {
               gameType: 'word_scramble',
               sourceMode: 'available',
               packOrCategory: 'regional',
               puzzleCount: state.wordScramble.totalItems || 10,
+              aiConfig: currentRoom.aiConfig || null,
               shuffle: true
             });
-          }
-          if (state.gkMath.sourceMode === 'available') {
+          } else if (state.activeGame === 'gk_math' && state.gkMath.sourceMode === 'available') {
             await applyDeckSource(currentRoom, {
               gameType: 'gk_math',
               sourceMode: 'available',
               packOrCategory: state.gkMath.category || 'Location & World Mix',
               puzzleCount: 10,
+              aiConfig: currentRoom.aiConfig || null,
               shuffle: true
             });
           }
@@ -1873,6 +2014,11 @@ wss.on('connection', (ws) => {
 
           if (!['buzzer', 'icon_puzzle', 'word_scramble', 'gk_math'].includes(gameId)) {
             resetBuzzerState(currentRoom);
+          }
+
+          if (gameId === 'gk_math') {
+            currentRoom.mathSeedOffset = crypto.randomInt(10, 99999);
+            currentRoom.scoredGkQuestions = new Set();
           }
 
           if (['icon_puzzle', 'word_scramble', 'gk_math', 'word_rush', 'vault'].includes(gameId)) {
@@ -1931,52 +2077,11 @@ wss.on('connection', (ws) => {
               p.tambolaMarked = [];
             });
           } else if (gameId === 'treasure') {
-            if (!Array.isArray(state.treasure.clues) || state.treasure.clues.length === 0) {
-              state.treasure.clues = [
-                {
-                  step: 1,
-                  hidingSpot: 'Under a living-room couch cushion',
-                  hint: 'Where everyone sits to watch the big screen, lift the soft square where lost coins have been.',
-                  kidsHint: 'Look under a soft cushion on the couch!',
-                  hintStyle: 'Rhyme',
-                  unlockCode: '104'
-                },
-                {
-                  step: 2,
-                  hidingSpot: 'Behind the TV remote or media stand',
-                  hint: 'I change every channel with buttons in rows; peek right beside where the movie glow shows.',
-                  kidsHint: 'Check right next to the TV remote!',
-                  hintStyle: 'Rhyme',
-                  unlockCode: '218'
-                },
-                {
-                  step: 3,
-                  hidingSpot: 'Inside or beside a bookshelf',
-                  hint: 'Silent adventures stand tall in a line—search near the stories to find the next sign.',
-                  kidsHint: 'Look by the books on the shelf!',
-                  hintStyle: 'Rhyme',
-                  unlockCode: '352'
-                },
-                {
-                  step: 4,
-                  hidingSpot: 'Near the front door shoe rack',
-                  hint: 'Pairs wait in order before you go out; check by the laces to figure this out.',
-                  kidsHint: 'Look near the shoes by the front door!',
-                  hintStyle: 'Rhyme',
-                  unlockCode: '476'
-                },
-                {
-                  step: 5,
-                  hidingSpot: 'On or beside the kitchen fridge',
-                  hint: 'Cold treats and magnets live here every day—claim the grand prize where the snacks always stay!',
-                  kidsHint: 'Check the front or side of the fridge!',
-                  hintStyle: 'Rhyme',
-                  unlockCode: '590'
-                }
-              ];
-              state.treasure.title = 'Quick Living-Room Treasure Hunt';
-              state.treasure.venue = 'House';
-            }
+            const desiredClues = Math.max(3, Math.min(8, Number(msg.puzzleCount) || 5));
+            const hunt = generateRandomizedTreasureHunt(desiredClues, sanitizeText(msg.promptText, 120));
+            state.treasure.clues = hunt.clues;
+            state.treasure.title = hunt.title;
+            state.treasure.venue = hunt.venue;
             state.treasure.active = true;
             state.treasure.winnerName = null;
             state.players.forEach((p) => {
@@ -2040,6 +2145,10 @@ wss.on('connection', (ws) => {
           const sourceMode = ['available', 'dynamic_ai', 'custom_prompt'].includes(msg.sourceMode)
             ? msg.sourceMode
             : 'available';
+          if (gameType === 'gk_math') {
+            currentRoom.mathSeedOffset = crypto.randomInt(10, 99999);
+            currentRoom.scoredGkQuestions = new Set();
+          }
           await applyDeckSource(currentRoom, {
             gameType,
             sourceMode,
@@ -2047,6 +2156,7 @@ wss.on('connection', (ws) => {
             promptText: sanitizeText(msg.promptText, 240),
             puzzleCount: Number(msg.puzzleCount) || 10,
             apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
+            aiConfig: sanitizeAiConfig(msg.aiConfig) || currentRoom.aiConfig || null,
             shuffle: Boolean(msg.shuffle),
             excludeAnswers: Array.isArray(msg.excludeAnswers) ? msg.excludeAnswers : []
           });
@@ -2099,9 +2209,25 @@ wss.on('connection', (ws) => {
 
         // ---- ICON PUZZLES NAVIGATION & ON-DEMAND HINT ----
         if (msg.type === 'icon_next' || msg.type === 'icon_prev') {
-          const dir = msg.type === 'icon_next' ? 1 : -1;
           const len = Math.max(1, currentRoom.iconDeck.length);
-          state.iconPuzzle.index = (state.iconPuzzle.index + dir + len) % len;
+          if (msg.type === 'icon_next') {
+            if (state.iconPuzzle.index + 1 >= len) {
+              await applyDeckSource(currentRoom, {
+                gameType: 'icon_puzzle',
+                sourceMode: state.iconPuzzle.sourceMode || 'available',
+                packOrCategory: state.iconPuzzle.deckId || 'regional',
+                promptText: state.iconPuzzle.customPrompt || '',
+                puzzleCount: state.iconPuzzle.totalItems || 10,
+                aiConfig: currentRoom.aiConfig || null,
+                shuffle: true
+              });
+              broadcastRoom(currentRoom, { kind: 'deck_refreshed', gameType: 'icon_puzzle' });
+              return;
+            }
+            state.iconPuzzle.index += 1;
+          } else {
+            state.iconPuzzle.index = Math.max(0, state.iconPuzzle.index - 1);
+          }
           state.iconPuzzle.currentItem = currentRoom.iconDeck[state.iconPuzzle.index] || null;
           state.iconPuzzle.revealed = false;
           state.iconPuzzle.showHint = false;
@@ -2132,9 +2258,25 @@ wss.on('connection', (ws) => {
 
         // ---- WORD SCRAMBLE NAVIGATION & ON-DEMAND HINT ----
         if (msg.type === 'scramble_next' || msg.type === 'scramble_prev') {
-          const dir = msg.type === 'scramble_next' ? 1 : -1;
           const len = Math.max(1, currentRoom.scrambleDeck.length);
-          state.wordScramble.index = (state.wordScramble.index + dir + len) % len;
+          if (msg.type === 'scramble_next') {
+            if (state.wordScramble.index + 1 >= len) {
+              await applyDeckSource(currentRoom, {
+                gameType: 'word_scramble',
+                sourceMode: state.wordScramble.sourceMode || 'available',
+                packOrCategory: state.wordScramble.deckId || 'regional',
+                promptText: state.wordScramble.customPrompt || '',
+                puzzleCount: state.wordScramble.totalItems || 10,
+                aiConfig: currentRoom.aiConfig || null,
+                shuffle: true
+              });
+              broadcastRoom(currentRoom, { kind: 'deck_refreshed', gameType: 'word_scramble' });
+              return;
+            }
+            state.wordScramble.index += 1;
+          } else {
+            state.wordScramble.index = Math.max(0, state.wordScramble.index - 1);
+          }
           state.wordScramble.currentItem = currentRoom.scrambleDeck[state.wordScramble.index] || null;
           state.wordScramble.revealed = false;
           state.wordScramble.showHint = false;
@@ -2223,8 +2365,30 @@ wss.on('connection', (ws) => {
         if (msg.type === 'gk_mode') {
           const mode = ['mixed', 'gk', 'math'].includes(msg.mode) ? msg.mode : 'mixed';
           state.gkMath.mode = mode;
-          state.gkMath.index = 0;
-          state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+          currentRoom.mathSeedOffset = crypto.randomInt(10, 99999);
+          if (mode !== 'math') {
+            // Avoid repeating Q#1 when switching back to GK/Mixed: advance past already-shown index or fetch fresh unseen deck
+            const nextIdx = state.gkMath.index + 1;
+            if (nextIdx >= Math.max(1, currentRoom.gkDeck.length)) {
+              await applyDeckSource(currentRoom, {
+                gameType: 'gk_math',
+                sourceMode: state.gkMath.sourceMode || 'available',
+                packOrCategory: state.gkMath.category || 'Location & World Mix',
+                promptText: state.gkMath.customPrompt || '',
+                puzzleCount: Math.max(6, currentRoom.gkDeck.length || 10),
+                aiConfig: currentRoom.aiConfig || null,
+                shuffle: true
+              });
+              state.gkMath.mode = mode;
+              state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+            } else {
+              state.gkMath.index = nextIdx;
+              state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+            }
+          } else {
+            state.gkMath.index = 0;
+            state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+          }
           state.gkMath.showHint = false;
           state.gkMath.revealed = false;
           state.gkMath.answers = {};
@@ -2235,8 +2399,28 @@ wss.on('connection', (ws) => {
         }
 
         if (msg.type === 'gk_next' || msg.type === 'gk_prev') {
-          const dir = msg.type === 'gk_next' ? 1 : -1;
-          state.gkMath.index = Math.max(0, state.gkMath.index + dir);
+          if (msg.type === 'gk_next') {
+            const nextIdx = state.gkMath.index + 1;
+            if (state.gkMath.mode !== 'math' && nextIdx >= Math.max(1, currentRoom.gkDeck.length)) {
+              const savedMode = state.gkMath.mode;
+              await applyDeckSource(currentRoom, {
+                gameType: 'gk_math',
+                sourceMode: state.gkMath.sourceMode || 'available',
+                packOrCategory: state.gkMath.category || 'Location & World Mix',
+                promptText: state.gkMath.customPrompt || '',
+                puzzleCount: Math.max(6, currentRoom.gkDeck.length || 10),
+                aiConfig: currentRoom.aiConfig || null,
+                shuffle: true
+              });
+              state.gkMath.mode = savedMode;
+              state.gkMath.question = pickGkQuestionForRoom(currentRoom);
+              broadcastRoom(currentRoom, { kind: 'deck_refreshed', gameType: 'gk_math' });
+              return;
+            }
+            state.gkMath.index = nextIdx;
+          } else {
+            state.gkMath.index = Math.max(0, state.gkMath.index - 1);
+          }
           state.gkMath.question = pickGkQuestionForRoom(currentRoom);
           state.gkMath.showHint = false;
           state.gkMath.revealed = false;
@@ -2303,8 +2487,18 @@ wss.on('connection', (ws) => {
             clearTimeout(currentRoom.wordRushTimer);
             currentRoom.wordRushTimer = null;
           }
-          const roundIdx = Math.max(0, Number(msg.roundIndex) || 0) % WORD_RUSH_ROUNDS.length;
-          const round = WORD_RUSH_ROUNDS[roundIdx];
+          if (!currentRoom.usedWordRushIndices) currentRoom.usedWordRushIndices = new Set();
+          const availableIndices = WORD_RUSH_ROUNDS.map((_, i) => i).filter(
+            (i) => !currentRoom.usedWordRushIndices.has(i)
+          );
+          let round;
+          if (availableIndices.length > 0) {
+            const pickedIdx = availableIndices[crypto.randomInt(0, availableIndices.length)];
+            currentRoom.usedWordRushIndices.add(pickedIdx);
+            round = WORD_RUSH_ROUNDS[pickedIdx];
+          } else {
+            round = generateDynamicWordRack();
+          }
           state.wordRush.letters = round.letters;
           state.wordRush.themeHint = round.themeHint;
           state.wordRush.showHint = false;
@@ -2571,7 +2765,8 @@ wss.on('connection', (ws) => {
         const q = state.gkMath.question;
         if (!q || state.gkMath.revealed || state.gkMath.answers[player.id]) return;
         const optionIndex = Number(msg.optionIndex);
-        const usesKids = Boolean(msg.usesKidsVariant) && Boolean(q.kidsVariant);
+        const isKidsPlayer = Array.isArray(player.ageGroups) && player.ageGroups.includes('kids');
+        const usesKids = Boolean(msg.usesKidsVariant) && Boolean(q.kidsVariant) && isKidsPlayer;
         const correctIdx = usesKids ? q.kidsVariant.correctIndex : q.correctIndex;
         const correct = optionIndex === correctIdx;
         const timeMs = Math.max(100, Date.now() - (state.gkMath.questionStartedAt || Date.now()));
@@ -2579,9 +2774,12 @@ wss.on('connection', (ws) => {
           optionIndex,
           correct,
           timeMs,
-          usesKidsVariant: Boolean(msg.usesKidsVariant)
+          usesKidsVariant: usesKids
         };
-        if (correct) {
+        if (!currentRoom.scoredGkQuestions) currentRoom.scoredGkQuestions = new Set();
+        const scoreKey = `${q.id}:${player.id}`;
+        if (correct && !currentRoom.scoredGkQuestions.has(scoreKey)) {
+          currentRoom.scoredGkQuestions.add(scoreKey);
           const speedBonus = Math.max(10, Math.round((15000 - Math.min(15000, timeMs)) / 150));
           player.score += 100 + speedBonus;
         }

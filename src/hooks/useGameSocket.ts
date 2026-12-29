@@ -14,19 +14,20 @@ function readSeenAnswers(): string[] {
     const raw = window.localStorage.getItem(SEEN_ANSWERS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(-150) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(-250) : [];
   } catch {
     return [];
   }
 }
 
 function appendSeenAnswer(value: string | undefined | null): void {
-  const clean = String(value || '').trim().toUpperCase();
+  const clean = String(value || '').trim();
   if (!clean) return;
+  const normalized = clean.startsWith('sk_') ? clean : clean.toUpperCase();
   try {
     const list = readSeenAnswers();
-    if (list.includes(clean)) return;
-    const next = [...list, clean].slice(-250);
+    if (list.includes(normalized)) return;
+    const next = [...list, normalized].slice(-250);
     window.localStorage.setItem(SEEN_ANSWERS_KEY, JSON.stringify(next));
   } catch {
     // ignore storage quota / private mode restrictions
@@ -95,21 +96,27 @@ export function useGameSocket() {
   const pendingPlayerJoinRef = useRef<Record<string, unknown> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Record played puzzle answers/questions locally so future sessions never repeat them
+  // Record played puzzle answers/questions locally ONLY during active games (never in lobby!)
+  // Uses opaque seenKey when unrevealed so skipped puzzles still count toward anti-repeat.
   useEffect(() => {
-    if (!roomState) return;
-    if (roomState.iconPuzzle?.currentItem?.answer) {
-      appendSeenAnswer(roomState.iconPuzzle.currentItem.answer);
+    if (!roomState || roomState.activeGame === 'lobby') return;
+    if (roomState.activeGame === 'icon_puzzle') {
+      const token = roomState.iconPuzzle?.currentItem?.answer || roomState.iconPuzzle?.currentItem?.seenKey;
+      if (token) appendSeenAnswer(token);
     }
-    if (roomState.wordScramble?.currentItem?.answer) {
-      appendSeenAnswer(roomState.wordScramble.currentItem.answer);
+    if (roomState.activeGame === 'word_scramble') {
+      const token = roomState.wordScramble?.currentItem?.answer || roomState.wordScramble?.currentItem?.seenKey;
+      if (token) appendSeenAnswer(token);
     }
-    if (roomState.gkMath?.question?.question) {
+    if (roomState.activeGame === 'gk_math' && roomState.gkMath?.question?.question) {
       appendSeenAnswer(roomState.gkMath.question.question);
     }
   }, [
+    roomState?.activeGame,
     roomState?.iconPuzzle?.currentItem?.answer,
+    roomState?.iconPuzzle?.currentItem?.seenKey,
     roomState?.wordScramble?.currentItem?.answer,
+    roomState?.wordScramble?.currentItem?.seenKey,
     roomState?.gkMath?.question?.question
   ]);
 
@@ -128,10 +135,16 @@ export function useGameSocket() {
     let outgoing = payload;
     if (payload.type === 'host_attach') {
       setLastError(null);
-      pendingHostAttachRef.current = payload;
+      if (!Array.isArray(payload.excludeAnswers)) {
+        outgoing = { ...payload, excludeAnswers: readSeenAnswers() };
+      }
+      pendingHostAttachRef.current = outgoing;
     } else if (payload.type === 'host_claim_room') {
       setLastError(null);
-      pendingHostClaimRef.current = payload;
+      if (!Array.isArray(payload.excludeAnswers)) {
+        outgoing = { ...payload, excludeAnswers: readSeenAnswers() };
+      }
+      pendingHostClaimRef.current = outgoing;
     } else if (payload.type === 'host_release_remote') {
       pendingHostClaimRef.current = null;
       setIsHostRemoteClaimed(false);

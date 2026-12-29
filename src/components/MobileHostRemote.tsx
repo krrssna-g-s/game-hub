@@ -1200,7 +1200,7 @@ export function BlindHostDrawer({ roomState, send, onOpenFullRemote }: BlindHost
           {/* Word Rush */}
           {game === 'word_rush' && (
             <div className="blind-btn-row">
-              <button type="button" className="btn btn-primary" onClick={() => send({ type: 'word_rush_start', roundIndex: Math.floor(Math.random() * 6) })}>
+              <button type="button" className="btn btn-primary" onClick={() => send({ type: 'word_rush_start' })}>
                 ⚡ Start 45s Sprint
               </button>
               <button type="button" className="btn" onClick={() => send({ type: 'word_rush_toggle_hint' })}>
