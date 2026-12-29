@@ -50,7 +50,7 @@ export const AI_PROVIDERS: {
     id: 'gemini',
     label: 'Google Gemini',
     shortLabel: 'Gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3-flash-preview',
     keyPlaceholder: 'AIza...'
   },
   {

@@ -7,6 +7,31 @@ export interface SocketEvent {
 }
 
 const PLAYER_SESSION_KEY = 'wooplio_player_session';
+const SEEN_ANSWERS_KEY = 'wooplio_seen_answers_v1';
+
+function readSeenAnswers(): string[] {
+  try {
+    const raw = window.localStorage.getItem(SEEN_ANSWERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(-150) : [];
+  } catch {
+    return [];
+  }
+}
+
+function appendSeenAnswer(value: string | undefined | null): void {
+  const clean = String(value || '').trim().toUpperCase();
+  if (!clean) return;
+  try {
+    const list = readSeenAnswers();
+    if (list.includes(clean)) return;
+    const next = [...list, clean].slice(-250);
+    window.localStorage.setItem(SEEN_ANSWERS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota / private mode restrictions
+  }
+}
 
 interface StoredPlayerSession {
   code?: string;
@@ -70,6 +95,24 @@ export function useGameSocket() {
   const pendingPlayerJoinRef = useRef<Record<string, unknown> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Record played puzzle answers/questions locally so future sessions never repeat them
+  useEffect(() => {
+    if (!roomState) return;
+    if (roomState.iconPuzzle?.currentItem?.answer) {
+      appendSeenAnswer(roomState.iconPuzzle.currentItem.answer);
+    }
+    if (roomState.wordScramble?.currentItem?.answer) {
+      appendSeenAnswer(roomState.wordScramble.currentItem.answer);
+    }
+    if (roomState.gkMath?.question?.question) {
+      appendSeenAnswer(roomState.gkMath.question.question);
+    }
+  }, [
+    roomState?.iconPuzzle?.currentItem?.answer,
+    roomState?.wordScramble?.currentItem?.answer,
+    roomState?.gkMath?.question?.question
+  ]);
+
   const showToast = useCallback((text: string, durationMs: number) => {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
@@ -96,6 +139,10 @@ export function useGameSocket() {
       setLastError(null);
       outgoing = withStoredPlayerToken(payload);
       pendingPlayerJoinRef.current = outgoing;
+    } else if (payload.type === 'start_game' || payload.type === 'load_content_source') {
+      if (!Array.isArray(payload.excludeAnswers)) {
+        outgoing = { ...payload, excludeAnswers: readSeenAnswers() };
+      }
     }
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {

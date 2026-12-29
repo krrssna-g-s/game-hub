@@ -526,6 +526,198 @@ export const ICON_PUZZLE_BANK = [
     acceptedAnswers: ['waterfall'],
     rebusLayout: { type: 'vertical', word: 'WATER' }
   },
+  {
+    id: 'reb-9',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'MIND is placed OVER MATTER',
+    answer: 'MIND OVER MATTER',
+    acceptedAnswers: ['mind over matter'],
+    rebusLayout: { type: 'stacked', top: 'MIND', bottom: 'MATTER' }
+  },
+  {
+    id: 'reb-10',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'SLEEP is placed UNDER COVER',
+    answer: 'UNDERCOVER',
+    acceptedAnswers: ['undercover', 'under cover'],
+    rebusLayout: { type: 'stacked', top: 'COVER', bottom: 'AGENT' }
+  },
+  {
+    id: 'reb-11',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'READING placed BETWEEN the words',
+    answer: 'READ BETWEEN THE LINES',
+    acceptedAnswers: ['read between the lines', 'reading between the lines'],
+    rebusLayout: { type: 'between', left: 'LINE', center: 'READ', right: 'LINE' }
+  },
+  {
+    id: 'reb-12',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the box',
+    hint: 'THINK is placed OUTSIDE the box',
+    answer: 'THINK OUTSIDE THE BOX',
+    acceptedAnswers: ['think outside the box', 'thinking outside the box'],
+    rebusLayout: { type: 'inside', center: 'BOX', right: 'THINK' }
+  },
+  {
+    id: 'reb-13',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the spacing',
+    hint: 'TIME is spread out / long',
+    answer: 'LONG TIME',
+    acceptedAnswers: ['long time', 'spread out time', 'space time'],
+    rebusLayout: { type: 'spaced', word: 'TIME' }
+  },
+  {
+    id: 'reb-14',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'MAN is placed OVERBOARD (OVER BOARD)',
+    answer: 'MAN OVERBOARD',
+    acceptedAnswers: ['man overboard'],
+    rebusLayout: { type: 'stacked', top: 'MAN', bottom: 'BOARD' }
+  },
+  {
+    id: 'reb-15',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'WORLD is placed UNDER GROUND',
+    answer: 'UNDERGROUND',
+    acceptedAnswers: ['underground', 'under ground'],
+    rebusLayout: { type: 'stacked', top: 'GROUND', bottom: 'WORLD' }
+  },
+  {
+    id: 'reb-16',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'SIX FEET is UNDER GROUND',
+    answer: 'SIX FEET UNDER',
+    acceptedAnswers: ['six feet under', '6 feet under'],
+    rebusLayout: { type: 'stacked', top: 'GROUND', bottom: '6 FEET' }
+  },
+  {
+    id: 'reb-17',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'THE LAW is placed ABOVE',
+    answer: 'ABOVE THE LAW',
+    acceptedAnswers: ['above the law'],
+    rebusLayout: { type: 'stacked', top: 'ABOVE', bottom: 'THE LAW' }
+  },
+  {
+    id: 'reb-18',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the middle word',
+    hint: 'CAUGHT right in the MIDDLE',
+    answer: 'CAUGHT IN THE MIDDLE',
+    acceptedAnswers: ['caught in the middle'],
+    rebusLayout: { type: 'between', left: 'LEFT', center: 'CAUGHT', right: 'RIGHT' }
+  },
+  {
+    id: 'reb-19',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the spacing',
+    hint: 'A very LONG OVERDUE or WIDE OPEN space',
+    answer: 'WIDE OPEN',
+    acceptedAnswers: ['wide open', 'open wide'],
+    rebusLayout: { type: 'spaced', word: 'OPEN' }
+  },
+  {
+    id: 'reb-20',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'GET is OVER IT',
+    answer: 'GET OVER IT',
+    acceptedAnswers: ['get over it'],
+    rebusLayout: { type: 'stacked', top: 'GET', bottom: 'IT' }
+  },
+  {
+    id: 'reb-21',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the direction of the word',
+    hint: 'DOWNTOWN — TOWN written straight down',
+    answer: 'DOWNTOWN',
+    acceptedAnswers: ['downtown', 'down town'],
+    rebusLayout: { type: 'vertical', word: 'TOWN' }
+  },
+  {
+    id: 'reb-22',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'WEATHER is placed OVER YOU (Under the Weather)',
+    answer: 'UNDER THE WEATHER',
+    acceptedAnswers: ['under the weather'],
+    rebusLayout: { type: 'stacked', top: 'WEATHER', bottom: 'YOU' }
+  },
+  {
+    id: 'reb-23',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at the direction of the word',
+    hint: 'FALLING STAR — STAR written vertically going down',
+    answer: 'FALLING STAR',
+    acceptedAnswers: ['falling star', 'shooting star'],
+    rebusLayout: { type: 'vertical', word: 'STAR' }
+  },
+  {
+    id: 'reb-24',
+    pack: 'rebus',
+    regions: ['us', 'global', 'ca', 'uk_eu', 'au', 'in'],
+    kind: 'rebus',
+    roundTitle: 'Visual Wordplay · Say What You See',
+    prompt: 'Look at top vs. bottom',
+    hint: 'WORK is OVER TIME',
+    answer: 'OVERTIME',
+    acceptedAnswers: ['overtime', 'over time'],
+    rebusLayout: { type: 'stacked', top: 'WORK', bottom: 'TIME' }
+  },
 
   // ---- HOLLYWOOD MOVIES ----
   {
@@ -2675,8 +2867,36 @@ function clampRoundCount(count, fallback = 10) {
   return Math.max(3, Math.min(30, Math.round(n)));
 }
 
-function selectDeckWithCount(primary, fallbackPool, count, shuffle) {
-  const orderedPrimary = shuffle ? shuffleArray(primary) : [...primary];
+export function hasEffectiveAiConfig(aiConfig = null, legacyApiKey = '') {
+  return Boolean(resolveEffectiveAiConfig(aiConfig, legacyApiKey));
+}
+
+function normalizeExcludeSet(excludeAnswers) {
+  const out = new Set();
+  if (!excludeAnswers) return out;
+  for (const val of excludeAnswers) {
+    const clean = String(val || '').trim().toUpperCase();
+    if (clean) out.add(clean);
+  }
+  return out;
+}
+
+function prioritizeUnseen(items, excludeSet, shuffle) {
+  const ordered = shuffle ? shuffleArray(items) : [...items];
+  if (!excludeSet || excludeSet.size === 0) return ordered;
+  const unseen = [];
+  const seen = [];
+  for (const item of ordered) {
+    const key = String(item?.answer || item?.question || '').trim().toUpperCase();
+    if (key && excludeSet.has(key)) seen.push(item);
+    else unseen.push(item);
+  }
+  return [...unseen, ...seen];
+}
+
+function selectDeckWithCount(primary, fallbackPool, count, shuffle, excludeAnswers = null) {
+  const excludeSet = normalizeExcludeSet(excludeAnswers);
+  const orderedPrimary = prioritizeUnseen(primary, excludeSet, shuffle);
   if (!count) return orderedPrimary;
   const target = clampRoundCount(count, 10);
   if (orderedPrimary.length >= target) {
@@ -2684,7 +2904,7 @@ function selectDeckWithCount(primary, fallbackPool, count, shuffle) {
   }
   // Top up from fallback pool without duplicates if host asked for more cards than this single pack holds
   const usedIds = new Set(orderedPrimary.map((x) => x.id));
-  const extra = (shuffle ? shuffleArray(fallbackPool) : [...fallbackPool]).filter((x) => !usedIds.has(x.id));
+  const extra = prioritizeUnseen(fallbackPool, excludeSet, shuffle).filter((x) => !usedIds.has(x.id));
   return [...orderedPrimary, ...extra].slice(0, target);
 }
 
@@ -2692,7 +2912,7 @@ const INDIAN_MOVIE_PACKS = new Set(['bollywood', 'telugu', 'tamil']);
 const GLOBAL_MOVIE_PACKS = new Set(['hollywood', 'disney', 'movies']);
 const ALL_MOVIE_PACKS = new Set(['bollywood', 'telugu', 'tamil', 'hollywood', 'disney', 'movies']);
 
-export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
+export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10, excludeAnswers = null) {
   const regionalPool = filterByLocation(ICON_PUZZLE_BANK, locationId);
   let base;
   let fallbackPool = regionalPool.length > 0 ? regionalPool : ICON_PUZZLE_BANK;
@@ -2713,10 +2933,10 @@ export function getAvailableIconPuzzleDeck(packId = 'regional', locationId = 'us
     }
   }
   const primary = base.length > 0 ? base : fallbackPool;
-  return selectDeckWithCount(primary, fallbackPool, count, shuffle);
+  return selectDeckWithCount(primary, fallbackPool, count, shuffle, excludeAnswers);
 }
 
-export function getAvailableWordScrambleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10) {
+export function getAvailableWordScrambleDeck(packId = 'regional', locationId = 'us', shuffle = true, count = 10, excludeAnswers = null) {
   const regionalPool = filterByLocation(WORD_SCRAMBLE_BANK, locationId);
   let base;
   if (!packId || packId === 'all') {
@@ -2728,10 +2948,10 @@ export function getAvailableWordScrambleDeck(packId = 'regional', locationId = '
     base = WORD_SCRAMBLE_BANK.filter((it) => it.pack === packId);
   }
   const primary = base.length > 0 ? base : regionalPool;
-  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : WORD_SCRAMBLE_BANK, count, shuffle);
+  return selectDeckWithCount(primary, regionalPool.length > 0 ? regionalPool : WORD_SCRAMBLE_BANK, count, shuffle, excludeAnswers);
 }
 
-export function getAvailableGkDeck(category = 'Location & World Mix', locationId = 'us', shuffle = false, count = 0) {
+export function getAvailableGkDeck(category = 'Location & World Mix', locationId = 'us', shuffle = false, count = 0, excludeAnswers = null) {
   const regionalPool = filterByLocation(VERIFIED_GK_BANK, locationId);
   let base;
   if (!category || category === 'Location & World Mix' || category === 'All Topics') {
@@ -2742,7 +2962,7 @@ export function getAvailableGkDeck(category = 'Location & World Mix', locationId
     base = regionalPool.filter((q) => q.category === category);
   }
   const result = base.length > 0 ? [...base] : [...regionalPool];
-  const ordered = shuffle ? shuffleArray(result) : result;
+  const ordered = prioritizeUnseen(result, normalizeExcludeSet(excludeAnswers), shuffle);
   return count ? ordered.slice(0, clampRoundCount(count, 10)) : ordered;
 }
 
@@ -2772,23 +2992,27 @@ export async function generateDynamicDeck({
   locationId = 'us',
   ageGroups = ['kids', 'teens', 'adults'],
   apiKey = '',
-  aiConfig = null
+  aiConfig = null,
+  excludeAnswers = []
 }) {
   const resolvedAi = resolveEffectiveAiConfig(aiConfig, apiKey);
   const cleanPrompt = String(promptText || '').trim().slice(0, 240);
   const desiredCount = clampRoundCount(count, 10);
   const categoryLabel = PACK_LABEL_MAP[packOrCategory] || packOrCategory || '';
+  const excludeList = [...normalizeExcludeSet(excludeAnswers)].slice(-60);
 
   if (resolvedAi) {
     try {
       const live = await callAiStructured({
         aiConfig: resolvedAi,
         gameType,
+        packOrCategory,
         promptText: cleanPrompt || (categoryLabel ? `Category: ${categoryLabel}` : ''),
         count: desiredCount,
         themeId,
         locationId,
-        ageGroups
+        ageGroups,
+        excludeAnswers: excludeList
       });
       if (live) return { source: `${resolvedAi.provider}_live`, ...live };
     } catch (err) {
@@ -2797,6 +3021,7 @@ export async function generateDynamicDeck({
     }
   }
 
+  const excludeSet = normalizeExcludeSet(excludeAnswers);
   const query = `${cleanPrompt} ${packOrCategory} ${categoryLabel} ${themeId} ${locationId} ${ageGroups.join(' ')}`.toLowerCase();
   const wantsIndianMovies = /\b(indian|india|desi|bollywood|hindi|tollywood|telugu|kollywood|tamil|south indian|kannada|malayalam|sandalwood|mollywood)\b/i.test(query);
   const wantsMovies = wantsIndianMovies || /\b(movie|movies|film|films|cinema|hollywood|disney|pixar|blockbuster)\b/i.test(query);
@@ -2826,6 +3051,8 @@ export async function generateDynamicDeck({
     if (query.includes('kid') && item.pack === 'kids') { weight += 6; matched = true; }
     if (query.includes('holiday') && item.pack === 'holidays') { weight += 6; matched = true; }
     if (query.includes('rebus') && item.pack === 'rebus') { weight += 8; matched = true; }
+    const ansKey = String(item.answer || '').trim().toUpperCase();
+    if (ansKey && excludeSet.has(ansKey)) weight -= 30;
     return { item, weight, matched };
   };
 
@@ -2955,7 +3182,7 @@ function scrambleWordLetters(word) {
 const MAX_AI_RESPONSE_BYTES = 256 * 1024;
 
 const AI_PROVIDER_DEFAULTS = {
-  gemini: { model: 'gemini-2.5-flash', label: 'Gemini' },
+  gemini: { model: 'gemini-3-flash-preview', label: 'Gemini' },
   openai: { model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1', label: 'OpenAI' },
   anthropic: { model: 'claude-3-5-haiku-latest', label: 'Claude' },
   groq: { model: 'llama-3.3-70b-versatile', baseUrl: 'https://api.groq.com/openai/v1', label: 'Groq' },
@@ -3151,7 +3378,17 @@ function extractJsonObject(rawText) {
   }
 }
 
-async function callAiStructured({ aiConfig, gameType, promptText, count = 10, themeId, locationId, ageGroups }) {
+async function callAiStructured({
+  aiConfig,
+  gameType,
+  packOrCategory = '',
+  promptText,
+  count = 10,
+  themeId,
+  locationId,
+  ageGroups,
+  excludeAnswers = []
+}) {
   const regionNames = {
     us: 'United States',
     global: 'Global / International',
@@ -3161,12 +3398,33 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
     in: 'India'
   };
   const desiredCount = clampRoundCount(count, 10);
+  const excludeSet = normalizeExcludeSet(excludeAnswers);
+  const excludeNote =
+    excludeAnswers.length > 0
+      ? `\nANTI-REPEAT RULE (CRITICAL): Do NOT repeat or reuse any of these previously played answers/questions: ${excludeAnswers.slice(-50).join(', ')}. Invent completely fresh, different items!`
+      : '';
   const contextLine = `Audience Location: ${regionNames[locationId] || 'United States'}. Theme: ${themeId}. Ages: ${ageGroups.join(', ')}. ${
     promptText ? `Category / Prompt: "${promptText}".` : 'Generate a fresh, family-friendly round!'
-  }`;
+  } Random freshness seed: ${crypto.randomInt(1000, 99999)}.${excludeNote}`;
+
+  const wantsRebus =
+    gameType === 'icon_puzzle' &&
+    (packOrCategory === 'rebus' || /\b(rebus|say what you see|wordplay)\b/i.test(String(promptText || '')));
 
   let spec = '';
-  if (gameType === 'icon_puzzle') {
+  if (gameType === 'icon_puzzle' && wantsRebus) {
+    spec = [
+      `Return valid JSON only: {"items":[{"roundTitle":"Visual Wordplay · Say What You See","prompt":"short visual cue instruction","hint":"helpful clue","answer":"UPPERCASE PHRASE","acceptedAnswers":["lowercase"],"rebusLayout":{"type":"stacked"|"between"|"spaced"|"vertical"|"inside","top":"","bottom":"","left":"","center":"","right":"","word":""}}]}.`,
+      `Generate exactly ${desiredCount} clever, unmistakable "Say What You See" visual wordplay (Rebus) puzzles.`,
+      `LAYOUT RULES (populate ONLY the fields for the chosen type):`,
+      `- "stacked": top word above bottom word (e.g. top:"STAND", bottom:"I" -> "I UNDERSTAND"; top:"MIND", bottom:"MATTER" -> "MIND OVER MATTER").`,
+      `- "between": center word between left & right (e.g. left:"YOU", center:"JUST", right:"ME" -> "JUST BETWEEN YOU AND ME"; left:"LINE", center:"READ", right:"LINE" -> "READ BETWEEN THE LINES").`,
+      `- "spaced": word with stretched spacing (e.g. word:"TIME" -> "LONG TIME"; word:"OPEN" -> "WIDE OPEN").`,
+      `- "vertical": word written vertically top-to-bottom (e.g. word:"TOWN" -> "DOWNTOWN"; word:"WATER" -> "WATERFALL").`,
+      `- "inside": center word inside a box with right word outside (e.g. center:"BOX", right:"THINK" -> "THINK OUTSIDE THE BOX").`,
+      `Vary the layout types across the ${desiredCount} puzzles. Every puzzle must be genuinely solvable and clever!`
+    ].join('\n');
+  } else if (gameType === 'icon_puzzle') {
     spec = [
       `Return valid JSON only: {"items":[{"roundTitle":"string","prompt":"3 emojis joined with  +  ","hint":"short helpful clue without giving away the title","answer":"UPPERCASE ANSWER","acceptedAnswers":["lowercase","short alias"],"wikiActors":["Exact_English_Wikipedia_Page_Title"],"wikiPoster":"Exact_English_Wikipedia_Article_Title","wikiPortrait":"","year":"2022","industry":"Hindi · Bollywood"}]}.`,
       `Generate exactly ${desiredCount} clever, universally recognizable emoji/icon picture puzzles.`,
@@ -3178,9 +3436,9 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
       `5) No duplicate answers. Include common short aliases in "acceptedAnswers" (e.g. "ddlj", "k3g", "znmd", "kgf").`
     ].join('\n');
   } else if (gameType === 'word_scramble') {
-    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles.`;
+    spec = `Return valid JSON only: {"items":[{"roundTitle":"string","answer":"SINGLE UPPERCASE WORD 5-11 LETTERS","hint":"short helpful clue"}]}. Generate exactly ${desiredCount} fun single-word scramble puzzles with unique answers.`;
   } else if (gameType === 'gk_math') {
-    spec = `Return valid JSON only: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified trivia questions.`;
+    spec = `Return valid JSON only: {"questions":[{"category":"string","difficulty":"kids"|"teens"|"adults","question":"string","options":["A","B","C","D"],"correctIndex":0,"hint":"short clue","didYouKnow":"1-sentence verified fact","kidsVariant":{"question":"easier kids question","options":["A","B","C","D"],"correctIndex":0}}]}. Generate exactly ${desiredCount} verified, fresh trivia questions.`;
   } else if (gameType === 'treasure') {
     spec =
       'Return valid JSON only: {"title":"string","clues":[{"step":1,"hidingSpot":"safe spot","hint":"fun clue","kidsHint":"easier kids clue","hintStyle":"Rhyme"|"Emoji","unlockCode":"3-digit string"}]}. Generate 5 treasure hunt stops.';
@@ -3195,22 +3453,34 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
 
   try {
     if (aiConfig.provider === 'gemini') {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent`;
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        redirect: 'error',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': aiConfig.apiKey
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
-        })
-      });
-      if (!resp.ok) {
-        console.warn(`${aiConfig.provider} live request failed (HTTP ${resp.status})`);
+      const modelsToTry = aiConfig.model === 'gemini-3.1-flash-lite'
+        ? [aiConfig.model]
+        : [aiConfig.model, 'gemini-3.1-flash-lite'];
+      let resp = null;
+      for (const modelName of modelsToTry) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+        resp = await fetch(endpoint, {
+          method: 'POST',
+          redirect: 'error',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': aiConfig.apiKey
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.9,
+              thinkingConfig: { thinkingBudget: 0 }
+            }
+          })
+        });
+        if (resp.ok || ![404, 429, 503].includes(resp.status)) break;
+        try { await resp.body?.cancel?.(); } catch {}
+      }
+      if (!resp || !resp.ok) {
+        console.warn(`${aiConfig.provider} live request failed (HTTP ${resp?.status || 'ERR'})`);
         return null;
       }
       const json = await readBoundedJson(resp);
@@ -3228,7 +3498,7 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
         body: JSON.stringify({
           model: aiConfig.model,
           max_tokens: 4096,
-          temperature: 0.8,
+          temperature: 0.9,
           system: 'You are a family party game content generator. Always respond with valid JSON matching the requested schema and nothing else.',
           messages: [{ role: 'user', content: fullPrompt }]
         })
@@ -3256,7 +3526,7 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
       }
       const basePayload = {
         model: aiConfig.model,
-        temperature: 0.8,
+        temperature: 0.9,
         messages: [
           { role: 'system', content: 'You are a family party game content generator. Output strictly valid JSON.' },
           { role: 'user', content: fullPrompt }
@@ -3297,75 +3567,124 @@ async function callAiStructured({ aiConfig, gameType, promptText, count = 10, th
   if (gameType === 'icon_puzzle' && Array.isArray(parsed.items) && parsed.items.length > 0) {
     const seenAnswers = new Set();
     const cleaned = [];
+    const allowedRebusTypes = new Set(['stacked', 'between', 'spaced', 'vertical', 'inside']);
+
     for (let idx = 0; idx < parsed.items.length; idx++) {
       const it = parsed.items[idx];
       const answer = String(it?.answer || '').trim().toUpperCase().slice(0, 60);
-      if (!answer || seenAnswers.has(answer)) continue;
-      const cleanPrompt = sanitizeAiEmojiPrompt(it?.prompt);
-      if (!cleanPrompt) continue;
-      seenAnswers.add(answer);
+      if (!answer || seenAnswers.has(answer) || excludeSet.has(answer)) continue;
+
       const accepted = Array.isArray(it?.acceptedAnswers)
         ? it.acceptedAnswers.map((a) => String(a).trim().toLowerCase()).filter(Boolean)
         : [];
       if (!accepted.includes(answer.toLowerCase())) accepted.unshift(answer.toLowerCase());
-      cleaned.push({
-        id: `ai-ic-${Date.now()}-${cleaned.length}`,
-        kind: 'emoji_clue',
-        roundTitle: String(it?.roundTitle || `${providerLabel} Icon Puzzle`).slice(0, 70),
-        prompt: cleanPrompt,
-        hint: String(it?.hint || '').slice(0, 140),
-        answer,
-        acceptedAnswers: accepted,
-        wikiActors: Array.isArray(it?.wikiActors)
-          ? it.wikiActors.map((a) => String(a || '').trim()).filter(Boolean).slice(0, 2)
-          : [],
-        wikiPoster: String(it?.wikiPoster || '').trim().slice(0, 100),
-        wikiPortrait: String(it?.wikiPortrait || '').trim().slice(0, 100),
-        year: String(it?.year || '').trim().slice(0, 12),
-        industry: String(it?.industry || '').trim().slice(0, 40)
-      });
+
+      if (wantsRebus && it?.rebusLayout && allowedRebusTypes.has(it.rebusLayout.type)) {
+        const rl = it.rebusLayout;
+        const cleanLayout = {
+          type: rl.type,
+          ...(rl.top ? { top: String(rl.top).trim().slice(0, 24) } : {}),
+          ...(rl.bottom ? { bottom: String(rl.bottom).trim().slice(0, 24) } : {}),
+          ...(rl.left ? { left: String(rl.left).trim().slice(0, 20) } : {}),
+          ...(rl.center ? { center: String(rl.center).trim().slice(0, 20) } : {}),
+          ...(rl.right ? { right: String(rl.right).trim().slice(0, 20) } : {}),
+          ...(rl.word ? { word: String(rl.word).trim().slice(0, 18) } : {})
+        };
+        const validLayout =
+          (rl.type === 'stacked' && cleanLayout.top && cleanLayout.bottom) ||
+          (rl.type === 'between' && cleanLayout.left && cleanLayout.center && cleanLayout.right) ||
+          ((rl.type === 'spaced' || rl.type === 'vertical') && cleanLayout.word) ||
+          (rl.type === 'inside' && cleanLayout.center && cleanLayout.right);
+        if (!validLayout) continue;
+        seenAnswers.add(answer);
+        cleaned.push({
+          id: `ai-reb-${Date.now()}-${cleaned.length}`,
+          kind: 'rebus',
+          roundTitle: String(it?.roundTitle || 'Visual Wordplay · Say What You See').slice(0, 70),
+          prompt: String(it?.prompt || 'Say what you see').slice(0, 80),
+          hint: String(it?.hint || '').slice(0, 140),
+          answer,
+          acceptedAnswers: accepted,
+          rebusLayout: cleanLayout
+        });
+      } else {
+        const cleanPrompt = sanitizeAiEmojiPrompt(it?.prompt);
+        if (!cleanPrompt) continue;
+        seenAnswers.add(answer);
+        cleaned.push({
+          id: `ai-ic-${Date.now()}-${cleaned.length}`,
+          kind: 'emoji_clue',
+          roundTitle: String(it?.roundTitle || `${providerLabel} Icon Puzzle`).slice(0, 70),
+          prompt: cleanPrompt,
+          hint: String(it?.hint || '').slice(0, 140),
+          answer,
+          acceptedAnswers: accepted,
+          wikiActors: Array.isArray(it?.wikiActors)
+            ? it.wikiActors.map((a) => String(a || '').trim()).filter(Boolean).slice(0, 2)
+            : [],
+          wikiPoster: String(it?.wikiPoster || '').trim().slice(0, 100),
+          wikiPortrait: String(it?.wikiPortrait || '').trim().slice(0, 100),
+          year: String(it?.year || '').trim().slice(0, 12),
+          industry: String(it?.industry || '').trim().slice(0, 40)
+        });
+      }
       if (cleaned.length >= desiredCount) break;
     }
     if (cleaned.length === 0) return null;
-    const enrichedItems = await enrichIconPuzzleDeck(cleaned);
+    const enrichedItems = wantsRebus ? cleaned : await enrichIconPuzzleDeck(cleaned);
     return { label: promptText || `${providerLabel} Live Icons`, items: enrichedItems };
   }
 
   if (gameType === 'word_scramble' && Array.isArray(parsed.items) && parsed.items.length > 0) {
-    const items = parsed.items.slice(0, desiredCount).map((it, idx) => {
-      const ans = String(it.answer || 'PARTY').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 14) || 'PARTY';
-      return {
-        id: `gem-ws-${Date.now()}-${idx}`,
+    const seenWords = new Set();
+    const items = [];
+    for (const it of parsed.items) {
+      const ans = String(it?.answer || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 14);
+      if (ans.length < 4 || seenWords.has(ans) || excludeSet.has(ans)) continue;
+      seenWords.add(ans);
+      items.push({
+        id: `gem-ws-${Date.now()}-${items.length}`,
         kind: 'scramble',
-        roundTitle: String(it.roundTitle || 'AI Word Scramble').slice(0, 70),
+        roundTitle: String(it?.roundTitle || 'AI Word Scramble').slice(0, 70),
         prompt: scrambleWordLetters(ans),
-        hint: String(it.hint || '').slice(0, 140),
+        hint: String(it?.hint || '').slice(0, 140),
         answer: ans,
         acceptedAnswers: [ans.toLowerCase()]
-      };
-    });
+      });
+      if (items.length >= desiredCount) break;
+    }
+    if (items.length === 0) return null;
     return { label: promptText || `${providerLabel} Live Scrambles`, items };
   }
 
   if (gameType === 'gk_math' && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-    const questions = parsed.questions.slice(0, desiredCount).map((q, idx) => ({
-      id: `gem-gk-${Date.now()}-${idx}`,
-      category: String(q.category || 'Trivia').slice(0, 40),
-      difficulty: ['kids', 'teens', 'adults'].includes(q.difficulty) ? q.difficulty : 'teens',
-      question: String(q.question || '').slice(0, 220),
-      options: Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => String(o).slice(0, 100)) : ['A', 'B', 'C', 'D'],
-      correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
-      hint: String(q.hint || '').slice(0, 140),
-      didYouKnow: String(q.didYouKnow || '').slice(0, 240),
-      kidsVariant:
-        q.kidsVariant && Array.isArray(q.kidsVariant.options)
-          ? {
-              question: String(q.kidsVariant.question || '').slice(0, 200),
-              options: q.kidsVariant.options.slice(0, 4).map((o) => String(o).slice(0, 100)),
-              correctIndex: Math.max(0, Math.min(3, Number(q.kidsVariant.correctIndex) || 0))
-            }
-          : undefined
-    }));
+    const seenQ = new Set();
+    const questions = [];
+    for (const q of parsed.questions) {
+      const qText = String(q?.question || '').trim().slice(0, 220);
+      if (!qText || seenQ.has(qText.toUpperCase()) || excludeSet.has(qText.toUpperCase())) continue;
+      seenQ.add(qText.toUpperCase());
+      questions.push({
+        id: `gem-gk-${Date.now()}-${questions.length}`,
+        category: String(q.category || 'Trivia').slice(0, 40),
+        difficulty: ['kids', 'teens', 'adults'].includes(q.difficulty) ? q.difficulty : 'teens',
+        question: qText,
+        options: Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => String(o).slice(0, 100)) : ['A', 'B', 'C', 'D'],
+        correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
+        hint: String(q.hint || '').slice(0, 140),
+        didYouKnow: String(q.didYouKnow || '').slice(0, 240),
+        kidsVariant:
+          q.kidsVariant && Array.isArray(q.kidsVariant.options)
+            ? {
+                question: String(q.kidsVariant.question || '').slice(0, 200),
+                options: q.kidsVariant.options.slice(0, 4).map((o) => String(o).slice(0, 100)),
+                correctIndex: Math.max(0, Math.min(3, Number(q.kidsVariant.correctIndex) || 0))
+              }
+            : undefined
+      });
+      if (questions.length >= desiredCount) break;
+    }
+    if (questions.length === 0) return null;
     return { label: promptText || `${providerLabel} Live GK`, questions };
   }
 

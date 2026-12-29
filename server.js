@@ -17,7 +17,8 @@ import {
   generateDynamicWordRack,
   getAvailableGkDeck,
   getAvailableIconPuzzleDeck,
-  getAvailableWordScrambleDeck
+  getAvailableWordScrambleDeck,
+  hasEffectiveAiConfig
 } from './server/contentBank.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -218,6 +219,7 @@ function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
     aiConfig: null, // Volatile RAM only — never serialized to clients or persisted
     aiConfigOwnerWs: null,
     hostRemoteWs: null,
+    seenAnswers: new Set(), // Cross-round & cross-session anti-repeat history
     playerTokens: new Map(), // playerId -> secret token (never broadcast)
     playerSockets: new Map(), // playerId -> active WebSocket
     playerLockouts: new Map(), // playerId -> lockoutUntil timestamp
@@ -759,6 +761,19 @@ function isValidEnglishWord(word) {
   return false;
 }
 
+function recordSeenAnswers(roomWrapper, entries = []) {
+  if (!roomWrapper.seenAnswers) roomWrapper.seenAnswers = new Set();
+  for (const raw of entries) {
+    const clean = sanitizeText(raw, 120).toUpperCase();
+    if (clean) roomWrapper.seenAnswers.add(clean);
+  }
+  while (roomWrapper.seenAnswers.size > 300) {
+    const first = roomWrapper.seenAnswers.values().next().value;
+    if (first === undefined) break;
+    roomWrapper.seenAnswers.delete(first);
+  }
+}
+
 async function applyDeckSource(roomWrapper, {
   gameType,
   sourceMode = 'available',
@@ -767,16 +782,50 @@ async function applyDeckSource(roomWrapper, {
   puzzleCount = 10,
   apiKey = '',
   aiConfig = null,
-  shuffle = true
+  shuffle = true,
+  excludeAnswers = []
 }) {
   const state = roomWrapper.state;
   const safeCount = Math.max(3, Math.min(30, Math.round(Number(puzzleCount) || 10)));
   const effectiveAiConfig = aiConfig || roomWrapper.aiConfig || null;
+  if (Array.isArray(excludeAnswers) && excludeAnswers.length > 0) {
+    recordSeenAnswers(roomWrapper, excludeAnswers.slice(-150));
+  }
+  const excludeList = roomWrapper.seenAnswers ? [...roomWrapper.seenAnswers] : [];
+  const aiAvailable = hasEffectiveAiConfig(effectiveAiConfig, apiKey);
 
   if (gameType === 'icon_puzzle') {
-    if (sourceMode === 'available') {
-      const packId = packOrCategory || 'regional';
-      const rawDeck = getAvailableIconPuzzleDeck(packId, state.locationId, shuffle, safeCount);
+    const packId = packOrCategory || 'regional';
+    let loadedLive = false;
+    if (sourceMode !== 'available' || aiAvailable) {
+      const res = await generateDynamicDeck({
+        gameType: 'icon_puzzle',
+        mode: sourceMode === 'available' ? 'dynamic_ai' : sourceMode,
+        packOrCategory: packId,
+        promptText,
+        count: safeCount,
+        themeId: state.themeId,
+        locationId: state.locationId,
+        ageGroups: getRoomAgeGroups(roomWrapper),
+        apiKey,
+        aiConfig: effectiveAiConfig,
+        excludeAnswers: excludeList
+      });
+      if (Array.isArray(res.items) && res.items.length > 0 && (sourceMode !== 'available' || res.source?.endsWith('_live'))) {
+        roomWrapper.iconDeck = res.items;
+        const packMeta = ICON_PUZZLE_PACKS.find((p) => p.id === packId);
+        state.iconPuzzle.deckId = packId || sourceMode;
+        state.iconPuzzle.sourceMode = sourceMode;
+        state.iconPuzzle.sourceEngine = res.source;
+        state.iconPuzzle.sourceLabel =
+          sourceMode === 'available' && packMeta
+            ? `${packMeta.label} · Fresh AI (${res.items.length} puzzles)`
+            : `${res.label} (${res.items.length} puzzles)`;
+        loadedLive = true;
+      }
+    }
+    if (!loadedLive) {
+      const rawDeck = getAvailableIconPuzzleDeck(packId, state.locationId, shuffle, safeCount, excludeList);
       const deck = await enrichIconPuzzleDeck(rawDeck);
       roomWrapper.iconDeck = deck;
       const packMeta = ICON_PUZZLE_PACKS.find((p) => p.id === packId);
@@ -784,27 +833,8 @@ async function applyDeckSource(roomWrapper, {
       state.iconPuzzle.sourceMode = 'available';
       state.iconPuzzle.sourceEngine = 'curated';
       state.iconPuzzle.sourceLabel = `${packMeta?.label || 'Location Favorites'} (${deck.length} puzzles)`;
-    } else {
-      const res = await generateDynamicDeck({
-        gameType: 'icon_puzzle',
-        mode: sourceMode,
-        packOrCategory,
-        promptText,
-        count: safeCount,
-        themeId: state.themeId,
-        locationId: state.locationId,
-        ageGroups: getRoomAgeGroups(roomWrapper),
-        apiKey,
-        aiConfig: effectiveAiConfig
-      });
-      if (Array.isArray(res.items) && res.items.length > 0) {
-        roomWrapper.iconDeck = res.items;
-        state.iconPuzzle.deckId = packOrCategory || sourceMode;
-        state.iconPuzzle.sourceMode = sourceMode;
-        state.iconPuzzle.sourceEngine = res.source;
-        state.iconPuzzle.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
-      }
     }
+    recordSeenAnswers(roomWrapper, roomWrapper.iconDeck.map((it) => it?.answer));
     state.iconPuzzle.index = 0;
     state.iconPuzzle.revealed = false;
     state.iconPuzzle.showHint = false;
@@ -816,36 +846,45 @@ async function applyDeckSource(roomWrapper, {
   }
 
   if (gameType === 'word_scramble') {
-    if (sourceMode === 'available') {
-      const packId = packOrCategory || 'regional';
-      const deck = getAvailableWordScrambleDeck(packId, state.locationId, shuffle, safeCount);
-      roomWrapper.scrambleDeck = deck;
-      const packMeta = WORD_SCRAMBLE_PACKS.find((p) => p.id === packId);
-      state.wordScramble.deckId = packId;
-      state.wordScramble.sourceMode = 'available';
-      state.wordScramble.sourceEngine = 'curated';
-      state.wordScramble.sourceLabel = `${packMeta?.label || 'Location Favorites'} (${deck.length} puzzles)`;
-    } else {
+    const packId = packOrCategory || 'regional';
+    let loadedLive = false;
+    if (sourceMode !== 'available' || aiAvailable) {
       const res = await generateDynamicDeck({
         gameType: 'word_scramble',
-        mode: sourceMode,
-        packOrCategory,
+        mode: sourceMode === 'available' ? 'dynamic_ai' : sourceMode,
+        packOrCategory: packId,
         promptText,
         count: safeCount,
         themeId: state.themeId,
         locationId: state.locationId,
         ageGroups: getRoomAgeGroups(roomWrapper),
         apiKey,
-        aiConfig: effectiveAiConfig
+        aiConfig: effectiveAiConfig,
+        excludeAnswers: excludeList
       });
-      if (Array.isArray(res.items) && res.items.length > 0) {
+      if (Array.isArray(res.items) && res.items.length > 0 && (sourceMode !== 'available' || res.source?.endsWith('_live'))) {
         roomWrapper.scrambleDeck = res.items;
-        state.wordScramble.deckId = packOrCategory || sourceMode;
+        const packMeta = WORD_SCRAMBLE_PACKS.find((p) => p.id === packId);
+        state.wordScramble.deckId = packId || sourceMode;
         state.wordScramble.sourceMode = sourceMode;
         state.wordScramble.sourceEngine = res.source;
-        state.wordScramble.sourceLabel = `${res.label} (${res.items.length} puzzles)`;
+        state.wordScramble.sourceLabel =
+          sourceMode === 'available' && packMeta
+            ? `${packMeta.label} · Fresh AI (${res.items.length} puzzles)`
+            : `${res.label} (${res.items.length} puzzles)`;
+        loadedLive = true;
       }
     }
+    if (!loadedLive) {
+      const deck = getAvailableWordScrambleDeck(packId, state.locationId, shuffle, safeCount, excludeList);
+      roomWrapper.scrambleDeck = deck;
+      const packMeta = WORD_SCRAMBLE_PACKS.find((p) => p.id === packId);
+      state.wordScramble.deckId = packId;
+      state.wordScramble.sourceMode = 'available';
+      state.wordScramble.sourceEngine = 'curated';
+      state.wordScramble.sourceLabel = `${packMeta?.label || 'Location Favorites'} (${deck.length} puzzles)`;
+    }
+    recordSeenAnswers(roomWrapper, roomWrapper.scrambleDeck.map((it) => it?.answer));
     state.wordScramble.index = 0;
     state.wordScramble.revealed = false;
     state.wordScramble.showHint = false;
@@ -857,35 +896,43 @@ async function applyDeckSource(roomWrapper, {
   }
 
   if (gameType === 'gk_math') {
-    if (sourceMode === 'available') {
-      const cat = packOrCategory || 'Location & World Mix';
-      const deck = getAvailableGkDeck(cat, state.locationId, shuffle, safeCount);
-      roomWrapper.gkDeck = deck;
-      state.gkMath.category = cat;
-      state.gkMath.sourceMode = 'available';
-      state.gkMath.sourceEngine = 'curated';
-      state.gkMath.sourceLabel = `${cat} (${deck.length} verified + Math)`;
-    } else {
+    const cat = packOrCategory || 'Location & World Mix';
+    let loadedLive = false;
+    if (sourceMode !== 'available' || aiAvailable) {
       const res = await generateDynamicDeck({
         gameType: 'gk_math',
-        mode: sourceMode,
-        packOrCategory,
+        mode: sourceMode === 'available' ? 'dynamic_ai' : sourceMode,
+        packOrCategory: cat,
         promptText,
         count: safeCount,
         themeId: state.themeId,
         locationId: state.locationId,
         ageGroups: getRoomAgeGroups(roomWrapper),
         apiKey,
-        aiConfig: effectiveAiConfig
+        aiConfig: effectiveAiConfig,
+        excludeAnswers: excludeList
       });
-      if (Array.isArray(res.questions) && res.questions.length > 0) {
+      if (Array.isArray(res.questions) && res.questions.length > 0 && (sourceMode !== 'available' || res.source?.endsWith('_live'))) {
         roomWrapper.gkDeck = res.questions;
-        state.gkMath.category = packOrCategory || sourceMode;
+        state.gkMath.category = cat || sourceMode;
         state.gkMath.sourceMode = sourceMode;
         state.gkMath.sourceEngine = res.source;
-        state.gkMath.sourceLabel = `${res.label} (${res.questions.length} questions)`;
+        state.gkMath.sourceLabel =
+          sourceMode === 'available'
+            ? `${cat} · Fresh AI (${res.questions.length} questions)`
+            : `${res.label} (${res.questions.length} questions)`;
+        loadedLive = true;
       }
     }
+    if (!loadedLive) {
+      const deck = getAvailableGkDeck(cat, state.locationId, shuffle, safeCount, excludeList);
+      roomWrapper.gkDeck = deck;
+      state.gkMath.category = cat;
+      state.gkMath.sourceMode = 'available';
+      state.gkMath.sourceEngine = 'curated';
+      state.gkMath.sourceLabel = `${cat} (${deck.length} verified + Math)`;
+    }
+    recordSeenAnswers(roomWrapper, roomWrapper.gkDeck.map((q) => q?.question));
     state.gkMath.index = 0;
     state.gkMath.question = pickGkQuestionForRoom(roomWrapper);
     state.gkMath.showHint = false;
@@ -1839,7 +1886,8 @@ wss.on('connection', (ws) => {
               puzzleCount: Number(msg.puzzleCount) || 10,
               apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
               aiConfig: reqAiConfig,
-              shuffle: msg.shuffle !== false
+              shuffle: msg.shuffle !== false,
+              excludeAnswers: Array.isArray(msg.excludeAnswers) ? msg.excludeAnswers : []
             });
           } else if (gameId === 'buzzer') {
             resetBuzzerState(currentRoom);
@@ -1999,7 +2047,8 @@ wss.on('connection', (ws) => {
             promptText: sanitizeText(msg.promptText, 240),
             puzzleCount: Number(msg.puzzleCount) || 10,
             apiKey: typeof msg.apiKey === 'string' ? msg.apiKey.trim().slice(0, 120) : '',
-            shuffle: Boolean(msg.shuffle)
+            shuffle: Boolean(msg.shuffle),
+            excludeAnswers: Array.isArray(msg.excludeAnswers) ? msg.excludeAnswers : []
           });
           broadcastRoom(currentRoom, { kind: 'deck_loaded', gameType });
           return;
