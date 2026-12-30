@@ -1505,6 +1505,145 @@ app.post('/api/tv/rooms/:code/action', rateLimit(120), async (req, res) => {
   }
 });
 
+// ============================================================
+// App Store Legal, Support & Deep-Link Routes
+// ============================================================
+function renderLegalPage(title, bodyHtml) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title} — Wooplio</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #11161d; color: #f7f5f2; line-height: 1.65; }
+    main { max-width: 780px; margin: 0 auto; padding: 48px 24px 80px; }
+    a { color: #8adbb7; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1 { font-size: 2rem; margin: 0 0 8px; color: #f7f5f2; }
+    h2 { font-size: 1.2rem; margin: 28px 0 8px; color: #e86c4f; }
+    .meta { color: #a8b4c2; font-size: 0.92rem; margin-bottom: 28px; }
+    .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; margin-top: 20px; }
+    nav { display: flex; gap: 18px; margin-bottom: 32px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="https://wooplio.com">Wooplio TV Hub</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Use</a>
+      <a href="/support">Support</a>
+    </nav>
+    <h1>${title}</h1>
+    <div class="meta">Effective Date: December 29, 2026 &bull; Wooplio Smart TV Party Hub</div>
+    ${bodyHtml}
+  </main>
+</body>
+</html>`;
+}
+
+app.get('/privacy', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(
+    renderLegalPage(
+      'Privacy Policy',
+      `<div class="card">
+        <p>Wooplio is a family-friendly Smart TV and mobile party game platform. We respect your privacy and collect only the minimal transient data needed to run live multiplayer game rooms.</p>
+        <h2>1. Data We Collect</h2>
+        <ul>
+          <li><strong>Temporary Room Data:</strong> Player display names, chosen avatars, team names, age-group selections (e.g., Kids / Adults for age-adaptive questions), and live scores are stored only in temporary server memory while a game room is active and are automatically deleted shortly after the room closes.</li>
+          <li><strong>Local Device Storage:</strong> Your device stores a list of recently played puzzle identifiers locally so future game nights avoid repeating puzzles, plus optional theme/audio preferences.</li>
+          <li><strong>Optional Host Sign-In / API Keys:</strong> If a host chooses to connect an optional AI provider key or sign in to save session history, credentials are transmitted over HTTPS/WSS and are never sold or shared with third-party advertisers.</li>
+        </ul>
+        <h2>2. Children’s Privacy</h2>
+        <p>Wooplio is designed for all ages (4+). Players can join a TV room using only a room code and a nickname — no account registration, email address, phone number, or precise location is required to play.</p>
+        <h2>3. Tracking &amp; Advertising</h2>
+        <p>Wooplio does <strong>not</strong> use third-party advertising SDKs, cross-app tracking, or behavioral profiling.</p>
+        <h2>4. Contact</h2>
+        <p>Questions or data deletion requests? Visit <a href="/support">Wooplio Support</a> or email <a href="mailto:support@wooplio.com">support@wooplio.com</a>.</p>
+      </div>`
+    )
+  );
+});
+
+app.get('/terms', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(
+    renderLegalPage(
+      'Terms of Use',
+      `<div class="card">
+        <p>By using the Wooplio web, mobile, or Smart TV applications ("Wooplio"), you agree to these Terms of Use.</p>
+        <h2>1. Acceptable Use</h2>
+        <p>Wooplio is provided for personal, family, classroom, and social entertainment. You agree not to abuse, disrupt, reverse-engineer, or overload Wooplio’s multiplayer servers or APIs.</p>
+        <h2>2. Game Content</h2>
+        <p>Trivia, puzzles, word games, and AI-generated prompts are provided for entertainment purposes "as is" without warranty of uninterrupted availability.</p>
+        <h2>3. Contact</h2>
+        <p>For questions regarding these terms, contact <a href="mailto:support@wooplio.com">support@wooplio.com</a>.</p>
+      </div>`
+    )
+  );
+});
+
+app.get('/support', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(
+    renderLegalPage(
+      'Wooplio Support',
+      `<div class="card">
+        <h2>How to Play</h2>
+        <ol>
+          <li>Open <strong>Wooplio TV</strong> on your Apple TV, Android TV, Fire TV, Roku TV, or TV browser at <a href="https://wooplio.com">wooplio.com</a>.</li>
+          <li>On any phone or tablet, open the <strong>Wooplio</strong> app or scan the QR code on your TV screen (or visit <a href="https://wooplio.app/play">wooplio.app/play</a>).</li>
+          <li>Enter the 4-digit room code shown on your TV, pick a nickname and avatar, and tap <strong>Join Room</strong>.</li>
+        </ol>
+        <h2>Troubleshooting</h2>
+        <ul>
+          <li><strong>Can’t find the room?</strong> Confirm the TV screen is open and the room code matches (for example, <code>PLAY-1234</code>).</li>
+          <li><strong>Room Locked?</strong> Rooms lock automatically when a round starts; players can join again as soon as the host returns to the Lobby.</li>
+          <li><strong>Audio on TV:</strong> Press any button on your TV remote or click the sound toggle in the top bar to enable game sound effects.</li>
+        </ul>
+        <h2>Contact Us</h2>
+        <p>Need help or want to report a bug? Email us at <a href="mailto:support@wooplio.com">support@wooplio.com</a>.</p>
+      </div>`
+    )
+  );
+});
+
+app.get('/.well-known/apple-app-site-association', (req, res) => {
+  const teamId = (process.env.APPLE_TEAM_ID || 'TEAMID').trim();
+  res.setHeader('Content-Type', 'application/json');
+  res.json({
+    applinks: {
+      details: [
+        {
+          appIDs: [`${teamId}.com.wooplio.app`],
+          components: [
+            { '/': '/play', comment: 'Join Wooplio game room via QR code' },
+            { '/': '/play/*', comment: 'Join Wooplio game room via deep link' },
+            { '/': '/host', comment: 'Mobile Host Remote pairing' }
+          ]
+        }
+      ]
+    }
+  });
+});
+
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const sha256 = (process.env.ANDROID_APP_SHA256 || '').trim();
+  res.setHeader('Content-Type', 'application/json');
+  res.json([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'com.wooplio.app',
+        sha256_cert_fingerprints: sha256 ? [sha256] : []
+      }
+    }
+  ]);
+});
+
 const distDir = path.join(__dirname, 'dist');
 app.use(
   '/assets',
@@ -1541,6 +1680,9 @@ function isAllowedWsOrigin(origin) {
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
+    if (parsed.protocol === 'capacitor:' || parsed.protocol === 'ionic:') {
+      return parsed.hostname.toLowerCase() === 'localhost';
+    }
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return (
