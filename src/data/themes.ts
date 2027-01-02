@@ -22,21 +22,21 @@ export interface ThemeConfig {
 export const THEMES: Record<ThemeId, ThemeConfig> = {
   studio: {
     id: 'studio',
-    name: 'Wooplio Nordic Coral',
-    shortName: 'Nordic Coral',
+    name: 'Wooplio Cinema Obsidian',
+    shortName: 'Obsidian',
     emoji: '🎬',
     tagline: 'Obsidian 4K Smart TV Cinema Stage with Warm Sandstone & Nordic Coral',
     bgImage: '/backgrounds/prism-white.jpg',
     scrimGradient:
       'linear-gradient(180deg, rgba(17, 15, 14, 0.96) 0%, rgba(10, 9, 8, 0.99) 100%)',
-    cardBg: '#22201F',
-    accent: '#DED2C8',
-    accentDark: '#C8B9AC',
-    accentSecondary: '#FFB1C4',
-    badgeBg: '#792B45',
-    badgeText: '#FFD9E1',
+    cardBg: '#16181F',
+    accent: '#FFFFFF',
+    accentDark: '#E5E7EB',
+    accentSecondary: '#E5E7EB',
+    badgeBg: '#252936',
+    badgeText: '#F5F6FA',
     particles: ['✦', '◇', '○', '✧'],
-    confettiColors: ['#DED2C8', '#FFB1C4', '#B5C9DA', '#792B45', '#ECE0D6'],
+    confettiColors: ['#FFFFFF', '#E5E7EB', '#B5C9DA', '#9A9EA8', '#F5F6FA'],
     bingoGreeting: 'Eyes on your cards — calling the next lucky number!'
   },
   alabaster: {

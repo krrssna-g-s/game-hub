@@ -9,11 +9,30 @@ import type {
   RoomState,
   ScheduledPartyDoc
 } from '../types';
-import { AGE_GROUPS, AVATARS, BUZZER_SOUNDS, LOCATIONS, THEMES } from '../data/themes';
+import { AGE_GROUPS, BUZZER_SOUNDS, LOCATIONS, THEMES } from '../data/themes';
+import { PROFILE_AVATARS } from '../data/profileAvatars';
 import { playBuzzerSound, playErrorBuzz, playSuccessChime, unlockAudio, vibratePhone } from '../utils/sound';
 import { ArcadeBuzzer3D, type Buzzer3DVariant } from './ArcadeBuzzer3D';
 import { RebusRenderer } from './RebusRenderer';
 import { BlindHostDrawer, MobileHostRemote } from './MobileHostRemote';
+import { WooplioMobileHeader } from './shared/WooplioMobileHeader';
+import { PlayerAvatar } from './shared/PlayerAvatar';
+import { ProfileAvatarPicker } from './shared/ProfileAvatarPicker';
+
+/** Canonical single-line mobile header title per active game (zero truncation). */
+const MOBILE_GAME_TITLES: Record<string, string> = {
+  lobby: 'Connected',
+  icon_puzzle: 'Icon Puzzles',
+  word_scramble: 'Word Scrambles',
+  tambola: '90-Ball Bingo',
+  gk_math: 'GK & Math',
+  buzzer: 'Buzzer',
+  memory: 'Memory Clash',
+  word_rush: 'Word Rush',
+  vault: 'Vault Breakers',
+  reflex: 'Reflex Duel',
+  treasure: 'Treasure Hunt'
+};
 
 interface Props {
   initialRoomCode: string;
@@ -64,7 +83,8 @@ export function PhoneControllerView({
   const [name, setName] = useState('');
   const [membersText, setMembersText] = useState('');
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>(['adults']);
-  const [avatar, setAvatar] = useState(AVATARS[0]);
+  const [avatar, setAvatar] = useState(PROFILE_AVATARS[0].id);
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [buzzerSound, setBuzzerSound] = useState<BuzzerSoundId>('ding');
   const [joined, setJoined] = useState(false);
 
@@ -178,14 +198,14 @@ export function PhoneControllerView({
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanRoom = roomCode.trim();
     const cleanName = name.trim() || (isTeam ? location.teamNames[0] : 'Player 1');
-    if (!cleanCode) return;
+    if (!cleanRoom) return;
     unlockAudio();
     playBuzzerSound(buzzerSound);
     send({
       type: 'player_join',
-      code: cleanCode,
+      code: cleanRoom,
       name: cleanName,
       isTeam,
       members: membersText
@@ -194,6 +214,7 @@ export function PhoneControllerView({
         .filter(Boolean),
       ageGroups,
       avatar,
+      ...(avatarUrl ? { avatarUrl } : {}),
       buzzerSound,
       rttMs
     });
@@ -212,11 +233,11 @@ export function PhoneControllerView({
   };
 
   const handleClaimRoom = (hostName: string, refOnly: boolean, aiCfg: AiClientConfig | null) => {
-    const cleanCode = roomCode.trim().toUpperCase();
-    if (!cleanCode) return;
+    const cleanRoom = roomCode.trim();
+    if (!cleanRoom) return;
     send({
       type: 'host_claim_room',
-      code: cleanCode,
+      code: cleanRoom,
       hostName,
       refereeOnly: refOnly,
       aiConfig: aiCfg
@@ -292,41 +313,22 @@ export function PhoneControllerView({
     return (
       <div className="phone-shell">
         {modeSwitcher}
-        <div className="glass-card phone-join-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img
-                src="/images/wooplio_logo.jpg"
-                alt="Wooplio"
-                style={{ width: 38, height: 38, borderRadius: 10, objectFit: 'cover' }}
-              />
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.08rem', lineHeight: 1.1 }}>
-                  Wooplio
-                </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 600 }}>
-                  Phone Controller
-                </div>
-              </div>
-            </div>
-            <span
-              className="tag"
-              style={{
-                background: '#282524',
-                color: '#FFB1C4',
-                borderColor: '#494645',
-                fontFamily: 'var(--font-mono)'
-              }}
-            >
-              {roomCode || 'LIVE'}
+        <WooplioMobileHeader
+          title="Wooplio"
+          rightSlot={
+            <span className="cg-mob-header__tag">
+              {roomCode || 'Friday Movie Night'}
             </span>
-          </div>
+          }
+        />
+
+        <div className="glass-card phone-join-card">
           <div style={{ marginBottom: 16 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', margin: '0 0 4px' }}>
+            <h2 style={{ fontFamily: 'var(--cg-font)', fontSize: '1.45rem', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
               Join the Game Room
             </h2>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
-              Zero install · Play solo or as a couch team
+              Enter the room name or code shown on your TV
             </p>
           </div>
 
@@ -339,12 +341,13 @@ export function PhoneControllerView({
 
           <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label className="label">Room Code (shown on TV)</label>
+              <label className="label">Room Name or Code (shown on TV)</label>
               <input
                 className="input"
                 value={roomCode}
-                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                placeholder="e.g. PLAY-2026"
+                onChange={(e) => setRoomCode(e.target.value)}
+                placeholder="e.g. Friday Movie Night or PLAY-7459"
+                maxLength={48}
                 required
               />
             </div>
@@ -431,20 +434,18 @@ export function PhoneControllerView({
             </div>
 
             <div>
-              <label className="label">Pick Avatar</label>
-              <div className="pill-select">
-                {AVATARS.map((av) => (
-                  <button
-                    key={av}
-                    type="button"
-                    className={`pill-option ${avatar === av ? 'selected' : ''}`}
-                    style={{ fontSize: '1.15rem', padding: '6px 11px' }}
-                    onClick={() => setAvatar(av)}
-                  >
-                    {av}
-                  </button>
-                ))}
-              </div>
+              <label className="label">Profile Picture</label>
+              <ProfileAvatarPicker
+                selectedAvatarId={avatar}
+                customPhotoUrl={avatarUrl}
+                onSelectPreset={(presetId) => {
+                  setAvatar(presetId);
+                  setAvatarUrl('');
+                }}
+                onSelectCustomPhoto={(dataUrl) => {
+                  setAvatarUrl(dataUrl);
+                }}
+              />
             </div>
 
             <div>
@@ -467,7 +468,7 @@ export function PhoneControllerView({
             </div>
 
             <button type="submit" className="btn btn-primary btn-lg" disabled={!connected}>
-              <Sparkles size={18} /> {connected ? 'Join Live Party Room' : 'Connecting...'}
+              <Sparkles size={18} /> {connected ? `Join ${roomCode.trim() || 'Live Party Room'}` : 'Connecting...'}
             </button>
           </form>
         </div>
@@ -520,48 +521,78 @@ export function PhoneControllerView({
 
   const ledReadout = `SYNC ${clockOffsetMs >= 0 ? '+' : ''}${clockOffsetMs}ms · RTT ${rttMs}ms`;
 
+  const activeTitle = MOBILE_GAME_TITLES[roomState.activeGame] || 'Wooplio';
+  const activeStatusTag =
+    roomState.activeGame === 'icon_puzzle'
+      ? `${roomState.iconPuzzle.index + 1}/${Math.max(1, roomState.iconPuzzle.totalItems)}`
+      : roomState.activeGame === 'word_scramble'
+        ? `${roomState.wordScramble.index + 1}/${Math.max(1, roomState.wordScramble.totalItems)}`
+        : roomState.activeGame === 'tambola'
+          ? `${roomState.tambola.calledNumbers.length}/90`
+          : roomState.activeGame === 'word_rush' && roomState.wordRush.active
+            ? `${wordRushSecondsLeft}s`
+            : undefined;
+
   return (
     <div className="phone-shell">
+      <WooplioMobileHeader
+        title={activeTitle}
+        statusTag={activeStatusTag}
+        player={{
+          name: me.name,
+          avatar: me.avatar,
+          avatarUrl: me.avatarUrl,
+          score: me.score
+        }}
+      />
       {modeSwitcher}
-      {/* Compact Player Status Header */}
+      {/* Compact Player Status Strip */}
       <div
         className="glass-card"
         style={{
-          padding: '12px 16px',
+          padding: '10px 14px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 10
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="arena-player-avatar" style={{ borderColor: me.color }}>
-            {me.avatar}
-          </span>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>{me.name}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <PlayerAvatar
+            name={me.name}
+            avatar={me.avatar}
+            avatarUrl={me.avatarUrl}
+            size={38}
+            highlighted
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: '0.94rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {me.name}
+            </div>
             <div
               style={{
                 fontSize: '0.74rem',
-                color: connected ? 'var(--muted)' : '#fda4af',
+                color: connected ? 'var(--muted)' : '#FF6B6B',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 5
               }}
             >
-              <Wifi size={12} color={connected ? '#10b981' : '#f43f5e'} />{' '}
-              {connected ? `${roomState.code} · ${rttMs}ms` : 'Reconnecting…'}
+              <Wifi size={12} color={connected ? '#FFFFFF' : '#FF453A'} />{' '}
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {connected ? `${roomState.roomName || roomState.code} · ${rttMs}ms` : 'Reconnecting…'}
+              </span>
             </div>
           </div>
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', fontWeight: 700, color: theme.accent }}>
+        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          <div className="cg-tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF' }}>
             {me.score} pts
           </div>
           <button
             type="button"
             className="btn"
-            style={{ padding: '3px 9px', fontSize: '0.72rem' }}
+            style={{ padding: '4px 10px', fontSize: '0.72rem' }}
             onClick={() => playBuzzerSound(me.buzzerSound)}
           >
             <Volume2 size={11} /> Test Sound
@@ -833,15 +864,16 @@ export function PhoneControllerView({
 
             {recentNumbers.length > 0 && (
               <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--muted)' }}>Recent:</span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--muted)' }}>Recent:</span>
                 {recentNumbers.map((n, i) => (
                   <span
                     key={n}
-                    className="tag"
+                    className="tag cg-tabular"
                     style={{
                       padding: '3px 9px',
-                      background: i === 0 ? '#fef3c7' : 'var(--surface-subtle)',
-                      color: i === 0 ? '#92400e' : 'var(--ink)'
+                      background: i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.08)',
+                      color: i === 0 ? '#0A0B0F' : '#F5F6FA',
+                      borderColor: i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.14)'
                     }}
                   >
                     {n}
@@ -856,10 +888,10 @@ export function PhoneControllerView({
                   width: '100%',
                   padding: '8px 12px',
                   borderRadius: 12,
-                  background: '#ecfdf5',
-                  border: '1px solid #10b981',
-                  color: '#065f46',
-                  fontWeight: 800,
+                  background: 'rgba(255,255,255,0.09)',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
                   fontSize: '0.84rem'
                 }}
               >
@@ -879,7 +911,7 @@ export function PhoneControllerView({
                   <div key={tIdx} className="tambola-ticket-card">
                     <div className="tambola-ticket-header">
                       <span>🎫 Ticket #{tIdx + 1} · 3×9 Grid (15 Numbers)</span>
-                      <span style={{ color: '#059669' }}>{matchedCount} / 15 Called</span>
+                      <span className="cg-tabular" style={{ color: '#FFFFFF' }}>{matchedCount} / 15 Called</span>
                     </div>
                     <div className="tambola-ticket" role="grid" aria-label={`Tambola Ticket ${tIdx + 1}`}>
                       {ticket.flatMap((row, rIdx) =>
@@ -1181,7 +1213,7 @@ export function PhoneControllerView({
         const myRes = rx.results.find((r) => r.playerId === me.id);
         let variant: Buzzer3DVariant = 'locked';
         let headline = 'GET READY';
-        let sub = 'Wait for GREEN!';
+        let sub = 'Wait for the WHITE FLASH!';
         if (myRes) {
           variant = myRes.falseStart ? 'penalty' : 'winner';
           headline = myRes.falseStart ? 'FALSE START!' : `${myRes.reactionMs}ms!`;
@@ -1193,11 +1225,11 @@ export function PhoneControllerView({
         } else if (rx.phase === 'fakeout') {
           variant = 'fakeout';
           headline = 'DON’T TAP!';
-          sub = 'Fake-out blue!';
+          sub = 'Fake-out flash!';
         } else if (rx.phase === 'waiting') {
           variant = 'runnerup';
           headline = 'WAIT...';
-          sub = 'Hold steady for GREEN';
+          sub = 'Hold steady for FLASH';
         }
         return (
           <ArcadeBuzzer3D
@@ -1255,7 +1287,7 @@ export function PhoneControllerView({
                 </form>
               </>
             ) : (
-              <h3 style={{ fontFamily: 'var(--font-display)', color: '#6ee7b7' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF' }}>
                 🏆 You finished all treasure stops!
               </h3>
             )}

@@ -233,6 +233,7 @@ function createRoomWrapper(code, themeId = 'studio', locationId = 'us') {
     lastActivityAt: Date.now(),
     state: {
       code,
+      roomName: '',
       themeId: safeTheme,
       locationId: safeLocation,
       roomLocked: false,
@@ -1262,10 +1263,18 @@ app.get('/api/media/:token', rateLimit(360), async (req, res) => {
 // ============================================================
 app.post('/api/tv/rooms', rateLimit(30), (req, res) => {
   const requestedCode = sanitizeText(req.body?.code || '', 20).toUpperCase();
+  const requestedRoomName = sanitizeText(req.body?.roomName || '', 36);
   const themeId = ALLOWED_THEMES.has(req.body?.themeId) ? req.body.themeId : 'studio';
   const locationId = ALLOWED_LOCATIONS.has(req.body?.locationId) ? req.body.locationId : 'us';
   const code = requestedCode || generateRoomCode('PLAY');
+  const existingWrapper = rooms.get(code);
+  if (existingWrapper && String(req.headers['x-tv-token'] || '') !== existingWrapper.tvHttpToken) {
+    return res.status(409).json({ error: 'Room code already in use', code: 'ROOM_EXISTS' });
+  }
   const wrapper = getOrCreateRoom(code, themeId, locationId);
+  if (requestedRoomName) {
+    wrapper.state.roomName = requestedRoomName;
+  }
   if (!wrapper.tvHttpToken) {
     wrapper.tvHttpToken = crypto.randomBytes(16).toString('hex');
   }
@@ -1276,6 +1285,7 @@ app.post('/api/tv/rooms', rateLimit(30), (req, res) => {
   const joinUrl = `${CANONICAL_ORIGIN}/play?room=${encodeURIComponent(wrapper.state.code)}`;
   res.status(201).json({
     code: wrapper.state.code,
+    roomName: wrapper.state.roomName,
     tvToken: wrapper.tvHttpToken,
     joinUrl,
     state: {
@@ -1705,7 +1715,7 @@ function isAllowedWsOrigin(origin) {
 const wss = new WebSocketServer({
   server,
   path: '/ws',
-  maxPayload: 32 * 1024,
+  maxPayload: 64 * 1024,
   verifyClient: (info, cb) => {
     const origin = info.origin || info.req?.headers?.origin || '';
     if (isAllowedWsOrigin(origin)) {
@@ -1715,6 +1725,44 @@ const wss = new WebSocketServer({
     }
   }
 });
+
+/**
+ * Resolves an active room by either exact room code (e.g. PLAY-7459)
+ * or case-insensitive custom roomName (e.g. "Friday Movie Night").
+ */
+function resolveRoomByCodeOrName(input) {
+  const clean = sanitizeText(input, 48).replace(/\s+/g, ' ').trim();
+  if (!clean) return null;
+  const upper = clean.toUpperCase();
+  if (rooms.has(upper)) return rooms.get(upper);
+  const lower = clean.toLowerCase();
+  const matches = [];
+  for (const wrapper of rooms.values()) {
+    const name = String(wrapper.state.roomName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (name && name === lower) matches.push(wrapper);
+  }
+  // Ambiguous names must never silently pick a room (prevents cross-household joins / host hijack).
+  if (matches.length !== 1) return null;
+  return matches[0];
+}
+
+/**
+ * Validates and caps player profile avatar URLs (either a compressed JPEG/WebP/PNG
+ * data URI <= 24 KB or an allowed local `/images/` path). Never allows arbitrary
+ * external hotlinks or scriptable SVG payloads from untrusted clients.
+ */
+function sanitizeAvatarUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 24_000) return '';
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (!trimmed.includes('..') && /^\/images\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp|gif)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
 
 // 30s WebSocket ping/pong heartbeat to detect half-open / dead connections
 const wsHeartbeatInterval = setInterval(() => {
@@ -1816,6 +1864,10 @@ wss.on('connection', (ws) => {
         const themeId = ALLOWED_THEMES.has(msg.themeId) ? msg.themeId : 'studio';
         const locationId = ALLOWED_LOCATIONS.has(msg.locationId) ? msg.locationId : 'us';
         const wrapper = getOrCreateRoom(code, themeId, locationId);
+        const requestedRoomName = sanitizeText(msg.roomName, 36);
+        if (requestedRoomName) {
+          wrapper.state.roomName = requestedRoomName;
+        }
         if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
         currentRoom = wrapper;
         clientRole = 'host';
@@ -1832,22 +1884,22 @@ wss.on('connection', (ws) => {
 
       // Mobile Host Remote claims an active TV room (Dual-Role or Referee-Only) + optional volatile RAM AI config
       if (msg.type === 'host_claim_room') {
-        const code = sanitizeText(msg.code, 20).toUpperCase();
-        if (!code) {
-          ws.send(JSON.stringify({ type: 'error', message: 'Enter the TV room code to claim Host Remote.' }));
+        const lookup = sanitizeText(msg.code || msg.roomName, 48);
+        if (!lookup) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Enter the TV room name or code to claim Host Remote.' }));
           return;
         }
-        if (!rooms.has(code)) {
+        const wrapper = resolveRoomByCodeOrName(lookup);
+        if (!wrapper) {
           ws.send(
             JSON.stringify({
               type: 'error',
               code: 'ROOM_NOT_FOUND',
-              message: 'Room not found — check the code on your TV.'
+              message: 'Room not found — check the room name or code on your TV.'
             })
           );
           return;
         }
-        const wrapper = rooms.get(code);
         wrapper.lastActivityAt = Date.now();
         if (currentRoom && currentRoom !== wrapper) currentRoom.sockets.delete(ws);
         currentRoom = wrapper;
@@ -1928,22 +1980,22 @@ wss.on('connection', (ws) => {
       }
 
       if (msg.type === 'player_join') {
-        const code = sanitizeText(msg.code, 20).toUpperCase();
-        if (!code) {
-          ws.send(JSON.stringify({ type: 'error', message: 'Please enter a valid room code.' }));
+        const lookup = sanitizeText(msg.code || msg.roomName, 48);
+        if (!lookup) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Please enter a valid room name or code.' }));
           return;
         }
-        if (!rooms.has(code)) {
+        const wrapper = resolveRoomByCodeOrName(lookup);
+        if (!wrapper) {
           ws.send(
             JSON.stringify({
               type: 'error',
               code: 'ROOM_NOT_FOUND',
-              message: 'Room not found — check the code on your TV.'
+              message: 'Room not found — check the room name or code on your TV.'
             })
           );
           return;
         }
-        const wrapper = rooms.get(code);
         wrapper.lastActivityAt = Date.now();
         const name = sanitizeText(msg.name, 40) || `Player ${wrapper.state.players.length + 1}`;
         const requestedId = sanitizeText(msg.playerId, 40);
@@ -2014,7 +2066,8 @@ wss.on('connection', (ws) => {
           ? msg.ageGroups.filter((a) => ALLOWED_AGE_GROUPS.has(a))
           : ['adults'];
         const safeAgeGroups = ageGroups.length ? ageGroups : ['adults'];
-        const avatar = sanitizeText(msg.avatar, 8) || '🦁';
+        const avatar = sanitizeText(msg.avatar, 24) || 'space-explorer';
+        const avatarUrl = sanitizeAvatarUrl(msg.avatarUrl);
         const buzzerSound = ALLOWED_SOUNDS.has(msg.buzzerSound) ? msg.buzzerSound : 'ding';
         const rttMs = Math.max(0, Math.min(2000, Math.round(Number(msg.rttMs) || 35)));
 
@@ -2035,6 +2088,8 @@ wss.on('connection', (ws) => {
           existing.members = members;
           existing.ageGroups = safeAgeGroups;
           existing.avatar = avatar;
+          if (avatarUrl) existing.avatarUrl = avatarUrl;
+          else delete existing.avatarUrl;
           existing.buzzerSound = buzzerSound;
           existing.rttMs = rttMs;
           const desiredTickets = wrapper.state.tambola.ticketsPerPlayer || 1;
@@ -2057,6 +2112,7 @@ wss.on('connection', (ws) => {
             members,
             ageGroups: safeAgeGroups,
             avatar,
+            ...(avatarUrl ? { avatarUrl } : {}),
             color,
             buzzerSound,
             score: 0,
@@ -2102,6 +2158,15 @@ wss.on('connection', (ws) => {
       // Host Actions (TV Host OR Paired Mobile Host Remote)
       // ============================================================
       if (clientRole === 'host' || ws === currentRoom.hostRemoteWs) {
+        if (msg.type === 'set_room_name') {
+          const nextName = sanitizeText(msg.roomName, 36).replace(/\s+/g, ' ').trim();
+          if (nextName) {
+            state.roomName = nextName;
+            broadcastRoom(currentRoom, { kind: 'room_name_changed', roomName: nextName });
+          }
+          return;
+        }
+
         if (msg.type === 'set_theme' && ALLOWED_THEMES.has(msg.themeId)) {
           state.themeId = msg.themeId;
           broadcastRoom(currentRoom, { kind: 'theme_changed', themeId: msg.themeId });

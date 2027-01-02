@@ -35,6 +35,7 @@ import type {
   ScheduledPartyDoc
 } from '../types';
 import { LOCATION_LIST } from '../data/themes';
+import { WooplioMobileHeader } from './shared/WooplioMobileHeader';
 
 const AI_STORAGE_KEY = 'wooplio_host_ai_config_v1';
 
@@ -390,15 +391,51 @@ export function MobileHostRemote({
     return [...roomState.players].sort((a, b) => b.score - a.score);
   }, [roomState]);
 
+  const [roomNameDraft, setRoomNameDraft] = useState(roomState?.roomName || 'Friday Movie Night');
+  const [roomNameSaved, setRoomNameSaved] = useState(false);
+
+  useEffect(() => {
+    if (roomState?.roomName) {
+      setRoomNameDraft(roomState.roomName);
+    }
+  }, [roomState?.roomName]);
+
+  const handleSaveRoomName = () => {
+    const clean = roomNameDraft.trim();
+    if (!clean || !isClaimed) return;
+    send({ type: 'set_room_name', roomName: clean });
+    setRoomNameSaved(true);
+    window.setTimeout(() => setRoomNameSaved(false), 1800);
+  };
+
   return (
     <div className="host-remote-stack">
+      <WooplioMobileHeader
+        title={roomState?.roomName || 'Host Remote'}
+        statusTag={isClaimed ? 'LIVE' : undefined}
+        rightSlot={
+          isClaimed && roomState && roomState.activeGame !== 'lobby' ? (
+            <button
+              type="button"
+              className="cg-mob-action-pill"
+              onClick={() => send({ type: 'start_game', gameId: 'lobby' })}
+            >
+              Lobby
+            </button>
+          ) : (
+            <span className="cg-mob-room-pill">
+              {isClaimed ? roomState?.code || 'PAIRED' : 'NOT PAIRED'}
+            </span>
+          )
+        }
+      />
       {/* TV Pairing & Role Card */}
       <div className="glass-card host-remote-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Tv size={18} color="#FF7F9F" />
+            <Tv size={18} color="#FFFFFF" />
             <div>
-              <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>Mobile Host Remote</div>
+              <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>TV Remote Control</div>
               <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
                 Control the Smart TV from your phone · Zero TV typing
               </div>
@@ -409,7 +446,7 @@ export function MobileHostRemote({
               <Radio size={11} /> PAIRED
             </span>
           ) : (
-            <span className="tag" style={{ background: '#282524', color: '#CFC4C2', borderColor: '#494645' }}>
+            <span className="tag">
               NOT PAIRED
             </span>
           )}
@@ -417,13 +454,13 @@ export function MobileHostRemote({
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
           <div>
-            <label className="label">TV Room Code</label>
+            <label className="label">Room Name or Code</label>
             <input
               className="input"
               value={roomCode}
-              onChange={(e) => onRoomCodeChange(e.target.value.toUpperCase())}
-              placeholder="PLAY-1234"
-              style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}
+              onChange={(e) => onRoomCodeChange(e.target.value)}
+              placeholder="Friday Movie Night"
+              style={{ fontWeight: 600 }}
             />
           </div>
           <div>
@@ -532,43 +569,67 @@ export function MobileHostRemote({
       {activeTab === 'arrange' && (
         <div className="glass-card host-remote-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {roomState && isClaimed && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                padding: '8px 12px',
-                borderRadius: 12,
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid #3A3533'
-              }}
-            >
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Users size={14} color="#FF7F9F" /> {roomState.players.length} Players on TV
-              </span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ padding: '4px 10px', fontSize: '0.74rem' }}
-                  onClick={() => send({ type: 'toggle_room_lock' })}
-                >
-                  {roomState.roomLocked ? <Lock size={12} /> : <Unlock size={12} />}
-                  {roomState.roomLocked ? 'Locked' : 'Open'}
-                </button>
-                {roomState.activeGame !== 'lobby' && (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.12)'
+                }}
+              >
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Users size={14} color="#FFFFFF" /> {roomState.players.length} Players on TV
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     type="button"
                     className="btn"
                     style={{ padding: '4px 10px', fontSize: '0.74rem' }}
-                    onClick={() => send({ type: 'start_game', gameId: 'lobby' })}
+                    onClick={() => send({ type: 'toggle_room_lock' })}
                   >
-                    TV Lobby
+                    {roomState.roomLocked ? <Lock size={12} /> : <Unlock size={12} />}
+                    {roomState.roomLocked ? 'Locked' : 'Open'}
                   </button>
-                )}
+                  {roomState.activeGame !== 'lobby' && (
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '4px 10px', fontSize: '0.74rem' }}
+                      onClick={() => send({ type: 'start_game', gameId: 'lobby' })}
+                    >
+                      TV Lobby
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+
+              <div>
+                <label className="label">Party Room Name (Shown on TV & Phones)</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="input"
+                    value={roomNameDraft}
+                    onChange={(e) => setRoomNameDraft(e.target.value)}
+                    placeholder="Friday Movie Night"
+                    maxLength={36}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ whiteSpace: 'nowrap' }}
+                    disabled={!roomNameDraft.trim() || roomNameDraft.trim() === (roomState.roomName || '')}
+                    onClick={handleSaveRoomName}
+                  >
+                    {roomNameSaved ? 'Saved' : 'Rename'}
+                  </button>
+                </div>
+              </div>
+            </>
           )}
 
           <div>

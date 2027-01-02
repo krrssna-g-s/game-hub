@@ -280,6 +280,7 @@ export function useGameSocket() {
           if (pendingPlayerJoinRef.current && (nextPlayerId || nextPlayerToken)) {
             pendingPlayerJoinRef.current = {
               ...pendingPlayerJoinRef.current,
+              code: nextCode,
               ...(nextPlayerId ? { playerId: nextPlayerId } : {}),
               ...(nextPlayerToken ? { playerToken: nextPlayerToken } : {})
             };
@@ -290,6 +291,9 @@ export function useGameSocket() {
         if (msg.type === 'host_claimed') {
           setLastError(null);
           setIsHostRemoteClaimed(true);
+          if (pendingHostClaimRef.current && msg.code) {
+            pendingHostClaimRef.current = { ...pendingHostClaimRef.current, code: String(msg.code) };
+          }
           showToast(
             msg.aiProvider
               ? `TV Remote paired · ${String(msg.aiProvider).toUpperCase()} AI active`

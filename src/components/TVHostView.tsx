@@ -54,6 +54,22 @@ import { RebusRenderer } from './RebusRenderer';
 import { ArcadeBuzzer3D } from './ArcadeBuzzer3D';
 import { playBuzzerSound, playSuccessChime, speakHostLine, stopSpeech } from '../utils/sound';
 import type { SocketEvent } from '../hooks/useGameSocket';
+import { WooplioTVHeader } from './shared/WooplioTVHeader';
+import { PlayerAvatar } from './shared/PlayerAvatar';
+
+const TV_GAME_LABELS: Record<GameId, string> = {
+  lobby: 'TV Host Hub',
+  icon_puzzle: 'Icon & Picture Puzzles',
+  word_scramble: 'Word Scrambles',
+  buzzer: 'Universal Buzzer',
+  gk_math: 'Age-Adaptive GK & Math',
+  tambola: '90-Ball Bingo & Housie',
+  memory: 'Memory Pattern Clash',
+  word_rush: 'Word Rush 45s',
+  vault: 'Vault Breakers',
+  reflex: 'Millisecond Reflex Duel',
+  treasure: 'Treasure Hunt'
+};
 
 type ContentSourceMode = 'available' | 'dynamic_ai' | 'custom_prompt';
 
@@ -625,6 +641,50 @@ export function TVHostView({
 
         {/* Main Cinema Stage */}
         <main className="nc-main">
+          <div style={{ padding: '18px 28px 0' }}>
+            <WooplioTVHeader
+              tabs={
+                <>
+                  <button
+                    type="button"
+                    className={`cg-tv-tab ${!showLocationSettings ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setShowLocationSettings(false);
+                      setSearchQuery('');
+                    }}
+                  >
+                    Play
+                  </button>
+                  <button type="button" className="cg-tv-tab" onClick={onOpenClubs}>
+                    Leaderboard
+                  </button>
+                  <button type="button" className="cg-tv-tab" onClick={onOpenTreasurePrep}>
+                    Treasure
+                  </button>
+                  <button type="button" className="cg-tv-tab" onClick={onOpenScheduler}>
+                    Schedule
+                  </button>
+                  <button
+                    type="button"
+                    className={`cg-tv-tab ${showLocationSettings ? 'is-active' : ''}`}
+                    onClick={() => setShowLocationSettings((v) => !v)}
+                  >
+                    Search
+                  </button>
+                </>
+              }
+              rightSlot={
+                <div className="cg-tv-room-pill">
+                  <QrCode size={15} />
+                  <span>{roomState.roomName || roomState.code}</span>
+                  <span className="cg-tv-room-pill__meta">
+                    {roomState.players.length} {roomState.players.length === 1 ? 'Player' : 'Players'}
+                  </span>
+                </div>
+              }
+            />
+          </div>
+
           {/* Full-Bleed Billboard Hero */}
           <section className="nc-billboard" aria-label="Featured Billboard">
             <img
@@ -666,19 +726,32 @@ export function TVHostView({
               <div className="nc-qr-hud">
                 {qrDataUrl && (
                   <div className="nc-qr-box">
-                    <img src={qrDataUrl} alt={`QR Code for room ${roomState.code}`} />
+                    <img src={qrDataUrl} alt={`QR Code for room ${roomState.roomName || roomState.code}`} />
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span
                       style={{
-                        fontFamily: 'var(--font-mono)',
+                        fontFamily: 'var(--font-display)',
                         fontSize: '1.15rem',
                         fontWeight: 700,
-                        color: 'var(--accent)',
-                        fontVariantNumeric: 'tabular-nums',
-                        letterSpacing: '0.04em'
+                        color: '#FFFFFF',
+                        letterSpacing: '-0.01em'
+                      }}
+                    >
+                      {roomState.roomName || roomState.code}
+                    </span>
+                    <span
+                      className="cg-tabular"
+                      style={{
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: 'var(--muted)',
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: 'rgba(255,255,255,0.08)'
                       }}
                     >
                       {roomState.code}
@@ -691,9 +764,9 @@ export function TVHostView({
                           gap: 5,
                           padding: '3px 9px',
                           borderRadius: 999,
-                          background: 'rgba(16, 185, 129, 0.16)',
-                          border: '1px solid rgba(52, 211, 153, 0.45)',
-                          color: '#6ee7b7',
+                          background: 'rgba(255, 255, 255, 0.12)',
+                          border: '1px solid rgba(255, 255, 255, 0.28)',
+                          color: '#FFFFFF',
                           fontSize: '0.7rem',
                           fontWeight: 700
                         }}
@@ -709,7 +782,7 @@ export function TVHostView({
                             marginLeft: 2,
                             background: 'transparent',
                             border: 'none',
-                            color: '#6ee7b7',
+                            color: '#FFFFFF',
                             cursor: 'pointer',
                             fontWeight: 800,
                             fontSize: '0.88rem',
@@ -1087,9 +1160,13 @@ export function TVHostView({
       >
         <div className="arena-player-row">
           <div className="arena-player-identity">
-            <span className="arena-player-avatar" style={{ borderColor: player.color }}>
-              {player.avatar}
-            </span>
+            <PlayerAvatar
+              name={player.name}
+              avatar={player.avatar}
+              avatarUrl={player.avatarUrl}
+              size={36}
+              highlighted={isActiveBuzzer}
+            />
             <div style={{ minWidth: 0 }}>
               <div className="arena-player-name">{player.name}</div>
               <div className="arena-player-meta">
@@ -1098,7 +1175,7 @@ export function TVHostView({
               </div>
             </div>
           </div>
-          <div className="arena-player-score" aria-label={`${player.name} score ${player.score}`}>
+          <div className="arena-player-score cg-tabular" aria-label={`${player.name} score ${player.score}`}>
             {player.score}
           </div>
         </div>
@@ -1161,14 +1238,14 @@ export function TVHostView({
                   display: 'flex',
                   justifyContent: 'space-between',
                   fontSize: '0.72rem',
-                  fontWeight: 800,
-                  color: '#6ee7b7'
+                  fontWeight: 700,
+                  color: '#FFFFFF'
                 }}
               >
                 <span>
                   🎫 {ticketCount > 1 ? `${ticketCount} Tickets` : 'Ticket'}
                 </span>
-                <span>{hits} / 15 hit</span>
+                <span className="cg-tabular">{hits} / 15 hit</span>
               </div>
               <div className="tambola-mini-grid" aria-hidden="true">
                 {primaryTicket.flatMap((row, rIdx) =>
@@ -1211,17 +1288,16 @@ export function TVHostView({
   // Helper to render top-right Exit + Voice controls cleanly inside Center Stage
   const renderStageTopActions = (counterText?: string) => (
     <div className="arena-stage-top-right">
-      {counterText && <span className="arena-counter-pill">{counterText}</span>}
+      {counterText && <span className="arena-counter-pill cg-tabular">{counterText}</span>}
       <span
         className="arena-counter-pill"
-        title="Room Code"
+        title={`Room Code: ${roomState.code}`}
         style={{
-          fontFamily: 'var(--font-mono)',
-          letterSpacing: '0.04em',
-          color: 'var(--accent)'
+          fontWeight: 600,
+          color: '#FFFFFF'
         }}
       >
-        {roomState.code}
+        {roomState.roomName || roomState.code}
       </span>
       {roomState.hostRemote?.active && (
         <span
@@ -1230,9 +1306,9 @@ export function TVHostView({
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
-            background: 'rgba(16, 185, 129, 0.16)',
-            border: '1px solid rgba(52, 211, 153, 0.45)',
-            color: '#6ee7b7'
+            background: 'rgba(255, 255, 255, 0.12)',
+            border: '1px solid rgba(255, 255, 255, 0.28)',
+            color: '#FFFFFF'
           }}
         >
           📱 {roomState.hostRemote.hostName}
@@ -1245,7 +1321,7 @@ export function TVHostView({
               marginLeft: 2,
               background: 'transparent',
               border: 'none',
-              color: '#6ee7b7',
+              color: '#FFFFFF',
               cursor: 'pointer',
               fontWeight: 800,
               fontSize: '0.9rem',
@@ -1972,38 +2048,43 @@ export function TVHostView({
                 borderRadius: 28,
                 background:
                   rx.phase === 'go'
-                    ? '#10b981'
+                    ? '#FFFFFF'
                     : rx.phase === 'fakeout'
-                      ? '#2563eb'
+                      ? 'rgba(255, 69, 58, 0.18)'
                       : rx.phase === 'waiting'
-                        ? '#f59e0b'
-                        : '#1D1B1A',
+                        ? 'rgba(255, 255, 255, 0.10)'
+                        : '#16181F',
                 color:
-                  rx.phase === 'go' || rx.phase === 'waiting'
-                    ? '#110F0E'
-                    : rx.phase === 'idle'
-                      ? 'var(--ink)'
-                      : '#ffffff',
-                border: rx.phase === 'idle' ? '1px solid var(--surface-bright)' : 'none',
+                  rx.phase === 'go'
+                    ? '#0A0B0F'
+                    : rx.phase === 'fakeout'
+                      ? '#FF6B6B'
+                      : '#FFFFFF',
+                border:
+                  rx.phase === 'go'
+                    ? 'none'
+                    : rx.phase === 'fakeout'
+                      ? '1px solid rgba(255, 69, 58, 0.55)'
+                      : '1px solid rgba(255, 255, 255, 0.14)',
                 fontFamily: 'var(--font-display)',
                 fontSize: 'clamp(2rem, 4.5vw, 3.2rem)',
                 fontWeight: 700,
-                boxShadow: 'var(--shadow-lg)'
+                boxShadow: rx.phase === 'go' ? '0 0 60px rgba(255, 255, 255, 0.35)' : 'var(--shadow-lg)'
               }}
             >
               {rx.phase === 'go'
-                ? 'GREEN! TAP NOW!'
+                ? 'FLASH! TAP NOW!'
                 : rx.phase === 'fakeout'
                   ? rx.fakeoutLabel || 'FAKE-OUT! DON’T TAP!'
                   : rx.phase === 'waiting'
-                    ? 'WAIT FOR GREEN...'
+                    ? 'WAIT FOR THE FLASH...'
                     : 'Ready to Test Reflexes?'}
             </div>
 
             {rx.results.length > 0 && (
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
                 {rx.results.slice(0, 6).map((r, idx) => (
-                  <span key={r.playerId} className="tag" style={{ fontSize: '0.92rem', padding: '8px 14px' }}>
+                  <span key={r.playerId} className="tag cg-tabular" style={{ fontSize: '0.92rem', padding: '8px 14px' }}>
                     {r.falseStart ? `❌ ${r.playerName} (False Start)` : `#${idx + 1} ${r.playerName} · ${r.reactionMs}ms`}
                   </span>
                 ))}
@@ -2047,10 +2128,11 @@ export function TVHostView({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 640 }}>
             {roomState.players.map((p) => (
               <div key={p.id} className="lobby-roster-item">
-                <span style={{ fontWeight: 800 }}>
-                  {p.avatar} {p.name}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontWeight: 700 }}>
+                  <PlayerAvatar name={p.name} avatar={p.avatar} avatarUrl={p.avatarUrl} size={30} />
+                  {p.name}
                 </span>
-                <span className="tag">
+                <span className="tag cg-tabular">
                   Stop {Math.min(tr.clues.length, p.treasureStep || 0)} / {tr.clues.length}
                 </span>
               </div>
@@ -2070,6 +2152,26 @@ export function TVHostView({
   return (
     <div className="arena-viewport">
       {reconnectBanner}
+      <div style={{ padding: '0 0 12px' }}>
+        <WooplioTVHeader
+          subtitle={TV_GAME_LABELS[roomState.activeGame] || 'Live Party'}
+          onBrandClick={() => send({ type: 'select_game', gameId: 'lobby' })}
+          rightSlot={
+            <>
+              {sortedPlayers.slice(0, 3).map((p) => (
+                <div key={p.id} className="cg-tv-score-pill">
+                  <PlayerAvatar name={p.name} avatar={p.avatar} avatarUrl={p.avatarUrl} size={22} />
+                  <span>{p.name}</span>
+                  <span className="cg-tv-score-pill__pts cg-tabular">{p.score}</span>
+                </div>
+              ))}
+              <div className="cg-tv-room-pill">
+                <span>{roomState.roomName || roomState.code}</span>
+              </div>
+            </>
+          }
+        />
+      </div>
       <div className={`arena-grid ${useDualRails ? 'has-right-rail' : ''}`}>
         {/* LEFT PLAYERS / TEAMS SCORE RAIL */}
         <aside className="arena-rail" aria-label="Players and Scores">

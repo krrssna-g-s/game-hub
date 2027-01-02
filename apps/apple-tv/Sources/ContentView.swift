@@ -48,10 +48,10 @@ private struct SplashStageView: View {
             Spacer()
             ZStack {
                 RoundedRectangle(cornerRadius: 42, style: .continuous)
-                    .fill(LinearGradient(colors: [WooplioTheme.coral, WooplioTheme.mint], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(WooplioTheme.pureWhite.opacity(0.18))
                     .frame(width: 210, height: 210)
-                    .blur(radius: 28)
-                    .opacity(appeared ? 0.5 : 0)
+                    .blur(radius: 32)
+                    .opacity(appeared ? 0.65 : 0)
 
                 RoundedRectangle(cornerRadius: 42, style: .continuous)
                     .fill(WooplioTheme.surface)
@@ -59,7 +59,11 @@ private struct SplashStageView: View {
                     .overlay(
                         Text("W")
                             .font(.system(size: 112, weight: .black, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [WooplioTheme.coral, WooplioTheme.mint], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .foregroundStyle(WooplioTheme.pureWhite)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 42, style: .continuous)
+                            .stroke(WooplioTheme.glassBorder, lineWidth: 1.5)
                     )
                     .scaleEffect(appeared ? 1.0 : 0.72)
                     .opacity(appeared ? 1.0 : 0)
@@ -78,21 +82,22 @@ private struct SplashStageView: View {
                 Button(action: onEnter) {
                     Label("Enter Game Hub", systemImage: "play.fill")
                         .font(.title3.bold())
+                        .foregroundColor(WooplioTheme.inkOnWhite)
                         .padding(.horizontal, 40)
                         .padding(.vertical, 18)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(WooplioTheme.coral)
+                .tint(WooplioTheme.pureWhite)
 
                 HStack(spacing: 20) {
                     QRCodeView(urlString: socket.joinURL, size: 140)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ROOM CODE")
-                            .font(.caption.bold())
-                            .foregroundColor(WooplioTheme.coral)
+                        Text(socket.roomName)
+                            .font(.title2.bold())
+                            .foregroundColor(WooplioTheme.pureWhite)
                         Text(socket.roomCode)
-                            .font(.system(size: 38, weight: .bold, design: .monospaced))
-                            .foregroundColor(WooplioTheme.accent)
+                            .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                            .foregroundColor(WooplioTheme.platinum)
                         Text("wooplio.app/play")
                             .font(.callout.monospaced())
                             .foregroundColor(WooplioTheme.muted)
@@ -119,37 +124,41 @@ private struct TVLobbyHubView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("WOOPLIO TV HUB")
-                        .font(.caption.bold())
-                        .foregroundColor(WooplioTheme.coral)
-                    Text("Pick a Party Game")
-                        .font(.system(size: 54, weight: .bold, design: .rounded))
-                        .foregroundColor(WooplioTheme.ink)
-                    Text("\(socket.roomState?.players.count ?? 0) Players Connected · Pair phones at wooplio.app/play")
-                        .font(.title3)
+                HStack(spacing: 18) {
+                    Text("Wooplio")
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .foregroundColor(WooplioTheme.pureWhite)
+                    Text("•")
                         .foregroundColor(WooplioTheme.muted)
+                    Text("\(socket.roomState?.players.count ?? 0) Players Connected")
+                        .font(.title3.weight(.medium))
+                        .foregroundColor(WooplioTheme.platinum)
                 }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 16)
+                .wooplioLiquidGlassCapsule()
+
                 Spacer()
-                HStack(spacing: 20) {
-                    QRCodeView(urlString: socket.joinURL, size: 130)
-                    VStack(alignment: .leading, spacing: 6) {
+
+                HStack(spacing: 18) {
+                    QRCodeView(urlString: socket.joinURL, size: 96)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(socket.roomName)
+                            .font(.title3.bold())
+                            .foregroundColor(WooplioTheme.pureWhite)
                         Text(socket.roomCode)
-                            .font(.system(size: 34, weight: .bold, design: .monospaced))
-                            .foregroundColor(WooplioTheme.accent)
+                            .font(.callout.monospaced().bold())
+                            .foregroundColor(WooplioTheme.platinum)
                         if let remote = socket.roomState?.hostRemote, remote.active {
-                            Text("📱 Host: \(remote.hostName)")
-                                .font(.callout.bold())
-                                .foregroundColor(WooplioTheme.mint)
+                            Text("Host: \(remote.hostName)")
+                                .font(.caption.bold())
+                                .foregroundColor(WooplioTheme.pureWhite)
                         }
-                        Text("wooplio.app/play")
-                            .font(.callout.monospaced())
-                            .foregroundColor(WooplioTheme.muted)
                     }
                 }
-                .padding(18)
-                .background(WooplioTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 24)
+                .padding(.vertical, 14)
+                .wooplioLiquidGlassCapsule()
             }
 
             LazyVGrid(columns: columns, spacing: 28) {

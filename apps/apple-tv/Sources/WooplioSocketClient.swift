@@ -5,6 +5,7 @@ struct WooplioPlayer: Identifiable, Decodable {
     let id: String
     let name: String
     let avatar: String
+    let avatarUrl: String?
     let score: Int
     let connected: Bool
 }
@@ -68,6 +69,7 @@ struct WooplioHostRemote: Decodable {
 
 struct WooplioRoomState: Decodable {
     let code: String
+    let roomName: String?
     let activeGame: String
     let roomLocked: Bool
     let players: [WooplioPlayer]
@@ -88,6 +90,7 @@ private struct RoomStateEnvelope: Decodable {
 final class WooplioSocketClient: ObservableObject {
     @Published var connected = false
     @Published var roomCode: String
+    @Published var roomName: String = "Friday Movie Night"
     @Published var roomState: WooplioRoomState?
 
     private var webSocketTask: URLSessionWebSocketTask?
@@ -113,6 +116,7 @@ final class WooplioSocketClient: ObservableObject {
         send([
             "type": "host_attach",
             "code": roomCode,
+            "roomName": roomName,
             "themeId": "studio",
             "locationId": "us"
         ])
@@ -148,6 +152,9 @@ final class WooplioSocketClient: ObservableObject {
                        let state = env.state {
                         self.roomState = state
                         self.roomCode = state.code
+                        if let name = state.roomName, !name.isEmpty {
+                            self.roomName = name
+                        }
                     }
                     self.receiveLoop()
                 case .failure:

@@ -49,6 +49,7 @@ export interface Player {
   members: string[];
   ageGroups: AgeGroup[];
   avatar: string;
+  avatarUrl?: string;
   color: string;
   buzzerSound: BuzzerSoundId;
   score: number;
@@ -147,6 +148,7 @@ export interface DeckGameState {
 
 export interface RoomState {
   code: string;
+  roomName?: string;
   themeId: ThemeId;
   locationId: LocationId;
   roomLocked: boolean;

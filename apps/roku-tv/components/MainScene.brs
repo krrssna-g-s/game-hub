@@ -87,8 +87,12 @@ sub onApiResponse(event as Object)
 
     if res.kind = "create_room"
         m.roomCode = res.data.code
+        m.roomName = "Friday Movie Night"
+        if res.data.roomName <> invalid and res.data.roomName <> ""
+            m.roomName = res.data.roomName
+        end if
         m.tvToken = res.data.tvToken
-        m.roomCodeLabel.text = "ROOM: " + m.roomCode
+        m.roomCodeLabel.text = m.roomName + "  •  " + m.roomCode
         if res.data.joinUrl <> invalid
             m.joinHint.text = "JOIN ON PHONE: " + res.data.joinUrl
         end if
@@ -126,6 +130,10 @@ end sub
 
 sub renderState(state as Object)
     m.roomState = state
+    if state.roomName <> invalid and state.roomName <> ""
+        m.roomName = state.roomName
+        m.roomCodeLabel.text = m.roomName + "  •  " + m.roomCode
+    end if
     activeGame = "lobby"
     if state.activeGame <> invalid then activeGame = state.activeGame
 
